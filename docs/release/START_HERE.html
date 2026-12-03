@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codorq — Start Here</title>
+  <style>
+    :root { color-scheme: light; --bg: #f6f4ee; --ink: #141b18; --muted: #5c6761; --line: #d7d0c3; --surface: #fffdf8; --accent: #0c6b5b; --amber: #8a4b0f; --code: #ebe6dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .shell { max-width: 900px; margin: 0 auto; padding: 40px 24px 64px; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 .5rem; letter-spacing: -.02em; }
+    h2 { font-size: 1.35rem; margin: 2.2rem 0 .6rem; color: var(--accent); }
+    h3 { font-size: 1.02rem; margin: 1.5rem 0 .4rem; }
+    p, li { max-width: 68ch; }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { background: var(--code); padding: .1rem .3rem; font-size: .92em; }
+    pre { background: var(--surface); border: 1px solid var(--line); padding: .9rem 1rem; overflow-x: auto; font-size: .86rem; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); margin: 1rem 0 1.5rem; }
+    th, td { border: 1px solid var(--line); padding: .65rem .7rem; text-align: left; vertical-align: top; }
+    th { font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; color: var(--amber); }
+    .lede { color: var(--muted); font-size: 1.06rem; }
+    .note { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); padding: .8rem 1rem; margin: 1.2rem 0; }
+    ol > li { margin: .55rem 0; }
+    footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+    @media (max-width: 620px) { .shell { padding: 24px 16px 48px; } table { display: block; overflow-x: auto; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <h1>Start Here</h1>
+    <p class="lede">Two paths. Pick the one that describes you, and ignore the other.</p>
+
+    <table>
+      <thead><tr><th>Your situation</th><th>Go to</th></tr></thead>
+      <tbody>
+        <tr><td><strong>First installation</strong>: this machine has never run Codorq</td><td><a href="#first-installation">First installation</a></td></tr>
+        <tr><td><strong>Upgrade</strong>: you already run an earlier Codorq version</td><td><a href="#upgrade">Upgrade an existing installation</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="first-installation">First installation</h2>
+    <p>You need Node.js 22.x, npm 10 or newer, and PostgreSQL 16 or newer. tmux is recommended for terminal-backed agents; without it the MCP workflow still runs, but there is no pane binding and no prompt delivery.</p>
+    <p>In a source checkout, install and build:</p>
+    <pre><code>npm ci &amp;&amp; npm run build:all</code></pre>
+    <p>Codorq 1.0 is distributed as source only.</p>
+    <p>Then export your PostgreSQL connection and TLS settings. Replace <code>&lt;pg-user&gt;:&lt;pg-password&gt;</code> with an existing PostgreSQL login that can connect to the maintenance database (<code>postgres</code>, or <code>template1</code> if the target database is <code>postgres</code>) and migrate the target database (<code>npm run postgres:init</code> never creates a login role, needs <code>CREATEDB</code> only to create a missing target database, and connects its initial maintenance check using <code>CODORQ_PG_URL</code> directly; <code>CODORQ_PG_SSL</code> configures <code>db-migrate</code>, <code>up</code>, and workspace CLI commands). Use <code>CODORQ_PG_SSL=false</code> only for a trusted local/loopback PostgreSQL server without a TLS certificate; keep <code>CODORQ_PG_SSL=true</code> elsewhere, and export the same variables in any second shell running Codorq CLI commands:</p>
+    <pre><code>export CODORQ_PG_URL="postgres://&lt;pg-user&gt;:&lt;pg-password&gt;@localhost:5432/codorq"
+export CODORQ_PG_SSL=false
+npm run postgres:init
+npm run up</code></pre>
+    <p>Open <code>http://127.0.0.1:4173/app</code>, then <strong>Settings → System → Environment</strong> and fix what it reports for the agent families you use. Continue with <a href="../user/QUICK_START.html">Quick Start</a> (<code>docs/user/QUICK_START.md</code>) to run a first task handoff.</p>
+
+    <h2 id="upgrade">Upgrade an existing installation</h2>
+    <p>Only an upgrade needs <a href="RELEASE_HISTORY.md">RELEASE_HISTORY.md</a>. Read the 1.0 compatibility boundary before starting. Your database and <code>CODORQ_DIR</code> (<code>~/.codorq</code> unless you set it elsewhere) live outside the Codorq checkout. Always preserve the old checkout directory until the new installation is verified.</p>
+    <ol>
+      <li>Drain active workspaces (<code>workspace_set_status</code> to <code>draining</code>) and stop the runtime (<code>Ctrl-C</code> in the <code>npm run up</code> pane or <code>SIGTERM</code>), all agent CLIs, and any other writers. Verify no listeners remain on ports <code>8787</code> and <code>4173</code> (<code>lsof -i :8787 -i :4173</code>).</li>
+      <li>While all writers are stopped, follow the canonical matched-backup procedure in <a href="../user/BACKUP_AND_RESTORE.md">Backup and Restore</a> to create a timestamped backup directory containing <code>codorq.pg.dump</code>, the matching <code>CODORQ_DIR</code> copy, SHA-256 checksums, and manifest, and verify the backup on an <strong>isolated target</strong> before running any migration (keep isolated restore verification separate from operator-approved live recovery).</li>
+      <li>Prepare the new version in a <strong>separate</strong> checkout directory (do not pull over the preserved old checkout) and build it from source with <code>npm ci &amp;&amp; npm run build:all</code>.</li>
+      <li>Review pending migrations before applying them: <code>node dist/index.js db-migrate --dry-run</code>, then <code>node dist/index.js db-migrate</code> and <code>npm run db:status</code>.</li>
+      <li>Reinstall the hooks from the new directory: <code>node dist/index.js hooks-install</code>, then check them with <code>node dist/index.js hooks-doctor</code>.</li>
+      <li>Start <code>npm run up</code> from the new checkout with the same environment as before and check <code>curl http://127.0.0.1:8787/health</code>.</li>
+    </ol>
+    <p>If verification fails, stop all writers. For an approved live rollback, follow the rollback steps in <a href="../user/QUICK_START.html#upgrade">Quick Start: Upgrade an existing installation</a>.</p>
+  </div>
+</body>
+</html>

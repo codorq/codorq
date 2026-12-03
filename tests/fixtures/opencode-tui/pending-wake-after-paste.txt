@@ -1,0 +1,17 @@
+       + backend + frontend PASS; the one cursor-fixture failure reproduced
+       identically on the accepted ae baseline (pre-existing, qualified not-PASS);
+       PG drained, clones clean.
+     - QaResult e6d3ec27 recorded; final seal /private/tmp/oc10-3271qa-out/seal.json
+       (27 hashes); all roots preserved for lead integration; lead notified. Queue
+       now empty for me — presence mode.
+
+     ▣  Build · GLM-5.3 · 2h 3m
+
+  ┃
+  ┃  codorq-wake: automated runtime check-in (not operator-typed) — run
+  ┃  workspace_my_work, then resume assigned work
+  ┃
+  ┃  Build · GLM-5.3 OpenCode Go
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+   /workspace/codorq  147.8K (15%) · $1.67  ctrl+p commands
+

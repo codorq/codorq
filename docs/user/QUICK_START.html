@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Codorq Quick Start</title>
+  <style>
+    :root { color-scheme: dark; --bg: #081a1d; --rail: #0f2a2c; --surface: #0c2023; --soft: #112c30; --deep: #0b1b1d; --input: #0a181a; --text: #eaf7f3; --muted: #a7c8c3; --mint: #7ef1cc; --info: #64c9ff; --amber: #ffad48; --danger: #ff6b6b; --line: #285055; }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "IBM Plex Sans", "Avenir Next", system-ui, sans-serif; }
+    a { color: var(--info); }
+    a:hover { color: var(--mint); }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .skip { position: absolute; left: 1rem; top: -4rem; background: var(--amber); color: var(--deep); padding: .5rem .75rem; font-weight: 700; z-index: 2; }
+    .skip:focus { top: 1rem; }
+    code, pre, .eyebrow, .status, th { font-family: "IBM Plex Mono", Menlo, monospace; }
+    code { color: var(--mint); }
+    .shell { max-width: 1280px; margin: 0 auto; padding: 1.25rem; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.25rem; }
+    header { grid-column: 1 / -1; border: 1px solid var(--line); background: var(--surface); padding: 1.25rem; display: flex; justify-content: space-between; gap: 1.5rem; align-items: end; }
+    h1, h2, h3 { line-height: 1.15; margin: 0 0 .75rem; letter-spacing: -.02em; }
+    h1 { font-size: clamp(2rem, 4vw, 3.4rem); }
+    h2 { color: var(--mint); font-size: 1.6rem; padding-top: .3rem; }
+    h3 { color: var(--text); font-size: 1.05rem; margin-top: 1.4rem; }
+    p { margin: .65rem 0 1rem; }
+    .eyebrow { color: var(--amber); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+    .lede { max-width: 65ch; color: var(--muted); font-size: 1.08rem; }
+    .readout { min-width: 180px; border: 1px solid var(--line); padding: .8rem; background: var(--deep); }
+    .readout strong { display: block; color: var(--mint); font-size: 1.25rem; }
+    nav { align-self: start; position: sticky; top: 1rem; border: 1px solid var(--line); background: var(--rail); padding: .8rem; }
+    nav strong { display: block; margin-bottom: .5rem; }
+    nav a { display: block; padding: .3rem .2rem; text-decoration: none; }
+    main { min-width: 0; }
+    section { border-top: 1px solid var(--line); padding: 1.3rem 0 1.5rem; }
+    section:first-child { border-top: 0; padding-top: 0; }
+    .state { border: 1px solid var(--line); border-left: 4px solid var(--mint); background: var(--soft); padding: .8rem 1rem; }
+    .state.warn { border-left-color: var(--amber); }
+    .state.info { border-left-color: var(--info); }
+    .state strong { color: var(--mint); }
+    .state.warn strong { color: var(--amber); }
+    pre { position: relative; overflow-x: auto; margin: .8rem 0 1rem; padding: 1rem; padding-top: 2.3rem; background: var(--input); border: 1px solid var(--line); color: var(--text); font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .copy { position: absolute; top: .45rem; right: .45rem; border: 1px solid var(--amber); background: var(--deep); color: var(--amber); padding: .2rem .55rem; cursor: pointer; font: .75rem "IBM Plex Mono", Menlo, monospace; }
+    .copy:hover { background: var(--amber); color: var(--deep); }
+    .copy-status { color: var(--muted); min-height: 1.5em; font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); }
+    th, td { border: 1px solid var(--line); padding: .6rem; text-align: left; vertical-align: top; }
+    th { color: var(--amber); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+    td:first-child { color: var(--mint); white-space: nowrap; }
+    ol, ul { padding-left: 1.4rem; }
+    li { margin: .35rem 0; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); padding: 1.2rem 0; }
+    @media (max-width: 760px) { .shell { display: block; padding: .75rem; } header { display: block; } .readout { margin-top: 1rem; } nav { position: static; margin: 1rem 0; } table { display: block; overflow-x: auto; } td:first-child { white-space: normal; } }
+    @media print { :root { color-scheme: light; } body { background: white; color: #111; } header, nav, section, table, pre, .state { background: white; border-color: #777; } a, code, h2, .eyebrow, th, td:first-child { color: #111; } nav { display: none; } .shell { display: block; max-width: none; } .copy { display: none; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to guide</a>
+  <div class="shell">
+    <header>
+      <div><div class="eyebrow">Codorq / operator onboarding</div><h1>Quick Start</h1><p class="lede">Codorq coordinates the coding agent CLIs you already use through one runtime on your machine. A workspace lead plans the work, agents take tasks by role and hand them on, and a different agent reviews and verifies each change.</p><p class="lede">Set up one workspace and follow a durable task handoff from implementation to independent Git QA in the Cockpit.</p></div>
+      <div class="readout"><div class="eyebrow">Outcome</div><strong>TASK HANDOFF</strong><span>recorded in the Cockpit</span></div>
+    </header>
+    <nav aria-label="Guide sections"><strong>Guide map</strong><a href="#before">Before you begin</a><a href="#install">1 / Install</a><a href="#runtime">2 / Runtime</a><a href="#workspace">3 / Workspace</a><a href="#register">4 / Register</a><a href="#task">5 / Handoff</a><a href="#pause">6 / Pause</a><a href="#terminals">7 / Terminals</a><a href="#windows">8 / Windows</a><a href="#upgrade">9 / Upgrade</a><a href="#prompts">10 / Prompts</a><a href="#commands">Reference</a></nav>
+    <main id="content">
+      <p class="state info"><strong>Default note</strong><br>Plain <code>c</code> uses explicit options first, then environment values such as <code>CODORQ_AGENT_FAMILY</code>, <code>CODORQ_AGENT_ROLES</code>, and <code>CODORQ_AGENT_ROLE</code>. It has no universal family default and never claims lead by itself.</p>
+      <section id="before"><h2>Before you begin</h2><p>Required before first use for the walkthrough: Node.js 22.x (<code>&gt;=22 &lt;23</code>, <code>.nvmrc</code>), npm 10 or newer, PostgreSQL 16 or newer (SQLite is for isolated automated tests and one-way historical import only), Git with a disposable local repository containing a committed <code>README.md</code> as the registered workspace primary path, <code>tmux</code>, and standard process tools (<code>pgrep</code>, <code>ps</code>, <code>lsof</code>).</p><p>You also need a signed-in Claude Code CLI (<code>claude</code>) run in four distinct sessions for the walkthrough. You can also mix or substitute Codex (<code>codex --no-daemon</code>) or Antigravity (<code>agy</code>); OpenCode is experimental and unverified for 1.0. Each CLI keeps its own provider account and needs the network access that provider requires; the Codorq runtime, database, and Cockpit run on localhost.</p><p>Scope of basic non-terminal MCP: core MCP operations (tasks, findings, QA results, memory, channels) run without <code>tmux</code>, but without <code>tmux</code> there is no pane binding, title repair, or automated wake delivery, and terminal-independent actor identity is not shipped in 1.0. WezTerm is a comfortable host terminal, not a runtime requirement.</p><p><strong>Preflight vs. authenticated client check-in:</strong> <strong>Work → Plans → Preflight</strong> checks local binaries, authentication, MCP, hooks, and skills on the host; it does not install prerequisites or prove a live session is bound. An authenticated client check-in (<code>c</code> / <code>workspace_my_work</code>) binds a live agent session inside its own pane/transport and proves its runtime identity.</p><div class="state info"><strong>Readout / scope</strong><br>Use the shipped family skill for the agent you start. Keep placeholders in examples and keep credentials out of Codorq state.</div></section>
+      <section id="install"><h2>1. Install and check the runtime</h2><p>From a source checkout (Codorq 1.0 is source-only):</p><pre><button class="copy" type="button">Copy</button>npm ci
+npm run build:all</pre><p>If you switch Node.js majors, reinstall dependencies after selecting Node 22.x so native modules use the correct ABI.</p></section>
+      <section id="runtime"><h2>2. Start Codorq and open the cockpit</h2><p>Codorq does not read <code>.env</code> files automatically. Export your database connection and TLS settings in the shell before running <code>postgres:init</code>, <code>up</code>, and any subsequent workspace CLI commands (and export the same values in any second shell you open for CLI commands). Replace <code>&lt;pg-user&gt;:&lt;pg-password&gt;</code> with an <strong>existing PostgreSQL login</strong> that can connect to the maintenance database (<code>postgres</code>, or <code>template1</code> if the target database is <code>postgres</code>) and migrate the target database; <code>npm run postgres:init</code> never creates a login role and needs <code>CREATEDB</code> only if the target database does not yet exist (otherwise pre-provision it). Its initial maintenance check uses the <code>CODORQ_PG_URL</code> connection string directly (pass URL TLS params such as <code>?sslmode=verify-full</code> for TLS-configured servers), while <code>CODORQ_PG_SSL</code> configures <code>db-migrate</code>, <code>up</code>, and workspace CLI commands. Use <code>CODORQ_PG_SSL=false</code> <strong>only</strong> for a trusted local/loopback self-managed PostgreSQL server without a TLS certificate; keep <code>CODORQ_PG_SSL=true</code> (verified TLS) elsewhere:</p><pre><button class="copy" type="button">Copy</button>export CODORQ_PG_URL="postgres://&lt;pg-user&gt;:&lt;pg-password&gt;@localhost:5432/codorq"
+export CODORQ_PG_SSL=false
+npm run postgres:init
+npm run up</pre><p>Open <code>http://127.0.0.1:4173/app</code>. The default MCP endpoint is <code>http://127.0.0.1:8787/mcp</code>; health is <code>http://127.0.0.1:8787/health</code>.</p>
+        <h3>Configure Claude Code for the walkthrough</h3>
+        <p>Use an installed and signed-in Claude Code CLI for this example. From the built Codorq directory, run this command to preview the client setup.</p>
+        <pre><button class="copy" type="button">Copy</button>node dist/index.js agent-setup --agent claude --dry-run</pre>
+        <p>Apply the setup after checking the preview.</p>
+        <pre><button class="copy" type="button">Copy</button>node dist/index.js agent-setup --agent claude</pre>
+        <p>Setup installs the selected hooks and shipped skills and configures the <code>codorq</code> MCP server in <code>~/.mcp.json</code>. Check that the local server entry below appears alongside any other servers.</p>
+        <pre><button class="copy" type="button">Copy</button>{
+  "mcpServers": {
+    "codorq": { "type": "http", "url": "http://127.0.0.1:8787/mcp" }
+  }
+}</pre>
+        <p>Claude Code needs your approval for a server from a <code>.mcp.json</code> file: right after setup <code>claude mcp list</code> shows <code>codorq</code> as <code>⏸ Pending approval (run `claude` to approve)</code>. Start <code>claude</code> once in the project directory and choose <strong>Use this MCP server</strong>; <code>claude mcp list</code> then no longer shows <code>codorq</code> as pending. An unattended start (<code>claude -p</code>) does not ask; to make it independent of client defaults, add <code>"enabledMcpjsonServers": ["codorq"]</code> to <code>~/.claude/settings.json</code> first.</p>
+        <h3>Check Preflight before launching</h3>
+        <p>Choose <strong>Work → Plans</strong>, then select the <strong>Preflight</strong> button in the first toolbar. Under <strong>Execution Environment</strong>, PASS means every check in that card passed; WARN identifies an optional or degraded capability; FAIL blocks that card and must be corrected before depending on it. A system FAIL blocks every family. An unused optional family may remain WARN. Preflight does not predict provider quota or account capacity. For the walkthrough, verify that both the <code>system</code> card and the Claude Code card pass <strong>before</strong> creating a fleet or opening any agent panes.</p></section>
+      <section id="workspace"><h2>3. Select or create a workspace</h2><h3>UI-first</h3><p>The launch wizard creates the workspace and terminal fleet together.</p><ol><li>Set the header <strong>Workspace</strong> switcher to <strong>All workspaces</strong>, choose <strong>Workspaces</strong> in the navigation (the workspace directory), and select <strong>+ Launch workspace</strong>. Do not select an existing workspace first.</li><li>Under <strong>Workspace details</strong>, enter <strong>Title</strong> and an absolute <strong>Primary path</strong>, confirm <strong>Namespace</strong> and <strong>Worktree strategy</strong>, then select <strong>Next</strong>.</li><li>Under <strong>Agent roster</strong>, add four rows. Choose Claude Code as <strong>Family</strong>, assign one <strong>Role</strong> per row (<code>lead</code>, <code>dev</code>, <code>reviewer</code>, and <code>qa</code>), and enter a unique <strong>Display name</strong> in each row (see the callsign note in section 4). Select <strong>Next</strong>. <strong>Launch</strong> currently starts the complete roster; do not use <strong>Open now</strong> as a filter for which rows will start.</li><li>Under <strong>Review and launch</strong>, select <strong>Launch</strong>. The wizard creates or updates the workspace and starts the complete tmux roster directly; it does not display a command to copy.</li><li>On <strong>Result</strong>, verify <strong>Workspace launched</strong> and <strong>Bindings</strong>, then select <strong>Open cockpit</strong> and confirm the agents under <strong>Agents → Roster</strong>.</li></ol><p>To create a workspace without launching a fleet, open <strong>Settings → Workspaces → Workspaces</strong>. In <strong>New Workspace</strong>, enter <strong>Title</strong> and an absolute <strong>Path</strong>, then select <strong>Create Workspace</strong>.</p><p>Source checkout equivalent (run in a shell with the same exported <code>CODORQ_PG_URL</code> and <code>CODORQ_PG_SSL</code> from section 2):</p><pre><button class="copy" type="button">Copy</button>npm run dev -- workspace-upsert --id sample-workspace --title "Sample workspace" --path ./sample-project</pre><p><code>workspace_upsert</code> is the conceptual MCP action with <code>workspaceId</code>, <code>title</code>, and <code>paths</code>.</p><h3>cwd-first</h3><p>If the agent starts inside a path already registered to a workspace, <code>c</code> resolves the longest matching path and no manual creation is needed. When several workspaces register that same path, the one whose primary path it is wins, then the one whose primary path contains the directory; if they are still tied, <code>c</code> stops and lists the candidates instead of guessing (an inherited <code>CODORQ_WORKSPACE_ID</code> does not choose between them), so pass <code>--workspace</code> explicitly. Confirm the returned workspace id. If no registered workspace matches and no workspace override is set, <code>c</code> stops. Open <strong>Settings → Workspaces → Workspaces</strong> and use the <strong>New Workspace</strong> form, or run <code>workspace-upsert</code>. Then retry <code>c</code>.</p></section>
+      <section id="register">
+        <h2>4. Connect four separate agents</h2>
+        <p>Use the shipped family skill from <code>templates/skills/</code> for the check-ins.</p>
+        <ol>
+          <li>If the wizard already launched the four agents in section 3, go to step 2. For manual launch, use the workspace-only path in section 3, then start one of these commands per tmux pane from the registered project directory.
+            <ul>
+              <li>Lead pane — <code>CODORQ_AGENT_ROLES=lead claude</code></li>
+              <li>Developer pane — <code>CODORQ_AGENT_ROLES=dev claude</code></li>
+              <li>Reviewer pane — <code>CODORQ_AGENT_ROLES=reviewer claude</code></li>
+              <li>QA pane — <code>CODORQ_AGENT_ROLES=qa claude</code></li>
+            </ul>
+          </li>
+          <li>In each new pane use <code>c</code>. If the SessionStart hook prints <strong>Identity Proof</strong>, the agent passes it as <code>identityProof</code> on its first <code>workspace_my_work</code> call. Check that <strong>Agents → Roster</strong> shows four distinct agent identities in the same workspace with the intended roles. Use each agent's own pane and transport throughout the walkthrough. Codorq gives each agent a callsign, such as <code>cl-sample-alpha</code>; <code>agent_register</code> has no name parameter. A wizard <strong>Display name</strong> becomes the callsign only in that form (two letters, a middle part and a final part, such as <code>cl-sample-review</code>). To use any other name, edit the agent's display name in <strong>Agents → Roster</strong>.</li>
+          <li>From the verified lead session, use <code>workspace_claim_lead</code> for that workspace and agent. Confirm the locked lead in the Cockpit. A <code>lead</code> role alone does not claim the workspace.</li>
+        </ol>
+        <h3>Other launch paths</h3>
+        <p>For a manual Codex launch, open a tmux pane in the project directory and run:</p>
+        <pre><button class="copy" type="button">Copy</button>codex --no-daemon</pre>
+        <p>Use this for every manual Codex pane, including the first. Managed launches add the flag automatically. Codorq’s shared <code>npm run up</code> runtime is separate from the Codex daemon; the flag alone does not prove pane ownership or fix Computer Use/MCP binding. See “Codex notify and the shared app-server daemon” in <code>docs/user/CONFIGURATION.md</code>, then follow the verified identity/check-in flow.</p>
+        <p>The Claude Code role prefix applies to one launch. The SessionStart hook uses the exact role set, including when it reclaims an existing pane identity. For Codex, name the role in the first check-in, for example <code>c as reviewer</code>. Use the shipped family skill for explicit registration (<code>agent_register</code>) or recovery. A role alone does not prove ownership of a pane or session.</p>
+        <h3>What plain <code>c</code> fills in</h3><ul><li><strong>Workspace:</strong> explicit option, then current project path, then <code>CODORQ_WORKSPACE_ID</code>. No match means stop.</li><li><strong>Family:</strong> explicit option, then <code>CODORQ_AGENT_FAMILY</code> or <code>ASSISTANT_AGENT_FAMILY</code>. There is no universal family default.</li><li><strong>Roles:</strong> explicit values, reclaimed roles, launch roster, then helper models get <code>docs_dev,maintenance_dev</code>; other models get <code>dev</code>.</li><li><strong>Model:</strong> explicit option, then model environment, otherwise unset.</li><li><strong>Identity:</strong> matching active sessions are reused when possible; tmux binding is automatic only inside tmux.</li><li><strong>Lead:</strong> plain <code>c</code> never claims the lead.</li></ul>
+        <p>Source-checkout examples. Run each line from that agent's own pane; one line registers one identity, and the walkthrough needs all four roles as separate identities. The families shown are examples: any supported family can hold any role.</p>
+        <pre><button class="copy" type="button">Copy</button>npm run dev -- c --workspace sample-workspace --family codex --roles lead
+npm run dev -- c --workspace sample-workspace --family claude --roles dev
+npm run dev -- c --workspace sample-workspace --family claude --roles reviewer
+npm run dev -- c --workspace sample-workspace --family codex --roles qa</pre><p>The MCP refresh is <code>workspace_my_work({ workspaceId, agentId })</code>. Use exact exposed MCP names.</p>
+      </section>
+      <section id="task">
+        <h2>5. Run one Git task through independent QA</h2>
+        <p>For this source-checkout walkthrough, install Git and use a disposable repository with a committed <code>README.md</code> as the path registered for <code>sample-workspace</code>. Start with a different README title and use the four agents from the preceding steps.</p>
+        <ol>
+          <li>In <strong>Tasks</strong>, create a task to set the first line of <code>README.md</code> to <code># Sample project</code>. Use that exact first line as the acceptance criterion and the following command as the test plan. If you also plan to close locally without a remote push, declare <code>completionPolicy: "git"</code> and <code>deliveryPolicy: { repository: "workspace", targetRef: "refs/heads/main", requires: [] }</code> at task creation before releasing to <code>ready</code> and before QA. Record the task ID and let the lead release it to <code>ready</code> when actionable.
+            <pre><button class="copy" type="button">Copy</button>test "$(head -n 1 README.md)" = '# Sample project'</pre>
+          </li>
+          <li>The developer runs <code>c</code>, claims that task, and makes and commits the change on a branch in an isolated linked worktree. Record the exact <code>metadata.worktreePath</code> alongside <code>evidence.worktreePath</code>, <code>evidence.branch</code>, and full commit ID from <code>git rev-parse HEAD</code> (<code>evidence.commit</code>) before moving the task to <code>ready_for_review</code>. Run the planned check first.</li>
+          <li>The separate reviewer claims <code>review_in_progress</code> and checks the diff at that exact commit against the criterion and plan. Record the review and any findings. When the criteria are met, move the task to <code>ready_for_qa</code>; the runtime records the approved commit as <code>metadata.reviewedCandidate.commit</code>.</li>
+          <li>The separate QA agent reads the same task with <code>task_get</code> and <code>detail: "full"</code>, claims <code>qa_in_progress</code>, and checks out the reviewed commit in a clean QA worktree. Verify that <code>git rev-parse HEAD</code> equals the full reviewed ID, then run the README check there.</li>
+          <li>QA records a result and routes Git work to <code>tested</code>; only explicit non-Git work with an accepted same-task result closes at <code>done</code>. A failed check routes to <code>qa_failed</code> for another pass. In <code>qa_result_add</code>, use the workspace ID, task ID and QA agent's own ID. Record the actual checks and set <code>candidateCommit</code> to the full commit ID that QA checked. If a matching PASS leaves the task in <code>qa_in_progress</code>, move it to <code>tested</code> with <code>task_update</code>.</li>
+          <li>Open the same task in the Cockpit. Confirm <code>tested</code> and open the QA result to verify its PASS names the reviewed commit. <code>tested</code> records independent acceptance of that Git candidate. <code>done</code> means the task's required delivery and closure steps are complete.</li>
+        </ol>
+        <p>The agents use <code>workspace_my_work</code> to check in, <code>task_update</code> to record evidence and change stages, and <code>review_finding_create</code> to record review findings. The task, review and QA result are durable records in the Cockpit.</p>
+        <h3>Separate local delivery example (<code>tested</code> → <code>done</code>, no remote push)</h3>
+        <p>The walkthrough goal above ends at QA PASS (<code>tested</code>). To close that local Git task at <code>done</code> without pushing to a remote, the task needs <code>completionPolicy: "git"</code> and <code>deliveryPolicy: { repository: "workspace", targetRef: "refs/heads/main", requires: [] }</code> declared before QA. Any branch can be the target; the steps below read the recorded value. Run steps 2 to 4 in one shell. Step 4 also needs the same <code>CODORQ_PG_URL</code> and <code>CODORQ_PG_SSL</code> exports as section 2.</p>
+        <ol>
+        <li>
+        <p>From the integration owner's session, read the accepted task with <code>task_get</code> (<code>detail: "full"</code>) and note:</p>
+        <ul>
+        <li><code>taskId</code>;</li>
+        <li><code>metadata.deliveryPolicy.targetRef</code>, the configured target;</li>
+        <li><code>metadata.acceptedCandidate.commit</code> and <code>metadata.acceptedCandidate.qaResultId</code>;</li>
+        <li><code>metadata.worktreePath</code>, the recorded task worktree;</li>
+        <li><code>metadata.assignedAgentId</code>, the current integration owner. QA routes <code>tested</code> work to its implementer, but after a lead reassignment or recovery the owner is the reassigned agent, not <code>lastImplementerAgentId</code>. Only the lead reassigns <code>tested</code> work.</li>
+        </ul>
+        <p>While the task is <code>tested</code>, claim the serial integration lane as that owner (the lead may claim it for the owner): <code>task_update({ taskId, actorAgentId: "&lt;metadata.assignedAgentId&gt;", metadata: { deliveryReceipt: { integration: { state: "in_progress" } } } })</code>. Read the task again and confirm that <code>metadata.integrationLane.holderAgentId</code> is the owner. A claim is refused, naming the holder, while another task in the workspace holds the lane.</p>
+        </li>
+        <li>
+        <p>Set the values in the primary sample repository, then integrate the exact accepted commit onto the target branch. The integration block runs only when the primary checkout has exactly the target branch checked out and has no uncommitted changes. <code>git merge</code> fast-forwards when possible and otherwise creates a merge commit. Nothing is pushed:</p>
+        <pre><button class="copy" type="button">Copy</button>sampleRepoRoot="/path/to/sample-project"   # workspace primary path, not the task worktree
+targetRef="refs/heads/main"                # metadata.deliveryPolicy.targetRef
+acceptedCommit="&lt;acceptedCandidate.commit&gt;"</pre>
+        <pre><button class="copy" type="button">Copy</button>test "$(git -C "$sampleRepoRoot" symbolic-ref --quiet HEAD)" = "$targetRef" &amp;&amp;
+  test -z "$(git -C "$sampleRepoRoot" status --porcelain)" &amp;&amp;
+  git -C "$sampleRepoRoot" merge --no-edit "$acceptedCommit" ||
+  { echo 'Integration stopped: use a clean primary checkout on the target branch, or resolve the merge.' &gt;&amp;2; false; }</pre>
+        <p>If another branch is checked out, switch the clean primary checkout first with <code>git -C "$sampleRepoRoot" switch "${targetRef#refs/heads/}"</code>. After a merge conflict, run <code>git -C "$sampleRepoRoot" merge --abort</code> and stop.</p>
+        </li>
+        <li>
+        <p>Verify the integration from any directory. The block resolves <code>targetRef</code> once to an immutable <code>targetCommit</code>, checks that <code>acceptedCommit</code> is its ancestor, and reads the first line of <code>README.md</code> from that same commit, not from a working tree. Each check runs only after the previous one passed. The block does not rely on <code>set -e</code>, and a failure never closes your shell:</p>
+        <pre><button class="copy" type="button">Copy</button>targetCommit="$(git -C "$sampleRepoRoot" rev-parse --verify --quiet "$targetRef^{commit}")" &amp;&amp;
+  git -C "$sampleRepoRoot" merge-base --is-ancestor "$acceptedCommit" "$targetCommit" &amp;&amp;
+  git -C "$sampleRepoRoot" cat-file -e "$targetCommit:README.md" &amp;&amp;
+  test "$(git -C "$sampleRepoRoot" show "$targetCommit:README.md" | sed -n 1p)" = '# Sample project' &amp;&amp;
+  echo "Delivery verified: targetCommit=$targetCommit" ||
+  { echo 'Delivery check FAILED: do not close the task.' &gt;&amp;2; false; }</pre>
+        <p>The check fails if the target ref does not resolve, <code>README.md</code> is missing in <code>targetCommit</code>, <code>acceptedCommit</code> is not an ancestor, or the title differs. Record this <code>targetCommit</code> in step 5. Do not move the target branch before the close: the lead's close requires <code>targetRef</code> to still point at it. With <code>requires: []</code> no push is recorded, so no remote-tracking ref is checked.</p>
+        </li>
+        <li>
+        <p>As the integration owner, retire the task worktree from outside it. The dry run reports every refusal without changing anything; only then does the real run remove the worktree, keep its branch and record <code>cleanup.state: "retired"</code>:</p>
+        <pre><button class="copy" type="button">Copy</button>codorqRoot="/path/to/codorq"                 # built Codorq runtime checkout
+taskId="&lt;taskId&gt;"
+ownerAgentId="&lt;metadata.assignedAgentId&gt;"    # integration owner holding the lane
+worktreePath="&lt;metadata.worktreePath&gt;"
+cd "$sampleRepoRoot" &amp;&amp;
+  node "$codorqRoot/dist/index.js" task-worktree-retire --workspace sample-workspace --task "$taskId" --agent-id "$ownerAgentId" --path "$worktreePath" --dry-run &amp;&amp;
+  node "$codorqRoot/dist/index.js" task-worktree-retire --workspace sample-workspace --task "$taskId" --agent-id "$ownerAgentId" --path "$worktreePath"</pre>
+        <p>The command refuses unless the agent is the active integration owner of a task holding the lane, and the path is the task's recorded worktree inside that same agent's worktree directory. After the lead reassigns integration to an agent other than the one whose directory holds the worktree, the command refuses both agents. The lead then either reassigns the task back to the worktree's owner for this step or records an approved <code>retained</code> cleanup. That worktree must have the accepted branch checked out at the accepted commit, be clean, not be used by another open task, and contain no process's working directory: exit an agent session or shell that still runs inside it. In a source checkout, the complete conditions are under <strong>Delivery completion contract → Worktree cleanup</strong> in <code>docs/user/TOOLS_REFERENCE.md</code>. Afterwards <code>task_get</code> shows <code>metadata.deliveryReceipt.cleanup</code> with <code>state: "retired"</code>. Use <code>no_worktree</code> only when no worktree was created; <code>retained</code> requires explicit lead retention approval.</p>
+        </li>
+        <li>
+        <p>From the verified lead session, close the task. The write replaces the whole <code>deliveryReceipt</code>, so copy the <code>cleanup</code> object recorded in step 4 unchanged:</p>
+        <pre><button class="copy" type="button">Copy</button>task_update({
+  taskId: "&lt;taskId&gt;",
+  actorAgentId: "&lt;lead agent id&gt;",
+  status: "done",
+  metadata: {
+    deliveryReceipt: {
+      candidate: { commit: "&lt;acceptedCandidate.commit&gt;", qaResultId: "&lt;acceptedCandidate.qaResultId&gt;" },
+      integration: { targetRef: "&lt;deliveryPolicy.targetRef&gt;", targetCommit: "&lt;targetCommit from step 3&gt;", method: "ancestor" },
+      cleanup: &lt;metadata.deliveryReceipt.cleanup from task_get, with state "retired"&gt;
+    }
+  }
+})</pre>
+        <p>The runtime re-reads the target ref and ancestry in the workspace repository. It refuses the close if the target moved, the candidate or QA result differs, or the recorded worktree still exists.</p>
+        </li>
+        <li>
+        <p>Open the task in the rendered <strong>Cockpit</strong> (<code>http://127.0.0.1:4173/app</code>) and verify it renders as <code>done</code> with <code>deliveryReceipt.candidate.commit</code> matching <code>acceptedCandidate.commit</code>, <code>deliveryReceipt.integration.targetCommit</code> matching the target branch HEAD, and <code>acceptedCandidate.commit</code> verified as an ancestor of <code>targetCommit</code> (for both fast-forward and merge commits).</p>
+        </li>
+        </ol>
+      </section>
+      <section id="pause"><h2 id="6-pause-resume-and-automated-wakes">6. Pause, resume, and automated wakes</h2><p>Pause new claims while keeping workspace data available:</p><p>Pause:</p><pre><button class="copy" type="button" aria-label="Copy pause command">Copy</button>workspace_set_status({ workspaceId: "sample-workspace", status: "paused" })</pre><p>Resume, ending the pause:</p><pre><button class="copy" type="button" aria-label="Copy resume command">Copy</button>workspace_set_status({ workspaceId: "sample-workspace", status: "active" })</pre><p>Use <code>draining</code> when current work should finish while new claims stop. Execution plans have separate Start, Pause, Resume, and Stop controls.</p><p>An automated <code>codorq-wake:</code> prompt is runtime-originated attention. It requests the lightweight check-in behavior subject to input-safety rules. It is not operator-typed text and cannot replace text an operator is composing. A person may type <code>c</code>; an unsolicited wake is not proof of a human request.</p><p>For model, role, pane, session, quota, restart, backup, and approval changes in a source checkout, use the <a href="USER_MANUAL.md#operator-lifecycle-and-recovery">Operator Lifecycle And Recovery</a> table.</p><p>Before a deliberate runtime, tmux, terminal, or machine restart, follow <a href="USER_MANUAL.md#planned-maintenance-or-machine-restart">Planned Maintenance Or Machine Restart</a>: pause or drain routing, checkpoint required agents, stop the runtime last, start it first after boot, rebind exact identities from their own panes, verify the roster and tasks, and only then resume routing. Do not run <code>c</code> or unlinked <code>agent_register</code> blindly in every restored pane.</p></section>
+      <section id="terminals"><h2>7. Why tmux and WezTerm are recommended</h2><pre><button class="copy" type="button">Copy</button>tmux new -A -s codorq-sample -c "$PWD"</pre><p>Run the runtime in one pane, lead and worker CLIs in other panes, and register each from its own pane. tmux is needed for pane binding, title repair, and runtime prompt delivery. Core MCP works without tmux, but has no pane control or prompt injection. WezTerm is an optional host for a comfortable multi-pane layout and synchronized tab titles.</p></section>
+      <section id="windows"><h2>8. Windows 10 and 11</h2><p>The full operator path on Windows is <strong>WSL 2</strong>, not native Windows terminal control. It is expected to work but not verified for 1.0.</p><ol><li>From elevated PowerShell, follow <a href="https://learn.microsoft.com/windows/wsl/install">Microsoft's WSL installation guide</a> and run <code>wsl --install -d Ubuntu</code>. See Microsoft’s instructions for the requirements and manual installation path.</li><li>Run Node.js, PostgreSQL, Codorq, tmux, and every agent CLI in the same WSL distribution.</li><li>Keep active repositories in the <a href="https://learn.microsoft.com/windows/wsl/filesystems">WSL Linux filesystem</a>, for example <code>~/work/project</code>.</li><li>Open the cockpit from Windows, run <strong>Work → Plans → Preflight</strong>, launch the agent in that distro, and type <code>c</code>.</li></ol><p>Native Windows terminal control is unsupported. Run tmux binding, automated pane wakes, and restart recovery inside WSL 2.</p></section>
+      <section id="upgrade"><h2>9. Upgrade an existing installation</h2><p>Preserve <code>CODORQ_DIR</code> and the PostgreSQL database. Install the new version in a separate directory and inspect its migration status before starting it.</p><ol><li>Set active workspaces to <code>draining</code> and stop the runtime, agent CLIs, and any other writers before backing up.</li><li>Follow <a href="BACKUP_AND_RESTORE.md">Backup and Restore</a> while writers are stopped to create a canonical matched backup (timestamped directory with <code>codorq.pg.dump</code>, <code>CODORQ_DIR</code> copy, SHA-256 checksums, and manifest), and verify it on an <strong>isolated target</strong> before applying migrations (distinct from operator-approved live recovery).</li><li>Preserve the old checkout directory untouched until verified; install and build the updated source checkout in a <strong>separate</strong> directory from source (<code>npm ci</code> and the build scripts from section 1).</li><li>With the same data directory and database connection, run <code>npm run db:status</code>, apply only pending migrations with <code>npm run db:migrate</code>, then run <code>npm run db:status</code> again and confirm none remains pending. Do not create a replacement database.</li><li>Preview <code>node dist/index.js hooks-install --dry-run</code> and preserve wrapper integrations and unrelated client settings. After checking the proposed wiring, run <code>node dist/index.js hooks-install</code>, confirm <code>node dist/index.js hooks-doctor</code> reports <code>ok: true</code>, and run <code>node dist/index.js skills-sync --agents &lt;families you use&gt;</code>.</li><li>Start with <code>npm run up</code> and follow the <a href="USER_MANUAL.md#operator-lifecycle-and-recovery">Operator Lifecycle And Recovery</a> upgrade row.</li><li>Check health, run <strong>Work → Plans → Preflight</strong>, inspect <strong>Agents → Roster</strong>, and type <code>c</code> in every resumed pane before returning the workspace to <code>active</code>.</li></ol><p>If migrations were applied, do not start the old version against the same database. Rolling back then needs a live recovery. Section 7 of <a href="BACKUP_AND_RESTORE.md">Backup and Restore</a> does not perform or authorize one: that runbook verifies a backup on an isolated target only. At the rollback decision:</p><ol><li>Stop the new runtime, the agent CLIs and every other writer, and keep them stopped.</li><li>Keep the matched backup from step 2 and the old checkout directory unchanged.</li><li>Restore the backup's database dump and <code>CODORQ_DIR</code> copy only through a separately approved live recovery: the operator explicitly authorizes it, confirms the target server, database and data directory, and takes a safety backup of the current state first.</li><li>Validate the restored pair before starting old code. The latest <code>schema_migrations</code> entry and the table counts must match the backup's <code>BACKUP.json</code>, and the restored <code>CODORQ_DIR</code> files must match its <code>companion.sha256</code>, using the same checks as the isolated verification in Backup and Restore section 6.</li><li>Only then start the old directory against the restored data.</li></ol><p>Keep the old directory and the backup until the new installation is verified.</p></section>
+      <section id="prompts"><h2>10. Copyable setup prompts</h2><h3>Machine preparation</h3><pre><button class="copy" type="button">Copy</button>Prepare this Codorq checkout for a local multi-agent run. Read docs/user/QUICK_START.md first; in a source checkout also read docs/user/GETTING_STARTED.md. Use Node.js 22.x from .nvmrc, install dependencies, verify PostgreSQL 16+, tmux, and the agent CLI I name, then run npm run build:all and the local PostgreSQL initialization flow. Use only the MCP endpoint and relative project paths from this checkout. Run Preflight and report every failure without inventing a pass. Do not store secrets in Codorq memory, tasks, channels, or diagnostics.</pre><h3>First-fleet bootstrap</h3><pre><button class="copy" type="button">Copy</button>Bootstrap one Codorq workspace from the shipped instructions in templates/skills/codorq. In a source checkout, also consult docs/user/GETTING_STARTED.md. Create or select the workspace, explicitly register one lead and one worker with their actual family and roles, claim the lead deliberately, create one small ready task with acceptance criteria and a test plan, and route the task through implementation, review, and QA. Keep tasks as the source of truth and record evidence at every handoff. Do not publish or change release visibility.</pre></section>
+      <section id="commands"><h2>Command reference</h2><p>Commands marked source require the TypeScript checkout and development dependencies. MCP actions are conceptual calls through the configured client.</p><table><thead><tr><th>Need</th><th>Command or action</th><th>Notes</th></tr></thead><tbody><tr><td>Install / build</td><td><code>npm ci</code><br><code>npm run build:all</code></td><td>Source checkout.</td></tr><tr><td>Database / runtime</td><td><code>npm run postgres:init</code><br><code>npm run up</code></td><td>Use <code>CODORQ_PG_SSL=false</code> for self-managed local PostgreSQL.</td></tr><tr><td>Health / preflight</td><td><code>curl http://127.0.0.1:8787/health</code><br>Work → Plans → Preflight</td><td>Read-only health; preflight checks configured families.</td></tr><tr><td>Check-in</td><td><code>npm run dev -- c --workspace &lt;id&gt; --family &lt;family&gt;</code></td><td>Source; family is needed if auto-registration cannot infer it.</td></tr><tr><td>Workspace</td><td><code>workspace-list</code>, <code>workspace-resolve</code>, MCP <code>workspace_my_work</code></td><td>Use exact CLI or MCP names.</td></tr><tr><td>Tasks / handoff</td><td>MCP <code>task_get</code>, <code>task_update</code>, <code>review_finding_create</code>, <code>qa_result_add</code></td><td>Record structured evidence.</td></tr><tr><td>Pause / resume</td><td>MCP <code>workspace_set_status</code> with <code>paused</code> or <code>active</code></td><td><code>draining</code> stops new claims while current work finishes.</td></tr><tr><td>Diagnostics</td><td><code>npm run dev -- diagnostics --issue</code><br><code>npm run dev -- feedback</code></td><td>Local reviewable outputs; nothing uploads automatically.</td></tr><tr><td>Cockpit / logs</td><td><code>http://127.0.0.1:4173/app</code><br>Plans run logs / <code>CODORQ_DIR</code></td><td>Do not paste secrets into reports.</td></tr><tr><td>Shutdown</td><td><code>Ctrl-C</code></td><td>Stop agent CLIs and tmux separately.</td></tr></tbody></table><h3>Public-safety checklist</h3><p>Use placeholders such as <code>&lt;workspace-id&gt;</code>, <code>&lt;session-id&gt;</code>, <code>&lt;path&gt;</code>, and <code>&lt;version&gt;</code>. Keep credentials in environment variables or a local secret manager. Do not document personal filesystem paths, private recipient names, tokens, internal history, or release-delivery state.</p><p>For source-checkout-only detail, continue with <code>docs/user/GETTING_STARTED.md</code>, <code>docs/user/CONFIGURATION.md</code>, and <code>docs/user/TOOLS_REFERENCE.md</code>.</p></section>
+      <footer>Standalone offline guide. No external fonts, scripts, images, network calls, or decorative motion are required.</footer>
+      <section>
+    <h2>Scoped operator holds</h2>
+    <p>Use Cockpit Operator holds for runtime or Group scope, Workspace Control for one workspace, or Admin Overview for any scope. Review the target and family selection before confirming. Draining stops new work while existing claims reach a safe handoff; paused means no covered work remains in flight. Resume ends only the selected hold; inherited holds and other controls remain in force. See <a href="USER_MANUAL.md#operator-holds">Operator holds</a>.</p>
+  </section>
+</main>
+  </div>
+  <script>
+    (() => {
+      const statusFor = (button) => {
+        let status = button.parentElement.querySelector('.copy-status')
+        if (!status) { status = document.createElement('span'); status.className = 'copy-status'; status.setAttribute('aria-live', 'polite'); button.parentElement.append(status) }
+        return status
+      }
+      const fallback = (value, status) => {
+        const area = document.createElement('textarea')
+        area.value = value; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0'; document.body.append(area); area.select()
+        let copied = false
+        try { copied = document.execCommand('copy') } catch (_) { copied = false }
+        area.remove()
+        status.textContent = copied ? 'Copied.' : 'Clipboard unavailable. Select the command above and copy it manually.'
+        return copied
+      }
+      document.querySelectorAll('.copy').forEach((button) => button.addEventListener('click', async () => {
+        const block = button.parentElement.cloneNode(true)
+        block.querySelector('.copy')?.remove()
+        block.querySelector('.copy-status')?.remove()
+        const value = block.textContent.trim()
+        const status = statusFor(button)
+        if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(value); status.textContent = 'Copied.'; return } catch (_) {} }
+        fallback(value, status)
+      }))
+    })()
+  </script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Use a full commit:path:rule:line fingerprint for a confirmed false positive.
+# Give the reason on the preceding comment line. Never include the matched value.

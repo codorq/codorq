@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Codorq Technical Architecture and Quality Loop</title>
+    <style>
+      :root {
+        --bg: #071719;
+        --surface: #0b1f22;
+        --surface-2: #0f292c;
+        --line: #1d4448;
+        --line-strong: #2a6268;
+        --text: #effaf7;
+        --muted: #a9cbc6;
+        --dim: #6f9692;
+        --mint: #7ef1cc;
+        --blue: #64c9ff;
+        --amber: #ffad48;
+        --red: #ff6b6b;
+        --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        line-height: 1.5;
+      }
+
+      .page {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      aside {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        border-right: 1px solid var(--line);
+        background: #061315;
+        padding: 22px 18px;
+        overflow-y: auto;
+      }
+
+      .brand {
+        font-family: var(--font-mono);
+        color: var(--mint);
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+      }
+
+      h1 {
+        margin: 10px 0 12px;
+        font-size: 1.55rem;
+        line-height: 1.05;
+        text-transform: uppercase;
+      }
+
+      .lede {
+        color: var(--muted);
+        margin: 0 0 20px;
+        font-size: 0.94rem;
+      }
+
+      nav {
+        display: grid;
+        gap: 7px;
+      }
+
+      nav a {
+        display: block;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        text-decoration: none;
+        padding: 9px 10px;
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        text-transform: uppercase;
+      }
+
+      nav a:hover,
+      nav a:focus-visible,
+      nav a.active {
+        color: #061315;
+        background: var(--mint);
+        border-color: var(--mint);
+        outline: none;
+      }
+
+      .hint {
+        border-top: 1px solid var(--line);
+        margin-top: 20px;
+        padding-top: 14px;
+        color: var(--dim);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+      }
+
+      main {
+        padding: 28px 34px;
+        max-width: 1320px;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      section {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        padding: 22px;
+        height: calc(100vh - 56px);
+        overflow-y: auto;
+        display: none;
+      }
+
+      section.active {
+        display: block;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        align-items: baseline;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+
+      h2 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.18rem;
+        text-transform: uppercase;
+      }
+
+      .kicker {
+        color: var(--amber);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .grid.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tile {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        padding: 14px;
+        min-height: 132px;
+      }
+
+      .tile h3 {
+        margin: 0 0 8px;
+        color: var(--mint);
+        font-size: 0.88rem;
+        text-transform: uppercase;
+      }
+
+      p {
+        margin: 0 0 10px;
+        color: var(--muted);
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        color: var(--amber);
+        background: #071719;
+        border: 1px solid var(--line);
+        padding: 0 4px;
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(98px, 1fr));
+        gap: 8px;
+      }
+
+      .flow span {
+        border: 1px solid var(--line-strong);
+        background: #081a1d;
+        color: var(--text);
+        padding: 10px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        min-height: 54px;
+        display: grid;
+        align-items: center;
+      }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        background: #081a1d;
+        padding: 14px;
+      }
+
+      .metric strong {
+        display: block;
+        color: var(--mint);
+        font-family: var(--font-mono);
+        font-size: 1.55rem;
+        line-height: 1.1;
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.78rem;
+        margin-top: 7px;
+      }
+
+      .callout {
+        border-left: 3px solid var(--amber);
+        background: #091d20;
+        padding: 13px 15px;
+        color: var(--muted);
+      }
+
+      .callout strong {
+        color: var(--text);
+      }
+
+      .module-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .module {
+        border: 1px solid var(--line);
+        background: #081a1d;
+        padding: 9px 10px;
+        font-family: var(--font-mono);
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .module b {
+        color: var(--blue);
+        font-weight: 600;
+      }
+
+      .status-line {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+
+      .pill {
+        border: 1px solid var(--line);
+        color: var(--muted);
+        padding: 5px 8px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+      }
+
+      .pill.good {
+        border-color: var(--mint);
+        color: var(--mint);
+      }
+
+      .pill.warn {
+        border-color: var(--amber);
+        color: var(--amber);
+      }
+
+      .pill.risk {
+        border-color: var(--red);
+        color: var(--red);
+      }
+
+      @media (max-width: 1100px) {
+        .page { grid-template-columns: 1fr; }
+        aside {
+          position: static;
+          height: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        main {
+          height: auto;
+          overflow: visible;
+        }
+        section {
+          height: auto;
+          min-height: 70vh;
+        }
+        .grid,
+        .grid.two,
+        .metric-grid,
+        .module-list {
+          grid-template-columns: 1fr;
+        }
+        .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+    <div class="page">
+      <aside>
+        <div class="brand">Codorq presentation asset</div>
+        <h1>Technical architecture and quality loop</h1>
+        <p class="lede">
+          A short stage-ready view of how Codorq is built, how changes move through gates,
+          and which runtime metrics should become visible next.
+        </p>
+        <nav aria-label="Presentation sections">
+          <a href="#shape" class="active">01 Shape</a>
+          <a href="#architecture">02 Architecture</a>
+          <a href="#quality">03 Quality loop</a>
+          <a href="#validation">04 Validation</a>
+          <a href="#stats">05 Current stats</a>
+          <a href="#metrics">06 Next metrics</a>
+        </nav>
+        <div class="hint">
+          Snapshot 2026-08-30 · main@1225865. Up/down changes chapters; each chapter scrolls independently when needed.
+        </div>
+      </aside>
+
+      <main>
+        <section id="shape" class="active">
+          <div class="section-head">
+            <h2>What Codorq is</h2>
+            <div class="kicker">runtime, not transcript</div>
+          </div>
+          <div class="grid">
+            <div class="tile">
+              <h3>Control plane</h3>
+              <p>
+                MCP-backed durable state owns workspace, agent, task, finding, QA, memory,
+                and channel records. Terminal chat is useful, but it is not the source of truth.
+              </p>
+            </div>
+            <div class="tile">
+              <h3>Execution plane</h3>
+              <p>
+                Agents still work in real shells. Codorq binds runtime sessions to tmux panes,
+                optional WezTerm windows, task state, and liveness signals.
+              </p>
+            </div>
+            <div class="tile">
+              <h3>Operator plane</h3>
+              <p>
+                The web UI shows the cockpit view: work queues, blocked attention, agent roster,
+                memory, launch controls, logs, review findings, and QA evidence.
+              </p>
+            </div>
+          </div>
+          <div class="status-line">
+            <span class="pill good">MCP validates transitions</span>
+            <span class="pill good">Tasks carry title + ID</span>
+            <span class="pill warn">tmux title sync still hardening</span>
+            <span class="pill warn">payload compaction still in progress</span>
+          </div>
+        </section>
+
+        <section id="architecture">
+          <div class="section-head">
+            <h2>Architecture from the codebase</h2>
+            <div class="kicker">modules that carry the runtime</div>
+          </div>
+          <div class="grid two">
+            <div class="tile">
+              <h3>Why TypeScript and Node</h3>
+              <ul>
+                <li>One language for CLI, MCP server, web API, and frontend typing.</li>
+                <li>Fast local iteration with `tsx`, plain Node tests, and ESM imports.</li>
+                <li>Good fit for JSON-heavy MCP payloads, web UI state, and local tooling.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Why this runtime shape</h3>
+              <ul>
+                <li>MCP gives typed tools and durable writes for agents.</li>
+                <li>Channels and SSE give live attention without replacing state.</li>
+                <li>tmux keeps terminal sessions recoverable when GUI windows change.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="module-list" style="margin-top: 12px;">
+            <div class="module"><b>src/mcp/server.ts</b> MCP tool surface, response budgeting, workflow calls</div>
+            <div class="module"><b>src/core/service.ts</b> current facade, being split by domain</div>
+            <div class="module"><b>src/core/findings.ts</b> extracted review finding and QA domain</div>
+            <div class="module"><b>src/core/attention.ts</b> operator attention classification</div>
+            <div class="module"><b>src/core/capability-router.ts</b> model tier and task complexity routing</div>
+            <div class="module"><b>src/terminal/*</b> tmux orchestration, watchdog, WezTerm attach layer</div>
+            <div class="module"><b>src/web/server.ts</b> local operator web API and runtime routes</div>
+            <div class="module"><b>web/src/*</b> Cockpit, tasks, agents, memory, logs, launch UI</div>
+            <div class="module"><b>src/db/postgres_schema.ts</b> production schema hardening path</div>
+            <div class="module"><b>src/db/adapters/sqlite.ts</b> isolated test harness and one-way historical import adapter only (unsupported at runtime)</div>
+            <div class="module"><b>src/memory/*</b> scoped memory files, snapshots, policy, events</div>
+            <div class="module"><b>src/web/sse.ts</b> live UI updates and attention refresh transport</div>
+          </div>
+        </section>
+
+        <section id="quality">
+          <div class="section-head">
+            <h2>Quality loop</h2>
+            <div class="kicker">durable gates</div>
+          </div>
+          <div class="flow" aria-label="Task lifecycle">
+            <span>draft</span>
+            <span>ready</span>
+            <span>in_progress</span>
+            <span>ready_for_review</span>
+            <span>review_in_progress</span>
+            <span>ready_for_qa</span>
+            <span>qa_in_progress</span>
+            <span>tested</span>
+            <span>done</span>
+          </div>
+          <div class="grid two" style="margin-top: 12px;">
+            <div class="tile">
+              <h3>What the gates enforce</h3>
+              <ul>
+                <li>Ready work needs acceptance criteria, a test plan, and role or agent routing.</li>
+                <li>Review produces structured findings, not only prose.</li>
+                <li>QA records executable checks and pass/fail evidence.</li>
+                <li>Done means the evidence is durable and the next task can trust it.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>What stays human-controlled</h3>
+              <ul>
+                <li>Summary workflow approval and release gates.</li>
+                <li>Strategic architecture forks and release readiness.</li>
+                <li>Global pause/resume and shutdown policy.</li>
+                <li>Known-red checkpoints when a release cannot honestly be called green.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="validation">
+          <div class="section-head">
+            <h2>Validation model</h2>
+            <div class="kicker">cheap checks first, broader gates near release</div>
+          </div>
+          <div class="grid">
+            <div class="tile">
+              <h3>Focused checks</h3>
+              <ul>
+                <li>Run the smallest test that proves the changed behavior.</li>
+                <li>Examples: `tests/my-work-lead-view.test.ts`, `tests/session-watchdog.test.ts`.</li>
+                <li>Useful for fast review and tight feedback on one feature.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Release checks</h3>
+              <ul>
+                <li>`npm run typecheck` for TypeScript contracts.</li>
+                <li>`npm run build:all` for backend plus frontend build health.</li>
+                <li>`git diff --check` for whitespace and patch hygiene.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Runtime smokes</h3>
+              <ul>
+                <li>Browser/UI smoke for dashboard and presentation assets.</li>
+                <li>tmux/session smoke for launch, pane binding, title setting, and `c` injection.</li>
+                <li>Postgres schema parity checks for production storage confidence.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout" style="margin-top: 12px;">
+            <strong>Presentation line:</strong> Codorq treats validation as part of orchestration.
+            A task is not just "finished"; it carries the checks that made the next handoff safe.
+          </div>
+        </section>
+
+        <section id="stats">
+          <div class="section-head">
+            <h2>Current repository snapshot</h2>
+            <div class="kicker">repository snapshot 2026-08-30 · main@1225865</div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><strong>1,028</strong><span>commits through this repository snapshot</span></div>
+            <div class="metric"><strong>209</strong><span>calendar days since the first commit</span></div>
+            <div class="metric"><strong>113</strong><span>active commit days</span></div>
+            <div class="metric"><strong>4.92</strong><span>commits per calendar day</span></div>
+            <div class="metric"><strong>9.10</strong><span>commits per active day</span></div>
+            <div class="metric"><strong>64</strong><span>peak commits on 2026-08-06</span></div>
+          </div>
+          <div class="metric-grid" style="margin-top: 10px;">
+            <div class="metric"><strong>355</strong><span>test files under `tests/`</span></div>
+            <div class="metric"><strong>249</strong><span>source TS/TSX files under `src/` and `web/src/`</span></div>
+            <div class="metric"><strong>189</strong><span>tracked files under `docs/`, excluding the dated presentation archive</span></div>
+            <div class="metric"><strong>85</strong><span>MCP tools in the current control plane (source f3d17c6a, 2026-11-18)</span></div>
+            <div class="metric"><strong>P0</strong><span>operator-facing highest priority</span></div>
+            <div class="metric"><strong>5</strong><span>highest task complexity tier</span></div>
+          </div>
+          <div class="metric-grid" style="margin-top: 10px;">
+            <div class="metric"><strong>103.2k</strong><span>source LOC under `src/` and `web/src/`</span></div>
+            <div class="metric"><strong>93.6k</strong><span>test LOC under `tests/`</span></div>
+            <div class="metric"><strong>196.9k</strong><span>source + test LOC snapshot</span></div>
+            <div class="metric"><strong>0.91</strong><span>test LOC per source LOC</span></div>
+            <div class="metric"><strong>13</strong><span>enforced task workflow statuses in the 1.0 release candidate (12 at this snapshot; <code>tested</code> arrived in October)</span></div>
+            <div class="metric"><strong>10</strong><span>accepted memory scope values</span></div>
+          </div>
+          <p style="margin-top: 12px;">
+            These are repository snapshot numbers, not product analytics. LOC and commit counts describe
+            scale and history, not quality, productivity, or agent autonomy.
+          </p>
+        </section>
+
+        <section id="metrics">
+          <div class="section-head">
+            <h2>Next metrics to add</h2>
+            <div class="kicker">how we will judge the runtime itself</div>
+          </div>
+          <div class="grid two">
+            <div class="tile">
+              <h3>Agent utilization</h3>
+              <ul>
+                <li>Active session time versus idle session time.</li>
+                <li>How often `c` returns no assigned or role-ready work.</li>
+                <li>Time from task ready to claim, claim to first evidence, and evidence to review.</li>
+                <li>Utilization by family, model, role, and complexity tier.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Lead quality</h3>
+              <ul>
+                <li>Dispatch latency after a worker finishes.</li>
+                <li>Review/QA bottleneck duration.</li>
+                <li>Number of stale assignments recovered automatically.</li>
+                <li>Rework rate: findings, QA failures, and changes_required loops per task type.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid two" style="margin-top: 12px;">
+            <div class="tile">
+              <h3>Memory effectiveness</h3>
+              <ul>
+                <li>How often agents search memory before asking the operator.</li>
+                <li>Which memory scopes are loaded at startup.</li>
+                <li>Vector search hit rate and accepted distill candidate rate.</li>
+                <li>Stale or superseded memory detected by later work.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Parallel work health</h3>
+              <ul>
+                <li>Worktree usage per implementation task.</li>
+                <li>Merge conflicts caused by parallel agents.</li>
+                <li>Tasks blocked by shared files such as `src/core/service.ts`.</li>
+                <li>How often lower-tier agents absorb routine work successfully.</li>
+              </ul>
+            </div>
+            <div class="tile">
+              <h3>Automated QA depth</h3>
+              <ul>
+                <li>Browser UI smoke tests for the operator critical path.</li>
+                <li>Accessibility scans, visual regression, and console-clean checks.</li>
+                <li>Coverage reporting plus staged static-analysis gates for complexity, cycles, lint, and dependency hygiene.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout" style="margin-top: 12px;">
+            <strong>Roadmap signal:</strong> once these metrics are first-class, Codorq can measure
+            whether a lead is keeping the room moving, whether agents are waiting for instructions,
+            and whether a shared team server is using available model capacity well.
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const links = Array.from(document.querySelectorAll('nav a'))
+      const sections = links.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean)
+
+      function setActive(id) {
+        for (const link of links) {
+          link.classList.toggle('active', link.getAttribute('href') === `#${id}`)
+        }
+        for (const section of sections) {
+          section.classList.toggle('active', section.id === id)
+          if (section.id === id) section.scrollTop = 0
+        }
+      }
+
+      for (const link of links) {
+        link.addEventListener('click', (event) => {
+          event.preventDefault()
+          const section = document.querySelector(link.getAttribute('href'))
+          if (section?.id) setActive(section.id)
+          link.focus()
+        })
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+        const current = links.findIndex((link) => link.classList.contains('active'))
+        let next = current
+        if (event.key === 'ArrowDown') next = Math.min(links.length - 1, current + 1)
+        if (event.key === 'ArrowUp') next = Math.max(0, current - 1)
+        if (event.key === 'Home') next = 0
+        if (event.key === 'End') next = links.length - 1
+        const link = links[next] || links[0]
+        event.preventDefault()
+        link.focus()
+        const section = document.querySelector(link.getAttribute('href'))
+        if (section?.id) setActive(section.id)
+      })
+    </script>
+  </body>
+</html>

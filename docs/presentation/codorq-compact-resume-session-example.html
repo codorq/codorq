@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Codorq Compact / Resume Continuity</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: oklch(18% 0.03 196);
+      --rail: oklch(23% 0.035 196);
+      --surface: oklch(21% 0.031 196);
+      --surface-2: oklch(26% 0.04 196);
+      --surface-3: oklch(15% 0.024 196);
+      --line: oklch(45% 0.045 196 / 0.72);
+      --line-soft: oklch(42% 0.04 196 / 0.34);
+      --text: oklch(94% 0.018 175);
+      --muted: oklch(76% 0.035 180);
+      --dim: oklch(61% 0.03 185);
+      --amber: oklch(78% 0.16 62);
+      --mint: oklch(86% 0.14 166);
+      --info: oklch(78% 0.12 230);
+      --danger: oklch(70% 0.16 25);
+      --warning: oklch(83% 0.13 85);
+      --shadow: 0 24px 64px oklch(7% 0.02 196 / 0.48);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --mono: "IBM Plex Mono", Menlo, Consolas, monospace;
+      --sans: "Space Grotesk", "IBM Plex Sans", "Avenir Next", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background:
+        linear-gradient(180deg, oklch(21% 0.035 196), var(--bg) 42%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      letter-spacing: 0;
+    }
+
+    body {
+      display: grid;
+      place-items: stretch;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      padding: 18px 20px 16px;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 18px;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 14px;
+    }
+
+    .eyebrow {
+      color: var(--amber);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 6px 0 0;
+      font-size: 1.5rem;
+      line-height: 1.1;
+      font-weight: 750;
+    }
+
+    .lede {
+      margin: 8px 0 0;
+      max-width: 78ch;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .meta {
+      display: grid;
+      gap: 6px;
+      justify-items: end;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--dim);
+    }
+
+    .meta strong {
+      color: var(--mint);
+      font-weight: 650;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-height: 0;
+      border: 1px solid var(--line-soft);
+      background: oklch(14% 0.024 196 / 0.54);
+      box-shadow: var(--shadow);
+    }
+
+    .nav {
+      border-right: 1px solid var(--line-soft);
+      background: linear-gradient(180deg, var(--rail), oklch(17% 0.028 196));
+      padding: 14px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .nav-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .step-tab {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      border: 1px solid var(--line-soft);
+      background: var(--surface-3);
+      padding: 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+
+    .step-tab:hover,
+    .step-tab:focus-visible {
+      outline: none;
+      border-color: var(--amber);
+      background: oklch(24% 0.04 196);
+    }
+
+    .step-tab[aria-selected="true"] {
+      border-color: var(--amber);
+      background: oklch(28% 0.055 70 / 0.42);
+      transform: translateX(2px);
+    }
+
+    .num {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line);
+      color: var(--amber);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+
+    .step-tab[aria-selected="true"] .num {
+      background: var(--amber);
+      color: oklch(18% 0.03 196);
+      border-color: var(--amber);
+    }
+
+    .tab-copy {
+      min-width: 0;
+    }
+
+    .tab-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .tab-note {
+      display: block;
+      margin-top: 3px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage {
+      position: relative;
+      min-width: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background:
+        linear-gradient(90deg, oklch(17% 0.028 196 / 0.82), transparent 36%),
+        var(--surface);
+      scrollbar-color: var(--line) transparent;
+    }
+
+    .stage-inner {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+      min-height: 0;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .phase-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: start;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 13px;
+    }
+
+    .phase-title {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.2;
+      font-weight: 740;
+    }
+
+    .phase-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      line-height: 1.44;
+      max-width: 82ch;
+      font-size: 0.88rem;
+    }
+
+    .phase-status {
+      min-width: 210px;
+      border: 1px solid var(--line-soft);
+      background: var(--surface-3);
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--dim);
+    }
+
+    .phase-status b {
+      color: var(--mint);
+      font-weight: 650;
+    }
+
+    .diagram {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .lane {
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+      border: 1px solid var(--line-soft);
+      background: oklch(16% 0.026 196 / 0.82);
+    }
+
+    .lane-title {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .lane-body {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      padding: 12px;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-color: var(--line) transparent;
+    }
+
+    .event {
+      border: 1px solid var(--line-soft);
+      background: var(--surface-3);
+      padding: 10px;
+      opacity: 0.34;
+      transform: translateY(10px);
+      transition: opacity 260ms var(--ease), transform 260ms var(--ease), border-color 260ms var(--ease), background-color 260ms var(--ease);
+    }
+
+    .event.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .event.active {
+      border-color: var(--amber);
+      background: oklch(24% 0.04 196);
+    }
+
+    .event.good {
+      border-color: oklch(75% 0.1 166 / 0.62);
+    }
+
+    .event.warn {
+      border-color: oklch(78% 0.13 85 / 0.72);
+    }
+
+    .event.bad {
+      border-color: oklch(69% 0.14 25 / 0.74);
+    }
+
+    .event-title {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .event-text {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      line-height: 1.42;
+    }
+
+    .event-code {
+      display: block;
+      margin-top: 8px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .flow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .flow path {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 7;
+      opacity: 0.3;
+      transition: opacity 220ms var(--ease), stroke 220ms var(--ease);
+    }
+
+    .flow path.active {
+      opacity: 0.92;
+      stroke: var(--amber);
+    }
+
+    .bottom {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .takeaway {
+      border: 1px solid var(--line-soft);
+      background: var(--surface-3);
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .takeaway strong {
+      color: var(--mint);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ctrl {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      padding: 8px 11px;
+      min-width: 88px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+    }
+
+    .ctrl:hover,
+    .ctrl:focus-visible {
+      outline: none;
+      border-color: var(--amber);
+      background: oklch(30% 0.055 70 / 0.42);
+    }
+
+    .ctrl.primary {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .progress {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .bar {
+      height: 3px;
+      background: var(--line-soft);
+      transition: background-color 180ms var(--ease);
+    }
+
+    .bar.on {
+      background: var(--amber);
+    }
+
+    .footer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+
+    .footer a {
+      color: var(--mint);
+      text-decoration: none;
+      border-bottom: 1px solid oklch(78% 0.1 166 / 0.48);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Codorq presentation support</div>
+        <h1>Compact / resume continuity, from terminal incident to durable memory</h1>
+        <p class="lede">A real release-session example showing how task state, findings, QA, checkpoints, and memory let a later agent continue without replaying the old chat window. Dated historical demonstration: the session ran on 2026-05-20, before the <code>tested</code> status existed. In the 1.0 release candidate, QA PASS on Git work moves to <code>tested</code> and the lead closes it; <code>qa_in_progress -> done</code> remains only for non-Git work.</p>
+      </div>
+      <div class="meta" aria-label="Example metadata">
+        <span>workspace <strong>codorq-runtime</strong></span>
+        <span>task <strong>9c7e15e5</strong></span>
+        <span>finding <strong>34965ae2</strong></span>
+        <span>session <strong>2026-05-20</strong></span>
+        <span>snapshot <strong>2026-08-30 · main@1225865</strong></span>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="Compact resume walkthrough">
+      <nav class="nav" aria-label="Walkthrough phases">
+        <div class="nav-title">
+          <span>Reveal phases</span>
+          <span id="phaseCount">1 / 5</span>
+        </div>
+        <div class="step-list" role="tablist" aria-orientation="vertical">
+          <button class="step-tab" type="button" role="tab" aria-selected="true" tabindex="0" data-step="0">
+            <span class="num">01</span>
+            <span class="tab-copy">
+              <span class="tab-label">Incident</span>
+              <span class="tab-note">same worker returns, id churn</span>
+            </span>
+          </button>
+          <button class="step-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-step="1">
+            <span class="num">02</span>
+            <span class="tab-copy">
+              <span class="tab-label">Durable record</span>
+              <span class="tab-note">task, finding, evidence</span>
+            </span>
+          </button>
+          <button class="step-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-step="2">
+            <span class="num">03</span>
+            <span class="tab-copy">
+              <span class="tab-label">Resume load</span>
+              <span class="tab-note">briefs and memory reconstruct intent</span>
+            </span>
+          </button>
+          <button class="step-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-step="3">
+            <span class="num">04</span>
+            <span class="tab-copy">
+              <span class="tab-label">QA gate</span>
+              <span class="tab-note">tests green, docs still block</span>
+            </span>
+          </button>
+          <button class="step-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-step="4">
+            <span class="num">05</span>
+            <span class="tab-copy">
+              <span class="tab-label">Distill proposal</span>
+              <span class="tab-note">evidence becomes reviewable lessons</span>
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      <section class="stage" aria-live="polite">
+        <div class="stage-inner">
+          <header class="phase-head">
+            <div>
+              <h2 class="phase-title" id="phaseTitle"></h2>
+              <p class="phase-subtitle" id="phaseSubtitle"></p>
+            </div>
+            <div class="phase-status" id="phaseStatus"></div>
+          </header>
+
+          <div class="diagram">
+            <svg class="flow" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true">
+              <path id="flowA" d="M 330 122 C 460 122, 440 122, 570 122" />
+              <path id="flowB" d="M 330 260 C 455 260, 450 260, 570 260" />
+              <path id="flowC" d="M 830 122 C 970 122, 930 122, 1070 122" />
+              <path id="flowD" d="M 830 260 C 970 260, 930 260, 1070 260" />
+            </svg>
+
+            <section class="lane" aria-label="Session lane">
+              <div class="lane-title">Session boundary</div>
+              <div class="lane-body">
+                <article class="event bad" data-event="0">
+                  <h3 class="event-title">Stale wait plus c</h3>
+                  <p class="event-text">Agent auditor returns after waiting. Operator expected continuity. Runtime minted a new backend id.</p>
+                  <code class="event-code">278 -> 279, no clean exit</code>
+                </article>
+                <article class="event warn" data-event="1">
+                  <h3 class="event-title">Continuity claim</h3>
+                  <p class="event-text">The incident is written into task metadata, not left as terminal narration.</p>
+                  <code class="event-code">relatedIncident, expectedBehavior</code>
+                </article>
+                <article class="event good" data-event="2">
+                  <h3 class="event-title">Next session starts</h3>
+                  <p class="event-text">A resumed or replacement agent can load task state, review notes, QA history, and memory highlights.</p>
+                  <code class="event-code">workspace_my_work -> task_get</code>
+                </article>
+              </div>
+            </section>
+
+            <section class="lane" aria-label="Codorq state lane">
+              <div class="lane-title">Durable Codorq state</div>
+              <div class="lane-body">
+                <article class="event active" data-event="3">
+                  <h3 class="event-title">P0 release fix task</h3>
+                  <p class="event-text">Acceptance criteria, changed files, evidence, reviewers, and QA instructions live on the task.</p>
+                  <code class="event-code">Release fix: preserve direct task assignments...</code>
+                </article>
+                <article class="event warn" data-event="4">
+                  <h3 class="event-title">Lifecycle finding</h3>
+                  <p class="event-text">The broader immutable-id problem remains tracked as an open finding.</p>
+                  <code class="event-code">34965ae2 Resume still recycles...</code>
+                </article>
+                <article class="event bad" data-event="5">
+                  <h3 class="event-title">QA fail, despite green gates</h3>
+                  <p class="event-text">Builds and tests passed, but docs still exposed the obsolete priority model.</p>
+                  <code class="event-code">ROLE_GUIDES.md: 1..5 / 5-highest</code>
+                </article>
+                <article class="event good" data-event="6">
+                  <h3 class="event-title">QA pass and done</h3>
+                  <p class="event-text">Docs fixed. Targeted scans clean. Task moves from QA to done with evidence.</p>
+                  <code class="event-code">qa_in_progress -> done</code>
+                </article>
+              </div>
+            </section>
+
+            <section class="lane" aria-label="Memory lane">
+              <div class="lane-title">Memory and distill</div>
+              <div class="lane-body">
+                <article class="event good" data-event="7">
+                  <h3 class="event-title">Loaded context</h3>
+                  <p class="event-text">Broad-to-narrow startup gives the agent enough context to continue without old chat.</p>
+                  <code class="event-code">global -> family -> workspace -> task</code>
+                </article>
+                <article class="event warn" data-event="8">
+                  <h3 class="event-title">Candidate lesson</h3>
+                  <p class="event-text">Stale wait without clean exit should be treated as continuity first, with assignment bridging.</p>
+                  <code class="event-code">project memory: session-continuity</code>
+                </article>
+                <article class="event warn" data-event="9">
+                  <h3 class="event-title">Candidate release rule</h3>
+                  <p class="event-text">Runtime contract changes need docs, skills, tools reference, and changelog alignment.</p>
+                  <code class="event-code">workspace rule: release-checks</code>
+                </article>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <div class="progress" aria-label="Progress">
+        <span class="bar on"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+        <span class="bar"></span>
+      </div>
+      <div class="bottom">
+        <div class="takeaway" id="takeaway"><strong>Takeaway:</strong> compact is no longer a cliff.</div>
+        <div class="controls">
+          <button class="ctrl" type="button" id="prevBtn">Prev</button>
+          <button class="ctrl primary" type="button" id="nextBtn">Next</button>
+        </div>
+      </div>
+      <div>
+        arrows navigate, space advances, <a href="./codorq-compact-resume-session-example.md">open source notes</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const phases = [
+      {
+        title: '01 · The boundary: same worker returns, identity changes',
+        subtitle: 'The release auditor came back after stale wait and c. There was no clean exit, so the operator expected continuity. The runtime minted a new backend id, exposing an assignment continuity gap.',
+        status: '<b>session</b> 278 -> 279<br><b>clean exit</b> no<br><b>risk</b> direct assignment disappears',
+        events: [0],
+        flows: [],
+        takeaway: '<strong>Takeaway:</strong> terminal chat alone is too fragile at session boundaries.'
+      },
+      {
+        title: '02 · The record moves into Codorq',
+        subtitle: 'The incident, acceptance criteria, changed files, release evidence, and related lifecycle finding are attached to durable state. The transcript is no longer the only source.',
+        status: '<b>task</b> 9c7e15e5<br><b>finding</b> 34965ae2<br><b>priority</b> P0 / 0',
+        events: [0, 1, 3, 4],
+        flows: ['flowA'],
+        takeaway: '<strong>Takeaway:</strong> task state carries the working contract across compact and resume.'
+      },
+      {
+        title: '03 · The next turn reconstructs intent',
+        subtitle: 'A resumed agent loads workspace context, task detail, finding state, QA history, and memory highlights. It can state the next action without reading the old chat window.',
+        status: '<b>load</b> broad to narrow<br><b>source</b> workspace + task + memory<br><b>output</b> next step',
+        events: [0, 1, 2, 3, 4, 7],
+        flows: ['flowA', 'flowC'],
+        takeaway: '<strong>Takeaway:</strong> the useful context is outside the chat window before the agent continues.'
+      },
+      {
+        title: '04 · QA proves the value of durable evidence',
+        subtitle: 'The code gates were green, but QA still failed the release because one role guide documented the old priority model. That failure became structured evidence, then a fix, then a pass.',
+        status: '<b>first QA</b> fail<br><b>fix</b> docs priority wording<br><b>final QA</b> pass',
+        events: [0, 1, 2, 3, 4, 5, 6, 7],
+        flows: ['flowA', 'flowB', 'flowC'],
+        takeaway: '<strong>Takeaway:</strong> QA is not a chat verdict. It is reusable evidence for the next worker.'
+      },
+      {
+        title: '05 · Distill turns session evidence into reviewable memory',
+        subtitle: 'Later, a distill run can propose durable lessons: continuity after stale wait, and release readiness across docs and skills. It stages proposals instead of silently rewriting memory.',
+        status: '<b>distill</b> proposed<br><b>apply</b> reviewed<br><b>accepted memory</b> explicit',
+        events: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+        flows: ['flowA', 'flowB', 'flowC', 'flowD'],
+        takeaway: '<strong>Takeaway:</strong> compact is no longer a cliff. State, evidence, and memory keep the work continuous.'
+      }
+    ]
+
+    const tabs = Array.from(document.querySelectorAll('.step-tab'))
+    const events = Array.from(document.querySelectorAll('.event'))
+    const bars = Array.from(document.querySelectorAll('.bar'))
+    const flows = Array.from(document.querySelectorAll('.flow path'))
+    const phaseTitle = document.getElementById('phaseTitle')
+    const phaseSubtitle = document.getElementById('phaseSubtitle')
+    const phaseStatus = document.getElementById('phaseStatus')
+    const phaseCount = document.getElementById('phaseCount')
+    const takeaway = document.getElementById('takeaway')
+    const prevBtn = document.getElementById('prevBtn')
+    const nextBtn = document.getElementById('nextBtn')
+    let step = 0
+
+    function render(nextStep, focusTab = false) {
+      step = Math.max(0, Math.min(phases.length - 1, nextStep))
+      const phase = phases[step]
+      phaseTitle.textContent = phase.title
+      phaseSubtitle.textContent = phase.subtitle
+      phaseStatus.innerHTML = phase.status
+      phaseCount.textContent = `${step + 1} / ${phases.length}`
+      takeaway.innerHTML = phase.takeaway
+
+      tabs.forEach((tab, index) => {
+        const selected = index === step
+        tab.setAttribute('aria-selected', selected ? 'true' : 'false')
+        tab.tabIndex = selected ? 0 : -1
+        if (selected && focusTab) tab.focus()
+      })
+
+      events.forEach((event) => {
+        const index = Number(event.dataset.event)
+        event.classList.toggle('visible', phase.events.includes(index))
+      })
+
+      flows.forEach((flow) => {
+        flow.classList.toggle('active', phase.flows.includes(flow.id))
+      })
+
+      bars.forEach((bar, index) => {
+        bar.classList.toggle('on', index <= step)
+      })
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => render(Number(tab.dataset.step), true))
+      tab.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+          event.preventDefault()
+          render(step + 1, true)
+        }
+        if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+          event.preventDefault()
+          render(step - 1, true)
+        }
+        if (event.key === 'Home') {
+          event.preventDefault()
+          render(0, true)
+        }
+        if (event.key === 'End') {
+          event.preventDefault()
+          render(phases.length - 1, true)
+        }
+      })
+    })
+
+    prevBtn.addEventListener('click', () => render(step - 1))
+    nextBtn.addEventListener('click', () => render(step + 1))
+
+    window.addEventListener('keydown', (event) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName || '')) return
+      if (event.key === 'ArrowRight' || event.key === ' ') {
+        event.preventDefault()
+        render(step + 1)
+      }
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        render(step - 1)
+      }
+    })
+
+    render(0)
+  </script>
+</body>
+</html>

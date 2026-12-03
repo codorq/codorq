@@ -1,0 +1,1 @@
+../memory/MEMORY_SCOPE_CONTRACT.md

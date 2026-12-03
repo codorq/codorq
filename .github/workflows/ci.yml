@@ -1,0 +1,236 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# The commit both jobs check out and name their output after. A pull_request run would otherwise
+# test GitHub's synthetic merge refs/pull/N/merge, which is never the commit Codorq reviewed, so QA
+# could not bind its acceptance to it. A PR run therefore tests the reviewed PR head; a main push
+# tests the pushed main commit, which is the integrated result.
+env:
+  CHECKOUT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node-version }} verification
+    runs-on: ubuntu-latest
+
+    # The suite has genuine Postgres integration tests. Without a server they do not skip, they fail
+    # with ECONNREFUSED, which is how main went red for ten consecutive pushes while every local run
+    # was green: developer machines happen to have a Postgres with a codorq-test database, CI had
+    # none. The service below matches what tests/support/memory-db.ts asks for exactly - localhost,
+    # 5432, database codorq-test - so the tests connect rather than skip.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: codorq
+          POSTGRES_PASSWORD: codorq
+          POSTGRES_DB: codorq-test
+        ports:
+          - 5432:5432
+        # Steps must not start before the server accepts connections, or the first test to run wins
+        # the race and the rest fail on a half-open server.
+        options: >-
+          --health-cmd "pg_isready -U codorq -d codorq-test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node 22 only: package.json engines (>=22 <23) and
+        # scripts/ensure-node-version.mjs enforce this exact major, so other
+        # matrix entries would fail at the version guard before running anything.
+        node-version:
+          - 22
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.CHECKOUT_SHA }}
+
+      - name: Confirm checked-out commit
+        run: test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA" && echo "checked out $CHECKOUT_SHA"
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security audit (production dependencies)
+        # Accepted exception: GHSA-mrhx-c7xc-m3w5 (zod <4.6.6, requires breaking v4 major upgrade).
+        run: |
+          npm audit --omit=dev --json | node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync(0, "utf8"));
+            if (data.error || !data.vulnerabilities) {
+              console.error("npm audit failed:", JSON.stringify(data.error || data));
+              process.exit(1);
+            }
+            const accepted = new Set(["https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"]);
+            const bad = [];
+            for (const [pkg, info] of Object.entries(data.vulnerabilities)) {
+              if (info.severity !== "high" && info.severity !== "critical") continue;
+              const urls = (info.via || []).map((v) => (typeof v === "string" ? v : v.url || v.title || "")).filter(Boolean);
+              const unaccepted = urls.filter((u) => !accepted.has(u));
+              if (urls.length === 0 || unaccepted.length > 0) bad.push({ pkg, severity: info.severity, urls });
+            }
+            if (bad.length > 0) {
+              console.error("Unaccepted high/critical production advisories:", JSON.stringify(bad, null, 2));
+              process.exit(1);
+            }
+            console.log("Production audit passed (only accepted exception GHSA-mrhx-c7xc-m3w5 present).");
+          '
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Some CLI/package tests execute the generated runtime and inspect packaged frontend assets.
+      # Build those artifacts before the suite instead of relying on a developer's existing dist/.
+      - name: Build backend
+        run: npm run build
+
+      - name: Build frontend
+        run: npm run web:build
+
+      - name: Deterministic family onboarding contract (installed clients remain a release gate)
+        run: npm run check:onboarding
+        env:
+          CODORQ_PG_USER: codorq
+          PGUSER: codorq
+          PGPASSWORD: codorq
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: codorq-test
+
+      # Pane/session tests query the default tmux server. A fresh GitHub runner has the binary but
+      # no server, so list-panes fails and one missing fixture cascades across otherwise unrelated
+      # MCP tests. The runner is disposable; this isolated session dies with the job.
+      - name: Start tmux fixture server
+        run: tmux new-session -d -s codorq-ci
+
+      - name: Create isolated integration test databases
+        run: >-
+          node --input-type=module -e
+          "import pg from 'pg'; const client = new pg.Client();
+          await client.connect();
+          try {
+            await client.query('CREATE DATABASE codorq_inbox_test_ci');
+            await client.query('CREATE DATABASE codorq_86d_test_ci');
+          }
+          finally { await client.end(); }"
+        env:
+          PGUSER: codorq
+          PGPASSWORD: codorq
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: codorq-test
+
+      # node-postgres reads PGUSER/PGPASSWORD when a config omits them, which is how the tests get
+      # credentials without every Postgres fixture having to spell them out. CODORQ_PG_USER is the
+      # one the fixtures do read explicitly.
+      # Shared-host defaults preserve 12 GiB; this disposable runner uses a 1 GiB
+      # host reserve plus the unchanged 4 GiB campaign/RSS budget. Measured headroom
+      # and pressure still gate launch; these values do not prove runner capacity.
+      - name: Test
+        run: npm run test
+        env:
+          CODORQ_TEST_HOST_RESERVE_MB: 1024
+          CODORQ_TEST_CAMPAIGN_RESERVE_MB: 4096
+          CODORQ_TEST_PG_HOST: localhost
+          CODORQ_TEST_PG_PORT: '5432'
+          CODORQ_TEST_PG_DATABASE: codorq_inbox_test_ci
+          CODORQ_TEST_PG_CONFIRM_DATABASE: codorq_inbox_test_ci
+          CODORQ_TEST_PG_USER: codorq
+          CODORQ_TEST_PG_PASSWORD: codorq
+          CODORQ_TEST_PG_SSL: 'false'
+          CODORQ_TEST_PG_ISOLATED: '1'
+          CODORQ_CONTROL_HISTORY_TEST_PG_URL: postgres://codorq@127.0.0.1:5432/codorq_86d_test_ci
+          CODORQ_PG_USER: codorq
+          PGUSER: codorq
+          PGPASSWORD: codorq
+          PGHOST: localhost
+          PGPORT: 5432
+          PGDATABASE: codorq-test
+
+      # Keep the CI-built backend and frontend of a verified commit so a constrained operator host
+      # can inspect or activate the exact tested output instead of rebuilding it locally. Only the
+      # two build directories, only after the suite passed, private to this repository, never
+      # node_modules, HOME, data or configuration. Retention does not authorize activation.
+      - name: Retain verified build output
+        if: ${{ success() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: build-dist-${{ env.CHECKOUT_SHA }}
+          path: |
+            dist/
+            web/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      # Retain the supervisor's bounded samples and verified closure even when Test aborts
+      # before a final TAP summary. Never upload the wider HOME/configuration tree.
+      - name: Retain test resource receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-resource-receipts-verification
+          path: ~/.codorq/test-campaigns/receipts/run-*.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+
+  # Early feedback from the reviewed pure-unit lane (scripts/pure-unit-manifest.json). No services,
+  # tmux or database environment, and no `needs:`, so it reports without waiting for `verify`, which
+  # stays the complete gate. The timeout is a hang bound, not a measured duration.
+  pure-units:
+    name: Node 22 pure-unit lane
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.CHECKOUT_SHA }}
+
+      - name: Confirm checked-out commit
+        run: test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA" && echo "checked out $CHECKOUT_SHA"
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pure-unit tests
+        run: npm run test:pure
+        env:
+          CODORQ_TEST_HOST_RESERVE_MB: 1024
+          CODORQ_TEST_CAMPAIGN_RESERVE_MB: 4096
+
+      - name: Retain pure-unit resource receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-resource-receipts-pure
+          path: ~/.codorq/test-campaigns/receipts/run-*.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7

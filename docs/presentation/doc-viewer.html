@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Codorq Doc Viewer</title>
+    <style>
+      :root {
+        --console-bg: #081a1d;
+        --console-surface: #0c2023;
+        --console-surface-deep: #071516;
+        --console-line: #1d4246;
+        --console-line-strong: #2a6268;
+        --console-text: #effaf7;
+        --console-muted: #a8c9c4;
+        --signal-mint: #7ef1cc;
+        --signal-info: #64c9ff;
+        --signal-amber: #ffad48;
+        --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--console-bg);
+        color: var(--console-text);
+        font-family: var(--font-sans);
+        line-height: 1.62;
+      }
+
+      .shell {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 36px 28px 56px;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        align-items: flex-start;
+        border-bottom: 1px solid var(--console-line);
+        padding-bottom: 18px;
+        margin-bottom: 28px;
+      }
+
+      .brand {
+        font-family: var(--font-mono);
+        color: var(--signal-mint);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 0.82rem;
+        margin-bottom: 8px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 4rem);
+        line-height: 1.05;
+        text-transform: uppercase;
+        letter-spacing: 0;
+      }
+
+      .source {
+        color: var(--console-muted);
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        margin-top: 10px;
+      }
+
+      .back {
+        border: 1px solid var(--console-line-strong);
+        color: var(--console-text);
+        text-decoration: none;
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 10px 12px;
+        white-space: nowrap;
+      }
+      .back:hover { border-color: var(--signal-amber); color: var(--signal-amber); }
+
+      main {
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        padding: 28px 34px;
+      }
+
+      main h1, main h2, main h3, main h4 {
+        color: var(--console-text);
+        line-height: 1.18;
+        margin: 1.6em 0 0.55em;
+      }
+      main h1:first-child, main h2:first-child { margin-top: 0; }
+      main h2 {
+        color: var(--signal-info);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      main h3 { color: var(--signal-mint); }
+
+      p, li { color: var(--console-muted); }
+      strong { color: var(--console-text); }
+      a { color: var(--signal-mint); text-decoration: none; }
+      a:hover { color: var(--console-text); text-decoration: underline; }
+
+      code {
+        font-family: var(--font-mono);
+        color: var(--signal-amber);
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 0 4px;
+      }
+
+      pre {
+        overflow-x: auto;
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 14px 16px;
+      }
+      pre code {
+        display: block;
+        color: var(--console-muted);
+        background: transparent;
+        border: 0;
+        padding: 0;
+      }
+
+      blockquote {
+        border-left: 3px solid var(--signal-amber);
+        margin: 20px 0;
+        padding: 4px 0 4px 18px;
+        color: var(--console-muted);
+        background: var(--console-surface-deep);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+        font-size: 0.92rem;
+      }
+      th, td {
+        border: 1px solid var(--console-line);
+        padding: 8px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--console-text);
+        background: var(--console-surface-deep);
+      }
+
+      .error {
+        border-color: var(--signal-amber);
+        color: var(--signal-amber);
+        font-family: var(--font-mono);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <div class="brand">Codorq local docs</div>
+          <h1 id="title">Loading</h1>
+          <div class="source" id="source"></div>
+        </div>
+        <a class="back" href="javascript:history.back()">← Back</a>
+      </header>
+
+      <main id="content">Loading document…</main>
+    </div>
+
+    <script>
+      const ALLOWED = new Set([
+        'MEMORY_SYSTEM_GUIDE.md',
+        'MEMORY_SCOPE_CONTRACT.md',
+        'MEMORY_DISTILLATION_PLAN.md'
+      ]);
+
+      const params = new URLSearchParams(location.search);
+      const file = params.get('file') || '';
+      const title = document.getElementById('title');
+      const source = document.getElementById('source');
+      const content = document.getElementById('content');
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function inline(markdown) {
+        return escapeHtml(markdown)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+      }
+
+      function renderTable(lines) {
+        const rows = lines
+          .filter((line, index) => index !== 1)
+          .map((line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => inline(cell.trim())));
+        if (!rows.length) return '';
+        const head = '<thead><tr>' + rows[0].map((cell) => '<th>' + cell + '</th>').join('') + '</tr></thead>';
+        const body = '<tbody>' + rows.slice(1).map((row) => '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>').join('') + '</tbody>';
+        return '<table>' + head + body + '</table>';
+      }
+
+      function renderMarkdown(markdown) {
+        const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+        const out = [];
+        let list = [];
+        let code = [];
+        let inCode = false;
+
+        const flushList = () => {
+          if (list.length) {
+            out.push('<ul>' + list.map((item) => '<li>' + inline(item) + '</li>').join('') + '</ul>');
+            list = [];
+          }
+        };
+        const flushCode = () => {
+          if (code.length) {
+            out.push('<pre><code>' + escapeHtml(code.join('\n')) + '</code></pre>');
+            code = [];
+          }
+        };
+
+        for (let i = 0; i < lines.length; i += 1) {
+          const line = lines[i];
+          if (line.startsWith('```')) {
+            if (inCode) { inCode = false; flushCode(); } else { flushList(); inCode = true; }
+            continue;
+          }
+          if (inCode) { code.push(line); continue; }
+
+          if (line.trim() === '') { flushList(); continue; }
+
+          if (line.includes('|') && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1])) {
+            flushList();
+            const table = [line, lines[i + 1]];
+            i += 2;
+            while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+              table.push(lines[i]);
+              i += 1;
+            }
+            i -= 1;
+            out.push(renderTable(table));
+            continue;
+          }
+
+          const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+          if (heading) {
+            flushList();
+            const level = heading[1].length;
+            out.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>');
+            continue;
+          }
+
+          const bullet = /^\s*[-*]\s+(.+)$/.exec(line);
+          if (bullet) { list.push(bullet[1]); continue; }
+
+          const quote = /^>\s*(.+)$/.exec(line);
+          if (quote) {
+            flushList();
+            out.push('<blockquote>' + inline(quote[1]) + '</blockquote>');
+            continue;
+          }
+
+          flushList();
+          out.push('<p>' + inline(line) + '</p>');
+        }
+
+        flushList();
+        flushCode();
+        return out.join('\n');
+      }
+
+      async function load() {
+        if (!ALLOWED.has(file)) {
+          title.textContent = 'Document unavailable';
+          source.textContent = file ? 'Blocked: ' + file : 'Missing file parameter';
+          content.className = 'error';
+          content.textContent = 'This viewer only opens whitelisted local presentation references.';
+          return;
+        }
+
+        title.textContent = file.replace(/\.md$/, '').replaceAll('_', ' ');
+        source.textContent = file;
+        const response = await fetch(file);
+        if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + file);
+        const markdown = await response.text();
+        content.innerHTML = renderMarkdown(markdown);
+      }
+
+      load().catch((error) => {
+        title.textContent = 'Load failed';
+        source.textContent = file;
+        content.className = 'error';
+        content.textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

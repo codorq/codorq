@@ -1,0 +1,8 @@
+  ┃
+  ┃
+  ┃
+  ┃  Build · GLM-5.3 OpenCode Go
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+   /workspace/codorq                  45.9K (5%) · $0 ctrl+p
+   workspace                                          commands
+

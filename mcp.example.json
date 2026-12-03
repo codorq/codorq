@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "codorq": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/codorq/dist/index.js",
+        "mcp"
+      ],
+      "env": {
+        "CODORQ_DIR": "/ABSOLUTE/PATH/TO/.codorq",
+        "CODORQ_NAMESPACE": "work",
+        "CODORQ_EVENTS_ENABLED": "true",
+        "CODORQ_SNAPSHOTS_DIR": "/ABSOLUTE/PATH/TO/.codorq/snapshots"
+      }
+    }
+  }
+}

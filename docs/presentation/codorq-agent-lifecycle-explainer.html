@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codorq Agent Lifecycle — Explainer</title>
+    <style>
+      :root {
+        --console-bg: #081a1d;
+        --console-surface: #0c2023;
+        --console-surface-deep: #0b1b1d;
+        --console-line: #1a3b3f;
+        --console-muted: #a7c8c3;
+        --console-text: #eaf7f3;
+        --signal-amber: #ffad48;
+        --signal-mint: #7ef1cc;
+        --signal-info: #64c9ff;
+        --signal-danger: #ff6b6b;
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', 'Avenir Next', sans-serif;
+        --font-mono: 'IBM Plex Mono', Menlo, Consolas, monospace;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: var(--font-display);
+        background: var(--console-bg);
+        color: var(--console-text);
+        line-height: 1.45;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 20px 24px 52px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-end;
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.4rem;
+        text-transform: uppercase;
+      }
+      .sub {
+        margin-top: 8px;
+        color: var(--console-muted);
+        max-width: 850px;
+      }
+      .btnrow {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 10px 0 18px;
+      }
+      button {
+        border: 1px solid var(--console-line);
+        background: #0b1c1f;
+        color: var(--console-text);
+        padding: 8px 10px;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+      button.active {
+        color: #09191b;
+        background: var(--signal-mint);
+        border-color: var(--signal-mint);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--signal-amber);
+        outline-offset: 2px;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: 1.2fr 1fr;
+      }
+      .panel {
+        border: 1px solid var(--console-line);
+        background: var(--console-surface);
+        padding: 14px 16px;
+      }
+      .muted { color: var(--console-muted); }
+      .flow-title {
+        margin: 4px 0 10px;
+        font-size: 1.03rem;
+        text-transform: uppercase;
+      }
+      .steps {
+        margin: 10px 0 0;
+        padding-left: 0;
+        list-style: none;
+      }
+      .step {
+        border: 1px solid var(--console-line);
+        background: var(--console-surface-deep);
+        margin: 8px 0;
+        padding: 10px 12px;
+      }
+      .step b { color: var(--signal-mint); }
+      .step small {
+        display: block;
+        margin-top: 5px;
+        color: var(--console-muted);
+      }
+      .timeline {
+        border-left: 2px solid var(--console-line);
+        margin: 4px 0 0 8px;
+        padding-left: 14px;
+      }
+      .node {
+        position: relative;
+        margin: 8px 0;
+        padding: 10px 12px 10px 14px;
+        border: 1px solid var(--console-line);
+        background: var(--console-surface-deep);
+      }
+      .node::before {
+        content: '';
+        position: absolute;
+        left: -22px;
+        top: 16px;
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--signal-info);
+      }
+      .node.state-online::before { background: var(--signal-mint); }
+      .node.state-stale::before { background: var(--signal-danger); }
+      .node.state-claimed::before { background: var(--signal-amber); }
+      .node.state-system::before { background: var(--signal-info); }
+      .label {
+        font-family: var(--font-mono);
+        color: var(--signal-amber);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+      }
+      .kpi {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .kpi .panel {
+        min-height: 146px;
+      }
+      h3 {
+        margin: 0 0 8px;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--console-muted);
+      }
+      pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        color: var(--console-text);
+      }
+      a {
+        color: var(--signal-info);
+        text-decoration: none;
+      }
+      a:hover { color: var(--signal-mint); text-decoration: underline; }
+      @media (max-width: 980px) {
+        .grid, .kpi { grid-template-columns: 1fr; }
+        .btnrow { position: sticky; top: 0; background: var(--console-bg); padding: 8px 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>Codorq agent lifecycle</h1>
+          <div class="sub">
+            Operator-facing model of agent identity, runtime heartbeat, stale recovery, and task reassignment.
+            Use this as a walkthrough before launch review.
+          </div>
+        </div>
+        <div class="muted" style="font-size:0.85rem">Snapshot 2026-08-30 · main@1225865<br>Desktop HTML explainer · no dependencies</div>
+      </header>
+
+      <div class="btnrow" role="tablist" aria-label="Agent lifecycle flows">
+        <button class="active" data-flow="normal" role="tab" aria-selected="true" tabindex="0">Normal start → resume flow</button>
+        <button data-flow="stale" role="tab" aria-selected="false" tabindex="-1">Failure flow → stale / expired recovery</button>
+        <button data-flow="exit" role="tab" aria-selected="false" tabindex="-1">Clean exit → reclaim flow</button>
+        <button data-flow="hygiene" role="tab" aria-selected="false" tabindex="-1">Runtime hygiene → reaper loop</button>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <h2 class="flow-title" id="flowTitle">Normal start → resume flow</h2>
+          <div class="timeline" id="timeline"></div>
+        </section>
+
+        <aside class="panel">
+          <h3>State model</h3>
+          <div id="identityModel"></div>
+
+          <h3 style="margin-top: 14px;">What operators should watch</h3>
+          <ul class="steps" id="watchpoints"></ul>
+
+          <h3 style="margin-top: 14px;">Terminal / UI visibility</h3>
+          <pre id="visibility"></pre>
+        </aside>
+      </div>
+
+      <section class="kpi" style="margin-top: 14px;">
+        <div class="panel">
+          <h3>Key transitions</h3>
+          <ul class="steps" id="transitions"></ul>
+        </div>
+        <div class="panel">
+          <h3>Local checks</h3>
+          <ul class="steps" id="checks"></ul>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const flows = {
+        normal: {
+          title: 'Normal start → resume flow',
+          timeline: [
+            { tag: 'register', state: 'start', actor: 'Workspace lead/runtime', text: 'Agent starts session with stable logical identity and current target task list.', detail: 'Example: session name maps to family + workspace + stable key; instance ID is new per process.' },
+            { tag: 'heartbeat', state: 'online', actor: 'Agent process', text: 'Heartbeat updates terminal/agent liveness and task ownership metadata every cycle.', detail: 'Task assignments and working task are marked with logical identity and process session details.' },
+            { tag: 'work', state: 'online', actor: 'Operator UI', text: 'Visible as "live" agent with active title + state.', detail: 'Pane title includes display name, role, and workspace context for immediate orientation.' },
+            { tag: 'clean-exit', state: 'claimed', actor: 'Agent runtime', text: 'Agent exits cleanly and records state transitions.', detail: 'No stale warning is emitted when exit hook runs and current assignments are settled.' },
+            { tag: 're-register', state: 'online', actor: 'New process', text: 'Operator re-registers same logical identity via warmStart/reclaim path.', detail: 'Logical identity is reused; instance ID changes. Runtime merges recent state to resume context where safe.' }
+          ],
+          identity: [
+            '<b>Logical identity</b> = stable role/family/workspace key used in runtime routing and handovers.',
+            '<b>Instance ID</b> = ephemeral process/session identifier used for live bindings and terminal focus.'
+          ],
+          watchpoints: [
+            'Use `session-presence` signals and tab-title updates to confirm identity changes are expected.',
+            'Clean-exit hooks should be checked before forcing restart to avoid duplicate assignment churn.',
+            'When resume occurs quickly, confirm active task and assignment metadata are carried by logical key.'
+          ],
+          visibility: `UI + terminal:
+workspace task table: live=true
+agent roster: status online
+terminal pane: title contains displayName + state
+task row: taskShortId + human title + owner`,
+          transitions: [
+            'register → online',
+            'online + heartbeat healthy → in-progress work allowed',
+            'in-progress + clean-exit → claimed/transition handoff',
+            're-register + warmStart → resume or handoff-restore'
+          ],
+          checks: [
+            'Open assigned task and confirm no stale badge appears in normal session.',
+            'Verify exit hook logs a graceful stop instead of timeout termination.',
+            'Re-open agent and verify identity appears reused with current task restored.'
+          ]
+        },
+        stale: {
+          title: 'Failure flow → stale / expired recovery',
+          timeline: [
+            { tag: 'drift', state: 'online', actor: 'Agent process', text: 'Heartbeat pauses unexpectedly (crash / freeze / detach).', detail: 'Runtime continues showing last-seen state but heartbeat age starts increasing.' },
+            { tag: 'stale', state: 'stale', actor: 'Operator / lead view', text: 'Agent remains `stale` after grace window and then becomes expired.', detail: 'Task ownership enters recovery state; UI surfaces operator-facing recovery action.' },
+            { tag: 'recover', state: 'expired', actor: 'Runtime', text: 'Expired assignee is removed and work is made available for reassignment.', detail: 'Reroute rules apply using active roles and priority, usually before stale timeout completes.' },
+            { tag: 'reclaim', state: 'claimed', actor: 'Replacement agent', text: 'A new agent is picked and the task is claimed.', detail: 'This may occur through direct assignment, ready queue, or role-based routing.' },
+            { tag: 'handoff', state: 'claimed', actor: 'Operator UI', text: 'Lead/monitoring notes indicate source identity, old instance, and recovery action.', detail: 'No raw ID-only status; titles are shown first and task IDs remain copyable metadata.' }
+          ],
+          identity: [
+            '<b>Logical identity</b> preserves who the assignee was intended to be.',
+            '<b>Expired instance</b> is retired to prevent stale terminals from owning new work.'
+          ],
+          watchpoints: [
+            'If stale warning appears, inspect whether process died cleanly or lost transport.',
+            'Confirm task recovery did not skip reviewer/QA gate requirements in the new route.',
+            'Check stale window is short enough for expected restart expectations.'
+          ],
+          visibility: `UI:
+agent card => stale (or expired)
+task card => reassigned / open for claim
+term signals => heartbeat age increases
+
+Terminal:
+session no longer receives new pulses`,
+          transitions: [
+            'online heartbeat miss -> stale',
+            'stale timeout -> expired',
+            'expired -> reassigned claim',
+            'reassigned -> recovery task continues with continuity notes'
+          ],
+          checks: [
+            'Open stale task in recovery view and confirm reassignment path.',
+            'Validate operator can re-claim and continue with context notes.',
+            'Verify expired instance no longer writes to live assignments.'
+          ]
+        },
+        exit: {
+          title: 'Clean exit → reclaim flow',
+          timeline: [
+            { tag: 'active', state: 'online', actor: 'Agent process', text: 'Agent receives stop request or local process closes.', detail: 'Exit hook marks closure and informs runtime control plane.' },
+            { tag: 'close', state: 'claimed', actor: 'Exit hook', text: 'Runtime executes cleanup path before process exit.', detail: 'Current task ownership is captured for continuity, no hard loss of state.' },
+            { tag: 'handoff', state: 'claimed', actor: 'Runtime', text: 'Task owner becomes reclaimable without data loss.', detail: 'If human/operator re-opens same logical identity, reclaim joins context.' },
+            { tag: 'resume', state: 'online', actor: 'Fresh session', text: 'Agent restarts and reclaims identity path.', detail: 'UI shows continuity via assignment references and lifecycle commentary.' }
+          ],
+          identity: [
+            '<b>Logical identity</b> can be re-mapped to a new process without losing task chain.',
+            '<b>instance ID</b> should never be treated as identity; it only tracks the runtime session.'
+          ],
+          watchpoints: [
+            'Clean exit should prefer reclaim over abrupt reassignment.',
+            'Task history and notes should survive session rollover.',
+            'Reclaim requires enough context visibility so resumed agent can continue safely.'
+          ],
+          visibility: `Operator actions:
+1) confirm exit hook line in logs
+2) inspect task history continuity in task note pane
+
+Terminal:
+pane title remains tied to logical identity + session marker`,
+          transitions: [
+            'active work -> stop request',
+            'stop hook -> captured context',
+            'session removed -> identity remains',
+            'warmStart -> resumed assignment'
+          ],
+          checks: [
+            'Trigger stop and confirm exit hook emits expected closure signal.',
+            'Re-register and verify same logical ID can resume context.',
+            'Validate task continuity is visible in operator UI.'
+          ]
+        },
+        hygiene: {
+          title: 'Runtime hygiene → reaper loop',
+          timeline: [
+            { tag: 'heartbeat', state: 'online', actor: 'Agent / session runtime', text: 'Every healthy agent keeps its session and terminal binding fresh through heartbeat activity.', detail: 'Agent liveness uses the durable session heartbeat. Terminal bindings have a shorter display window so the cockpit reacts quickly.' },
+            { tag: 'watchdog', state: 'system', actor: 'Workspace lead view', text: 'In-progress tasks are watched for useful activity, not only process existence.', detail: 'After 90s without task-linked evidence, the lead view can flag silent work before the agent fully expires.' },
+            { tag: 'reaper', state: 'system', actor: 'Runtime reaper', text: 'A background sweep runs every 60s and expires stale agents after the heartbeat TTL.', detail: 'Default agent heartbeat TTL is 10 minutes, so practical expiry is usually about 10-11 minutes after the last heartbeat.' },
+            { tag: 'recover', state: 'claimed', actor: 'Assignment recovery', text: 'Tasks assigned to expired agents are reassigned or returned to role/family routing.', detail: 'If a compatible live agent exists, the task can move there. Otherwise direct assignment is cleared and the task becomes claimable or blocked with recovery metadata.' },
+            { tag: 'approval-cleanup', state: 'system', actor: 'Approval cleanup', text: 'Pending approvals with expired deadlines are closed automatically.', detail: 'The same maintenance loop keeps human gates from staying open forever after their expiry time.' }
+          ],
+          identity: [
+            '<b>Heartbeat TTL</b> defaults to 10 minutes for agent liveness.',
+            '<b>Reaper tick</b> runs every 60 seconds, so cleanup is eventual rather than immediate.',
+            '<b>Terminal binding status</b> is faster: live up to 10s, stale up to 60s, then transport_dead.',
+            '<b>Task watchdog</b> can warn after 90s of in-progress silence.'
+          ],
+          watchpoints: [
+            'Show both levels: terminal binding can be transport_dead before the agent instance fully expires.',
+            'Use task title + ID in recovery messages so the operator can verify which work moved.',
+            'Do not treat clean exit and silent timeout as the same event; clean exit carries stronger continuity intent.'
+          ],
+          visibility: `Timing model:
+0-10s    terminal binding live
+10-60s   terminal binding stale
+>60s     terminal binding transport_dead
+90s      in-progress task can warn
+~10-11m  agent expires via TTL + reaper tick
+
+Outcome:
+dead assignee no longer owns new work`,
+          transitions: [
+            'heartbeat fresh -> live agent and live pane',
+            'heartbeat stops -> terminal binding stale/transport_dead',
+            'reaper tick + heartbeat TTL -> agent expired',
+            'expired assignee -> task recovery / reassignment',
+            'expired approval -> human gate closes cleanly'
+          ],
+          checks: [
+            'Stop one demo agent and watch terminal binding age from live to stale to transport_dead.',
+            'Open the affected task and show assignment recovery metadata or role-pull availability.',
+            'Show the log line / cockpit event that explains the recovery instead of relying on terminal chat.',
+            'Resume the same logical worker and verify it reclaims only when continuity is explicit.'
+          ]
+        }
+      };
+
+      const buttons = Array.from(document.querySelectorAll('[data-flow]'));
+      const elTitle = document.getElementById('flowTitle');
+      const elTimeline = document.getElementById('timeline');
+      const elIdentity = document.getElementById('identityModel');
+      const elWatchpoints = document.getElementById('watchpoints');
+      const elVisibility = document.getElementById('visibility');
+      const elTransitions = document.getElementById('transitions');
+      const elChecks = document.getElementById('checks');
+
+      const nodeClass = (state) => {
+        if (state === 'online' || state === 'claimed' || state === 'start') return 'state-online';
+        if (state === 'stale' || state === 'expired') return 'state-stale';
+        if (state === 'system') return 'state-system';
+        return '';
+      };
+
+      const render = (flowKey) => {
+        const flow = flows[flowKey];
+        elTitle.textContent = flow.title;
+        buttons.forEach((button) => {
+          const isActive = button.dataset.flow === flowKey;
+          button.classList.toggle('active', isActive);
+          button.setAttribute('aria-selected', String(isActive));
+          button.tabIndex = isActive ? 0 : -1;
+        });
+
+        elTimeline.innerHTML = flow.timeline
+          .map((item) => `
+            <div class="node ${nodeClass(item.state)}">
+              <div class="label">${item.tag}</div>
+              <div><b>${item.actor}</b>: ${item.text}</div>
+              <small>${item.detail}</small>
+            </div>
+          `).join('');
+
+        elIdentity.innerHTML = `<ul class="steps">${flow.identity.map((line) => `<li class="step">${line}</li>`).join('')}</ul>`;
+        elWatchpoints.innerHTML = flow.watchpoints.map((line) => `<li class="step">${line}</li>`).join('');
+        elVisibility.textContent = flow.visibility;
+        elTransitions.innerHTML = flow.transitions.map((line) => `<li class="step">${line}</li>`).join('');
+        elChecks.innerHTML = flow.checks.map((line) => `<li class="step">${line}</li>`).join('');
+      };
+
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+          render(button.dataset.flow);
+        });
+
+        button.addEventListener('keydown', (event) => {
+          const currentIndex = buttons.indexOf(button);
+          let nextIndex = currentIndex;
+          if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % buttons.length;
+          if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+          if (event.key === 'Home') nextIndex = 0;
+          if (event.key === 'End') nextIndex = buttons.length - 1;
+          if (nextIndex === currentIndex) return;
+
+          event.preventDefault();
+          const nextButton = buttons[nextIndex];
+          render(nextButton.dataset.flow);
+          nextButton.focus();
+        });
+      });
+
+      render('normal');
+    </script>
+  </body>
+</html>

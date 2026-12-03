@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Codorq User Manual</title>
+  <script>
+    (() => {
+      try {
+        const theme = localStorage.getItem('codorq-theme')
+        if (theme === 'light' || theme === 'dark' || theme === 'dark-blue') {
+          document.documentElement.setAttribute('data-theme', theme)
+        }
+      } catch {
+        // Standalone or storage-restricted browsers can use the system preference.
+      }
+    })()
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #081a1d;
+      --rail: #0f2a2c;
+      --surface: #0c2023;
+      --soft: #112c30;
+      --deep: #0b1b1d;
+      --input: #0a181a;
+      --text: #eaf7f3;
+      --muted: #a7c8c3;
+      --mint: #7ef1cc;
+      --info: #64c9ff;
+      --amber: #ffad48;
+      --danger: #ff6b6b;
+      --line: #285055;
+    }
+    :root[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f5f8f8;
+        --rail: #e6eded;
+        --surface: #ffffff;
+        --soft: #eef4f3;
+        --deep: #dfe9e8;
+        --input: #ffffff;
+        --text: #142325;
+        --muted: #4e6567;
+        --mint: #0a7058;
+        --info: #026ca3;
+        --amber: #945300;
+        --danger: #b3261e;
+        --line: #c1d2d0;
+    }
+    :root[data-theme="dark-blue"] {
+      --bg: #1c1c3e;
+      --rail: #252550;
+      --surface: #222244;
+      --soft: #30305d;
+      --deep: #1c1c39;
+      --input: #17172f;
+      --text: #eaf0ff;
+      --muted: #b8c8e5;
+      --mint: #7edcf0;
+      --info: #8dc8ff;
+      --line: #515780;
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme]) {
+        color-scheme: light;
+        --bg: #f5f8f8;
+        --rail: #e6eded;
+        --surface: #ffffff;
+        --soft: #eef4f3;
+        --deep: #dfe9e8;
+        --input: #ffffff;
+        --text: #142325;
+        --muted: #4e6567;
+        --mint: #0a7058;
+        --info: #026ca3;
+        --amber: #945300;
+        --danger: #b3261e;
+        --line: #c1d2d0;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 "IBM Plex Sans", "Avenir Next", system-ui, -apple-system, sans-serif;
+    }
+    a { color: var(--info); text-decoration-thickness: 1px; }
+    a:hover { color: var(--mint); }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .skip {
+      position: absolute;
+      left: 1rem;
+      top: -4rem;
+      background: var(--amber);
+      color: var(--deep);
+      padding: .5rem .75rem;
+      font-weight: 700;
+      z-index: 100;
+      text-decoration: none;
+    }
+    .skip:focus { top: 1rem; }
+    code, pre, th { font-family: "IBM Plex Mono", Menlo, Consolas, monospace; }
+    code { color: var(--mint); background: var(--deep); padding: 0.15em 0.35em; font-size: 0.9em; overflow-wrap: anywhere; }
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    header {
+      grid-column: 1 / -1;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1.5rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .75rem; letter-spacing: -.02em; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); }
+    h2 { color: var(--mint); font-size: 1.6rem; padding-top: 1.2rem; margin-top: 1.8rem; border-top: 1px solid var(--line); }
+    h2:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+    h3 { color: var(--text); font-size: 1.2rem; margin-top: 1.5rem; }
+    h4 { color: var(--muted); font-size: 1.05rem; margin-top: 1.2rem; }
+    p { margin: .65rem 0 1rem; max-width: 82ch; }
+    .eyebrow { color: var(--amber); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+    .lede { max-width: 75ch; color: var(--muted); font-size: 1.08rem; }
+    .readout { min-width: 220px; border: 1px solid var(--line); padding: .8rem 1rem; background: var(--deep); }
+    .readout strong { display: block; color: var(--mint); font-size: 1.15rem; }
+    .readout span { font-size: 0.85rem; color: var(--muted); }
+    nav#manual-toc {
+      align-self: start;
+      position: sticky;
+      top: 1rem;
+      border: 1px solid var(--line);
+      background: var(--rail);
+      padding: 1rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+      font-size: 0.88rem;
+    }
+    nav#manual-toc strong { display: block; margin-bottom: .6rem; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--amber); }
+    nav#manual-toc a { display: block; padding: .25rem .3rem; text-decoration: none; color: var(--muted); border-left: 2px solid transparent; }
+    nav#manual-toc a:hover, nav#manual-toc a:focus-visible { color: var(--mint); border-left-color: var(--mint); background: var(--soft); }
+    nav#manual-toc a.toc-h3 { padding-left: 0.9rem; font-size: 0.82rem; }
+    main { min-width: 0; }
+    pre {
+      position: relative;
+      overflow-x: auto;
+      margin: .8rem 0 1rem;
+      padding: 1.2rem;
+      padding-top: 2.4rem;
+      background: var(--input);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font-size: .88rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    .copy {
+      position: absolute;
+      top: .45rem;
+      right: .45rem;
+      border: 1px solid var(--amber);
+      background: var(--deep);
+      color: var(--amber);
+      padding: .2rem .55rem;
+      cursor: pointer;
+      font: .75rem "IBM Plex Mono", Menlo, monospace;
+    }
+    .copy:hover { background: var(--amber); color: var(--deep); }
+    .copy-status { color: var(--muted); min-height: 1.5em; font-size: .85rem; margin-left: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); margin: 1rem 0 1.5rem; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--line); padding: .65rem .8rem; text-align: left; vertical-align: top; }
+    th { color: var(--amber); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; background: var(--deep); }
+    .table-wrap { max-width: 100%; overflow-x: auto; margin: 1rem 0 1.5rem; }
+    .table-wrap table { margin: 0; }
+    ol, ul { padding-left: 1.4rem; max-width: 82ch; }
+    li { margin: .4rem 0; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); padding: 1.5rem 0; font-size: 0.9rem; }
+    @media (max-width: 860px) {
+      .shell { display: block; padding: .75rem; }
+      header { display: block; }
+      .readout { margin-top: 1rem; }
+      nav#manual-toc { position: static; max-height: none; margin: 1rem 0; }
+    }
+    @media print {
+      :root[data-theme], :root:not([data-theme]) { color-scheme: light; }
+      body { background: white; color: #111; }
+      header, nav#manual-toc, table, pre { background: white; border-color: #777; }
+      a, code, h2, th, td { color: #111; }
+      nav#manual-toc { display: none; }
+      .shell { display: block; max-width: none; }
+      .copy { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main-content">Skip to manual content</a>
+  <div class="shell">
+    <header>
+      <div>
+        <span class="eyebrow">Codorq Documentation</span>
+        <h1>Operator Manual</h1>
+        <p class="lede">
+          Canonical page-structured operator manual generated deterministically from <code>USER_MANUAL.md</code>.
+        </p>
+      </div>
+      <div class="readout">
+        <strong>Offline Accessible</strong>
+        <span>Zero remote assets &middot; Generated from canonical source</span>
+      </div>
+    </header>
+
+    <nav id="manual-toc" aria-label="Manual Table of Contents">
+      <strong>Table of Contents</strong>
+      <a href="#first-agent-launch" class="toc-h2">First Agent Launch</a>
+<a href="#what-the-app-is" class="toc-h2">What The App Is</a>
+<a href="#main-views" class="toc-h2">Main Views</a>
+<a href="#cockpit-home" class="toc-h3">Cockpit</a>
+<a href="#observability" class="toc-h3">Observability</a>
+<a href="#work-workspaces" class="toc-h3">Workspaces</a>
+<a href="#counts-and-their-scope" class="toc-h3">Counts and their scope</a>
+<a href="#activity-timeline" class="toc-h3">Timeline</a>
+<a href="#work-tasks" class="toc-h3">Tasks</a>
+<a href="#work-review" class="toc-h3">Review and QA</a>
+<a href="#work-plans" class="toc-h3">Plans</a>
+<a href="#agents-roster" class="toc-h3">Agents</a>
+<a href="#agents-messages" class="toc-h3">Messages</a>
+<a href="#work-memory" class="toc-h3">Memory explorer</a>
+<a href="#activity-logs" class="toc-h3">Logs</a>
+<a href="#automatic-worker-and-lead-wakes" class="toc-h3">Automatic Worker And Lead Wakes</a>
+<a href="#help" class="toc-h3">Help</a>
+<a href="#admin-overview" class="toc-h3">Settings</a>
+<a href="#core-concepts" class="toc-h2">Core Concepts</a>
+<a href="#workspace" class="toc-h3">Workspace</a>
+<a href="#agent" class="toc-h3">Agent</a>
+<a href="#lead" class="toc-h3">Lead</a>
+<a href="#terminal-session" class="toc-h3">Terminal Session</a>
+<a href="#task" class="toc-h3">Task</a>
+<a href="#recommended-daily-workflow" class="toc-h2">Recommended Daily Workflow</a>
+<a href="#memory-search" class="toc-h2">Memory Search</a>
+<a href="#summary-task-workflow-gate" class="toc-h2">Summary Task Workflow Gate</a>
+<a href="#workflow-types" class="toc-h3">Workflow Types</a>
+<a href="#start-actions" class="toc-h3">Start Actions</a>
+<a href="#delivery-workflow" class="toc-h3">Delivery Workflow</a>
+<a href="#review-workflow" class="toc-h3">Review Workflow</a>
+<a href="#analysis-workflow" class="toc-h3">Analysis Workflow</a>
+<a href="#task-lifecycle" class="toc-h2">Task Lifecycle</a>
+<a href="#what-each-status-means" class="toc-h3">What Each Status Means</a>
+<a href="#completion-policy" class="toc-h3">Completion policy</a>
+<a href="#allowed-status-transitions" class="toc-h2">Allowed Status Transitions</a>
+<a href="#board-drag-and-drop" class="toc-h2">Board Drag And Drop</a>
+<a href="#working-with-tasks" class="toc-h2">Working With Tasks</a>
+<a href="#creating-a-task" class="toc-h3">Creating A Task</a>
+<a href="#editing-a-task" class="toc-h3">Editing A Task</a>
+<a href="#when-to-move-a-task-forward" class="toc-h3">When To Move A Task Forward</a>
+<a href="#review-findings" class="toc-h2">Review Findings</a>
+<a href="#qa-results" class="toc-h2">QA Results</a>
+<a href="#review-timeline" class="toc-h2">Review Timeline</a>
+<a href="#workspace-channel-usage" class="toc-h2">Workspace Channel Usage</a>
+<a href="#human-operator-responsibilities" class="toc-h2">Human Operator Responsibilities</a>
+<a href="#operator-lifecycle-and-recovery" class="toc-h2">Operator Lifecycle And Recovery</a>
+<a href="#planned-maintenance-or-machine-restart" class="toc-h3">Planned Maintenance Or Machine Restart</a>
+<a href="#good-operating-practice" class="toc-h2">Good Operating Practice</a>
+<a href="#troubleshooting" class="toc-h2">Troubleshooting</a>
+<a href="#i-cannot-drop-a-task-into-a-column" class="toc-h3">I cannot drop a task into a column</a>
+<a href="#a-task-feels-stuck-in-blocked" class="toc-h3">A task feels stuck in `blocked`</a>
+<a href="#the-board-and-details-disagree" class="toc-h3">The board and details disagree</a>
+<a href="#an-agents-terminal-status-line-shows-stale-work" class="toc-h3">An agent's terminal status line shows stale work</a>
+<a href="#the-operator-feed-shows-a-workflow-or-integrity-refusal" class="toc-h3">The operator feed shows a workflow or integrity refusal</a>
+<a href="#cockpit-runtime-health" class="toc-h3">The Cockpit shows Runtime or Agents in amber</a>
+<a href="#related-documents" class="toc-h2">Related Documents</a>
+<a href="#adding-one-agent-to-a-running-workspace" class="toc-h3">Adding one agent to a running workspace</a>
+<a href="#renaming-an-agent-in-cockpit" class="toc-h3">Renaming an agent in Cockpit</a>
+<a href="#copying-an-agent-startup-prompt" class="toc-h3">Copying an agent startup prompt</a>
+<a href="#operator-holds" class="toc-h2">Operator holds</a>
+<a href="#optional-native-wezterm-workspace-titles" class="toc-h2">Optional native WezTerm workspace titles</a>
+<a href="#focused-settings-navigation" class="toc-h3">Focused Settings navigation</a>
+
+    </nav>
+
+    <main id="main-content">
+      <h1 id="codorq-user-manual">Codorq User Manual</h1>
+      <p>This manual is for human operators who use the Codorq web application to coordinate work across agents and projects.</p>
+      <p>It focuses on using the app, not developing Codorq itself.</p>
+      <h2 id="first-agent-launch">First Agent Launch</h2>
+      <p>After the shared Codorq runtime is running, follow the <a href="QUICK_START.html">Quick Start</a> to configure clients and launch your lead, developer, reviewer, and QA agents as separate identities. For a manual Codex launch, open a tmux pane in the project directory and run:</p>
+      <pre><button class="copy" type="button">Copy</button><code>codex --no-daemon</code></pre>
+      <p>Use this for every manual Codex pane, including the first. Managed launches add the flag automatically. Codorq's <code>npm run up</code> runtime is separate from the Codex daemon. The flag alone does not prove pane ownership or fix Computer Use/MCP binding; follow the normal verified identity/check-in flow. See <a href="CONFIGURATION.md#codex-notify-and-the-shared-app-server-daemon">Codex daemon guidance</a>.</p>
+      <p>Agent roles: for Claude Code, set them on the launch command, for example:</p>
+      <pre><button class="copy" type="button">Copy</button><code>CODORQ_AGENT_ROLES=lead,dev claude
+CODORQ_AGENT_ROLES=dev,reviewer,qa claude</code></pre>
+      <p>These lines show the syntax for several roles on one identity. For independent review and QA, as in the Quick Start, give lead, developer, reviewer, and QA to separate identities: an identity does not review or verify its own work unless a recorded exception allows it. Separate identities can all use the same agent family.</p>
+      <p>The prefix applies to that one launch; <code>export CODORQ_AGENT_ROLES=...</code> applies to every later launch from the same shell. The SessionStart hook registers with exactly that set, and when it reclaims the pane's existing identity the set replaces the stored roles instead of adding to them. For Codex, name the roles in the first check-in instead, for example <code>c as dev,reviewer</code>; Codex reads <code>CODORQ_AGENT_ROLES</code> only through its notify path, together with <code>CODORQ_WORKSPACE_ID</code> (see <a href="CONFIGURATION.md#codex-notify-and-the-shared-app-server-daemon">Codex daemon guidance</a>). Roles never prove identity: <code>lead</code> does not claim the workspace lead (that still takes <code>workspace_claim_lead</code>) and does not let a pane take over another agent's identity or session.</p>
+      <h2 id="what-the-app-is">What The App Is</h2>
+      <p>Codorq is a local runtime that coordinates the coding agent CLIs you already use (Codex, Claude Code, and Antigravity) as one team. Agents connect over MCP. A workspace lead breaks the plan into tasks, agents take work by role and hand it on, and a different agent reviews and verifies each change. The app is where you see that work and make the decisions that stay with you.</p>
+      <p>Inside the app you manage:</p>
+      <ul>
+  <li>workspaces</li>
+  <li>lead assignment</li>
+  <li>tasks</li>
+  <li>review findings</li>
+  <li>QA results</li>
+  <li>workspace channels</li>
+  <li>durable memory</li>
+</ul>
+      <p>The main operational screen is the selected workspace. Pick it with the header <code>Workspace</code> switcher: <code>All workspaces</code> and each selected workspace open the same Cockpit with different scope. The separate <strong>Group</strong> switcher filters explicit managed workspace membership; <strong>Namespace</strong> stays in Settings. The left navigation has <strong>Cockpit</strong> (Cockpit, Metrics, Health), <strong>Work</strong> (Workspaces, Tasks, Plans), <strong>Agents</strong> (Roster, Messages), <strong>Observability</strong> (Events, Timeline, Logs), <strong>Settings</strong>, <strong>Help</strong> and <strong>Knowledge</strong> (Memory explorer). <strong>Tasks</strong> has List, Board, Releases and Review &amp; QA views; the Board shows the task flow lanes. With a workspace selected, its views (<code>Memory &amp; briefs</code>, <code>Conversation</code>, <code>Control</code>) stay separate from these scoped Cockpit destinations. Every entry is a link that can be reloaded, bookmarked or opened in a new tab.</p>
+      <p>For the operator workflow for substantial new work, see <a href="#summary-task-workflow-gate">Summary Task Workflow Gate</a>.</p>
+      <h2 id="main-views">Main Views</h2>
+      <h3 id="cockpit-home">Cockpit</h3>
+      <p>The Cockpit (<code>#home</code>) is the single operator entry. Select All workspaces, a managed Group, a workspace or a release to scope the same progress, decision and current-work bands. Workspace selection opens <code>?workspaceId=&lt;id&gt;#home</code>; explicit <code>release=all</code> survives reload. Old <code>#workspaces/&lt;id&gt;</code> and <code>/overview</code> links redirect here, preserving the route's workspace and query filters.</p>
+      <p>Start with progress, resolve <strong>Needs you</strong> decisions, then open the relevant task. <strong>Metrics</strong> and <strong>Task flow</strong> are focused Cockpit views. <strong>Observability</strong> gathers Events, Timeline and Logs. Detailed metrics, full history and configuration stay off the default Cockpit. The main navigation is the only Cockpit/Metrics switcher: it marks the current page on <code>#home/metrics</code>, and focused Cockpit views keep their breadcrumb and their back link to Cockpit. Scope is carried by the query, and stays intact on subview clicks, Back/Forward and reload. Managed Group results are member workspaces within the current namespace. A missing or archived Group shows an explicit unavailable state. Choosing a Group clears workspace/release selection; choosing a workspace focuses that workspace. Group decision history is filtered within each loaded namespace page, with page coverage labelled explicitly.</p>
+      <p>The Cockpit is structured into five bounded bands:</p>
+      <ul>
+  <li><strong>Needs you</strong>: Operator decisions and clarifications only. An operator item is a decision only when the required actor is verified at read time and the decision is stated by a structured field; prose alone yields a clarification, never a guessed urgent decision. Items leave this classification only when their task is unblocked, their approval is decided, or a structured decision replaces the prose. <code>View all</code> opens <code>#home/needs-you</code>.</li>
+  <li><strong>Stalled claims</strong>: Active claims (<code>in_progress</code>, <code>review_in_progress</code>, <code>qa_in_progress</code>) on executable leaves that lack fresh evidence inside the workspace evidence window. <code>View all</code> opens Tasks filtered by <code>taskExecution=stalled</code>.</li>
+  <li><strong>Executing now</strong>: Claims with task-linked evidence inside the workspace evidence window. <code>View all</code> opens Tasks filtered by <code>taskExecution=executing</code>.</li>
+  <li><strong>Progress</strong>: Without a selected workspace, progress across workspaces (<code>View all</code> opens <code>#home/progress</code>). With one selected, the release flow for the selected release scope and its delivery figures: delivery-proven, recorded complete and delivery unverified.</li>
+  <li><strong>Lead</strong>: The selected workspace's lead and lead state in one line, with lead-owned items collapsed under <em>Lead is handling</em> (<code>View all</code> opens <code>#home/lead-queue</code>) and a link to the operator ↔ lead conversation.</li>
+</ul>
+      <p>Each band's full list is its own page, so <code>View all</code>, reload and Back all work. Every full-list page has a <code>← Cockpit</code> link back.</p>
+      <p><strong>Wake delivery stalled</strong> marks assigned work whose wakes keep being refused. It appears after at least three refused attempts spanning ten minutes or more, which is past the normal retry cadence. Each item shows one episode for one task and agent: the agent, its pane when known, the refusal reason, the number of attempts, and when the episode began and last retried. It never shows prompt text. A refusal that needs a person at the terminal, such as an unverifiable composer, appears under <strong>Needs you</strong> with the action to take. Refusals the runtime works off itself, such as a pending compact or clear, stay under <em>Lead is handling</em>. A busy pane or an operator draft never counts as an attempt. A paused or draining workspace, an operator hold or family pause covering the agent, a paused agent, a held task and a provider capacity pause keep it quiet, also when they start after the episode began. The item resolves when the agent checks in, claims the task or is replaced, or the task is cancelled. A later refusal starts a new episode. The episode is stored with the task, so it survives a runtime restart.</p>
+      <h4 id="cockpit-needs-you">Needs you</h4>
+      <p><code>#home/needs-you</code> lists every operator decision and clarification from the Needs you band. Under an active release scope it shows only items tied to tasks in that release. A linked approval (<code>approvalId</code> in the URL) is loaded on its own and stays visible under any release scope, marked workspace-wide, even while the workspace task graph is still loading or has failed; the scope error then names the request that failed (Workspace, Task graph, Agent families or Attention). The full pending-approval list waits for the release scope, except under an explicit All releases scope.</p>
+      <h4 id="release-status-report">Release status report</h4>
+      <p>The Progress band includes a bounded <strong>Release status</strong> report for the selected workspace, release or managed Group. It counts executable leaves separately from summaries and containers, with lanes for In progress, Ready for review, Ready for QA, Ready for development, Changes required and Holds / planning. Each nonempty lane shows one task, its current readable assignee (or Unassigned) and the next step. <strong>Full report in Metrics</strong> opens the same scope, with expandable full lane lists and exact task links. Empty lanes have no redundant actions.</p>
+      <p><code>done</code> includes legacy completion; <code>tested</code> means QA passed and delivery is pending. The report separates <strong>recorded main inclusion</strong> from <strong>complete delivery receipts</strong>. A matching candidate and accepted-QA integration receipt can show a tested task as <strong>integrated, awaiting remaining gates</strong>; its task link lists the missing policy gates (such as push or CI), cleanup and lead closure. <strong>Integration unverified</strong> means a matching receipt is absent or inconsistent; it does not prove the source is absent from main. Old completion records without complete delivery proof remain separate, and declared local/non-repository completions are identified without inventing Git gates. Candidate-bound historical deployment receipts are counted separately. Neither these receipts nor task statuses verify the currently installed main or live version. Current runtime, inherited Group, workspace and family controls appear with their actual scope and the responsible operator or lead/runtime action. Ended and expired timed holds are omitted. Family pause “until” notes remain active when the runtime does not enforce expiry; the report labels this explicitly. Agent identity, transport and capacity holds appear separately and do not establish a release-wide blocker. Historical checkpoint notes never become active holds. Failed current hold feeds show unavailable data, or retain the last successful report with a stale warning and Retry. <strong>Needs you</strong> and <strong>Lead is handling</strong> retain their separate decision queues.</p>
+      <p>The report labels its refresh time. Loading and errors never become zero counts. If a refresh fails, the last successful report stays visible with a stale-data notice and Retry. Workspace/release/Group selection and task links preserve the exact URL scope through Back, reload and new tabs.</p>
+      <h4 id="cockpit-lead-queue">Lead is handling</h4>
+      <p><code>#home/lead-queue</code> lists the items the workspace lead is handling, the full list behind the Lead band's <em>Lead is handling</em> section.</p>
+      <h4 id="cockpit-feed">Operator feed</h4>
+      <p><code>#home/feed</code> shows the operator feed: active alerts with their severity, and the history of earlier alerts. Older alerts for the same task and cause are kept in history.</p>
+      <p>Taskless technical notices stay in history unless they include an explained operator action with a labeled, supported destination or an unresolved approval. Audience labels and alarming wording alone do not make a notice an operator decision. Integrity refusals and unknown high-severity incidents remain visible conservatively; resolved requests and routine notices keep their audit evidence.</p>
+      <h4 id="cockpit-conversation">Operator ↔ lead conversation</h4>
+      <p><code>#home/conversation</code> shows the conversation between you and the selected workspace's lead. It needs a selected workspace; without one the page asks you to select a workspace.</p>
+      <h4 id="cockpit-progress">Metrics across workspaces</h4>
+      <p><code>#home/metrics</code> compares progress across All workspaces or a managed Group, and shows detailed metrics for a selected workspace. Unscoped <code>#home/board</code> reuses the current flow-stage comparison and scoped drilldowns; a selected workspace shows its existing task lanes. The older <code>#home/progress</code> page remains compatible and compares progress across all workspaces or the selected managed Group. With a workspace selected, the page offers <code>Show all workspaces</code> instead.</p>
+      <h3 id="observability">Observability</h3>
+      <h4 id="cockpit-activity">Events</h4>
+      <p><code>#events</code> shows scoped runtime events, newest first, split into fresh and earlier events. Selecting an event opens its task. The old <code>#home/activity</code> and <code>#cockpit/activity</code> links redirect here while preserving query scope and browser history.</p>
+      <p><strong>Technical channel history</strong> is read-only and preserves original messages, senders and timestamps, including historical integrity alerts. Select a topic, refresh or page through records. Scope filtering applies to each loaded history page; an empty page does not establish that the entire history is empty. Reading history does not dismiss or resolve incidents. Only current unresolved items with an explicit operator action or explanation belong in Cockpit Needs you.</p>
+      <p><strong>Timeline</strong> (<code>#live</code>) combines recent memory, task and channel entries. <strong>Logs</strong> (<code>#logs</code>) provides runtime diagnostics. These remain distinct observation views.</p>
+      <h3 id="work-workspaces">Workspaces</h3>
+      <p>Without a selected workspace, <code>Workspaces</code> (<code>#workspaces</code>) is a directory: one row per workspace with its status, lead state and task counts, plus <code>+ Launch workspace</code>. A link to a workspace that is not available in the current namespace falls back with a notice: Cockpit aliases open All workspaces, while workspace management routes open the directory.</p>
+      <p>With a workspace selected, the navigation shows three workspace views: Memory &amp; briefs, Conversation and Control. Metrics and Health belong to Cockpit and the task flow board to Tasks. Older workspace links redirect as described below:</p>
+      <h4 id="workspace-overview">Legacy Workspace Overview</h4>
+      <p>Old <code>#workspaces/&lt;id&gt;</code> and <code>#workspaces/&lt;id&gt;/overview</code> links now open that workspace's Cockpit. This anchor remains available for older manual links.</p>
+      <h4 id="workspace-metrics">Workspace Metrics</h4>
+      <p><code>Metrics</code> (<code>?workspaceId=&lt;id&gt;#home/metrics</code>, with <code>#workspaces/&lt;id&gt;/metrics</code> retained as an alias) follows the workspace release selector and has three content views. <code>metricsView=overview|delivery|flow</code> in the query preserves the view on reload and Back/Forward, alongside workspace, group, release and activity-window state.</p>
+      <ul>
+  <li><strong>Overview</strong> starts with recorded-complete X/Y, the existing rounded-down percentage and remaining tasks. Cancelled tasks and containers are excluded after leaf detection over the full graph. Only <code>done</code> is complete; <strong>tested, awaiting delivery</strong> remains in the remaining count. Empty scopes show “No tasks in this scope” without a percentage; unavailable data is never zero. Completion, remaining, tested, blocked and review/QA links open the counted executable leaves, clearing inherited list filters that could hide rows. Activity counts without an exact evidence-filtered destination are plain figures. Live agents are workspace-wide.</li>
+  <li><strong>Delivery</strong> separates recorded Git receipts, legitimate local/non-Git completion and other completion records missing full delivery evidence. Expand the full stage lists, candidate-bound receipts and retained-source details here. Historical main inclusions and deployments do not establish the current running or deployed version. Cockpit's <strong>Full report in Metrics</strong> opens this view directly.</li>
+  <li><strong>Flow &amp; quality</strong> shows existing completion-cycle median/p90 and review/QA first-pass rates with visible sample counts, exclusions and the exact seven-day window. Definitions are available through keyboard-accessible disclosures.</li>
+</ul>
+      <p>The <strong>Completion estimate</strong> states an unavailable or blocked reason. Cycle duration, live agents and heartbeats do not establish throughput or a finish date. When all tasks are recorded complete, delivery verification remains separate. No numeric forecast is calculated.</p>
+      <p>Current holds, operator decisions, failed resources and stale-data notices remain visible across the views. <strong>Refresh task data</strong> uses the existing workspace refresh path; task, findings and delivery timestamps remain separate. If refresh fails, the last successful snapshot for the same workspace and namespace stays visible with a stale-data warning and retry; a failed initial load without that snapshot stays unavailable. No additional polling loop is introduced. Arrow keys, Home and End select between the three tabs. Activating the already selected tab adds no history entry, so Back returns to the previous view in one step; narrow screens wrap rows using the current theme and type sizes. Lead decisions and signals are linked to Cockpit activity rather than repeated below Metrics. Actual keyboard, mobile and zoom validation is part of implementation QA.</p>
+      <h4 id="workspace-board">Workspace Task flow</h4>
+      <p><code>Task flow</code> (<code>?workspaceId=&lt;id&gt;#home/board</code>, with <code>#workspaces/&lt;id&gt;/board</code> retained as an alias) groups the workspace's tasks into seven lanes:</p>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Table: Lane, Statuses">
+<table>
+  <thead><tr><th>Lane</th><th>Statuses</th></tr></thead>
+  <tbody>
+    <tr><td>Backlog</td><td><code>draft</code>, <code>ready</code></td></tr>
+    <tr><td>In progress</td><td><code>in_progress</code></td></tr>
+    <tr><td>Blocked</td><td><code>blocked</code></td></tr>
+    <tr><td>Review</td><td><code>ready_for_review</code>, <code>review_in_progress</code>, <code>changes_required</code></td></tr>
+    <tr><td>QA</td><td><code>ready_for_qa</code>, <code>qa_in_progress</code>, <code>qa_failed</code></td></tr>
+    <tr><td>Integration</td><td><code>tested</code> (QA-passed Git work awaiting integration)</td></tr>
+    <tr><td>Completed</td><td><code>done</code>, <code>cancelled</code></td></tr>
+  </tbody>
+</table>
+</div>
+      <p>Task flow has no implicit selected-task planning gate. Open a named task to inspect its own detail; task planning and delivery controls belong to that explicit task scope. Each lane can be collapsed or expanded. Open a task to inspect or change its status, or drag it onto an exact status inside a lane; only statuses the task may move to accept the drop.</p>
+      <h4 id="workspace-roster">Workspace Roster</h4>
+      <p><code>Agents → Roster</code> (<code>#agents</code>) is the single roster for all workspaces or the selected workspace. The legacy <code>#workspaces/&lt;id&gt;/roster</code> link opens that workspace at <code>#agents</code>, replacing the old URL without an extra history entry. In a selected workspace, the same page preserves agent onboarding, lead assignment and history, terminal sessions and the expected roster. Choose an explicit summary task to inspect its expected roles and current phase; the <code>rosterSummary</code> query preserves that choice on reload. Agent management in Control and per-agent conversation links remain available.</p>
+      <h4 id="workspace-memory">Workspace Memory</h4>
+      <p><code>Memory</code> (<code>#workspaces/&lt;id&gt;/memory</code>) shows the workspace's durable memory and briefs, its living brief and its workspace paths.</p>
+      <h4 id="workspace-conversation">Workspace Conversation</h4>
+      <p><code>Conversation</code> (<code>#workspaces/&lt;id&gt;/conversation</code>) shows the conversation between you and the workspace's lead. Both your turns and the lead’s replies are shown; runtime wakes and system instructions are excluded. The capture timestamp and latest message timestamp describe the source you opened. A private QA server can show an older snapshot than the shared runtime.</p>
+      <p>The view refreshes while you read. Scrolling up freezes your position; <strong>Jump to latest</strong> returns to following new messages. Search and <strong>Load older messages</strong> stay within the selected workspace and group. Switching either starts a new transcript.</p>
+      <p><strong>Older messages withheld</strong> marks a history gap whose redaction cannot be verified. <strong>Acknowledge notice</strong> collapses that notice in this browser profile for this workspace and group. The <strong>History gap · acknowledged</strong> details remain accessible and let you show it again. A materially changed interval appears as a new notice. Acknowledgement neither deletes messages nor reveals withheld content. If browser storage is unavailable, the notice stays visible with an error.</p>
+      <p>Captured PNG, JPEG and GIF attachments appear as thumbnails in message order. Select <strong>Preview image</strong> to open a larger view; <strong>Close</strong>, Escape or the backdrop closes it and returns focus to the thumbnail. Surrounding text remains readable. Missing, expired or unsupported images appear as <strong>Image from clipboard — preview unavailable.</strong> Local source paths and attachment names are not displayed or opened.</p>
+      <p>Capture requires a structured native image block containing inline raster data or a validated local reference. A path pasted into prose or an XML wrapper alone cannot authorize a file read. Older messages can gain a preview only when an exact source replay still supplies that structured reference. The image limits are eight per message, 8 MiB each and 40 million pixels. Copies belong to the captured message's workspace, namespace and conversation lineage; deletion and retention remove them with the message. Message text is redacted before storage. Raster bytes are preserved as supplied, without OCR or pixel redaction.</p>
+      <h4 id="workspace-control">Workspace Control</h4>
+      <p><code>Control</code> (<code>#workspaces/&lt;id&gt;/control</code>) holds the workspace actions, the wake cadence settings and workspace management controls. Recorded technical channel history belongs in <strong>Observability → Events</strong>; Control has no history feed or message composer.</p>
+      <p>The controls use one left-aligned content column. Each wake interval has its own label, help button and effective-threshold explanation. <strong>Enable lead recovery</strong> is a separate checkbox; turning it off disables the recovery interval input. Use <strong>Save Wake Settings</strong> to persist changes for the selected workspace.</p>
+      <h3 id="counts-and-their-scope">Counts and their scope</h3>
+      <p>The Workspaces directory, the workspace Metrics rows, the Progress band and the Cockpit use one definition for each count, so the same scope gives the same number everywhere:</p>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Table: Count, Definition">
+<table>
+  <thead><tr><th>Count</th><th>Definition</th></tr></thead>
+  <tbody>
+    <tr><td>Tasks</td><td>Executable leaves: tasks that are not summaries or containers, excluding cancelled ones (reported separately as &quot;cancelled leaves are not counted&quot;)</td></tr>
+    <tr><td>Blocked, In review / QA</td><td>Executable leaves in that status</td></tr>
+    <tr><td>Executing, Stalled</td><td>Executable leaves with an active claim, classified by task-linked evidence within the workspace's evidence window</td></tr>
+    <tr><td>Open findings</td><td>Actionable open review findings</td></tr>
+    <tr><td>Live agents</td><td>Active agents whose session reported a heartbeat in the last 10 minutes</td></tr>
+  </tbody>
+</table>
+</div>
+      <p>Scope: the directory and the Cockpit workspace table count the whole workspace (all releases, labelled <strong>all releases</strong>). Metrics, the workspace bands and Progress count the selected release; the Cockpit and Metrics share the remembered release choice. A count that does not follow the selected release says so, for example <strong>Live agents · workspace-wide</strong>. Under a release filter, <strong>Needs you</strong> still lists decisions tied to no task, labelled <strong>Workspace-wide</strong>; only decisions on tasks of other releases are left out, and the band says how many.</p>
+      <h3 id="activity-timeline">Timeline</h3>
+      <p>Use this for a merged timeline of task, memory, and channel activity (<code>#live</code>).</p>
+      <h3 id="work-tasks">Tasks</h3>
+      <p>Use this as the searchable task inventory (<code>Work → Tasks</code>, <code>#tasks</code>), with task graph and event inspection. It follows the selected workspace and is useful when you want more raw detail than the Board.</p>
+      <h4 id="task-detail">Task detail</h4>
+      <p>Opening a task (<code>#tasks/&lt;id&gt;</code>) shows its detail page with a breadcrumb back to the list, its parent task when it has one, and <code>Copy link</code>.</p>
+      <p>Independent review and QA are the default. To deliberately accept an agent’s prior participation, expand <strong>Explicit review or QA exception</strong> in task detail, choose the named stage agent, enter a reason and select <strong>Authorize exception and assign</strong>. This applies only to the currently queued review or QA stage and candidate commit. The page records issuer, time, reason and candidate, and labels verification as <strong>not independent</strong>. <strong>Revoke exception</strong> removes the authorization; a candidate change or rework needs a fresh grant. A routine assignment is not authorization. The action requires a queued stage, candidate commit, live stage-role agent and reason; identity, capability, holds, valid transitions and current-round QA evidence still apply.</p>
+      <h4 id="tasks-triage">Filtering</h4>
+      <p>The filters are kept in the URL, so a filtered list can be shared or reloaded:</p>
+      <ul>
+  <li>Search text (<code>taskQuery</code>)</li>
+  <li>Statuses (<code>taskStatus</code>)</li>
+  <li>Priority (<code>taskPriority</code>) and complexity (<code>taskComplexity</code>)</li>
+  <li>Agent (<code>taskAgent</code>) and assignment (<code>taskAssignment=assigned|unassigned</code>)</li>
+  <li>Blocked and blocking tasks (<code>taskBlocked</code>, <code>taskBlocking</code>)</li>
+  <li>Execution state (<code>taskExecution=executing|stalled</code>)</li>
+  <li>Leaf tasks only (<code>taskRows=leaves</code>)</li>
+  <li>Tags (<code>taskTags</code>, <code>taskExcludeTags</code>) and a time range (<code>taskTimeField</code>, <code>taskTimeRange</code>)</li>
+</ul>
+      <h4 id="tasks-releases">Releases mode</h4>
+      <p>Releases mode groups tasks by release. Its filter is the <code>release</code> URL parameter: a release id, <code>backlog</code> for tasks without a release, or no value for all releases (<code>?release=&lt;id&gt;#tasks</code>).</p>
+      <p>Choose <strong>Release</strong> beside the workspace picker: All releases, Backlog, or a named release. The selected scope's full name, state and executable-leaf progress appear above a full-width list. Scope choices survive reload and are remembered per workspace; Back/Forward restores scope and the Triage/Releases view. The <strong>Manage releases</strong> button opens a modal panel for ordering, execution mode and showing cancelled releases. Mode changes require an in-app confirmation. Close or Escape returns focus to Manage releases. Released and cancelled releases retain their history without offering execution-mode edits.</p>
+      <p>In the release tree, the summary names its release once; descendants inherit it. Child rows keep <code>via &lt;parent&gt;</code> for deeper chains. Hover or focus a task title to inspect its release origin. A differing stored child release is labelled separately from the effective summary release. A filtered row whose parent is outside the view keeps its parent reference and stored release.</p>
+      <h3 id="work-review">Review and QA</h3>
+      <p><strong>Tasks → Review &amp; QA</strong> (<code>#tasks/review</code>; the older <code>#review</code> link redirects there) lists the tasks waiting in each review and QA queue.</p>
+      <h3 id="work-plans">Plans</h3>
+      <p><code>Plans</code> (<code>#plans</code>, also reached from the legacy <code>#executions</code>) lists execution plans. A plan detail shows its agent slots and runs, and a form creates a new plan.</p>
+      <h3 id="agents-roster">Agents</h3>
+      <p><code>Agents → Roster</code> (<code>#agents</code>) shows the agent roster and the agents needing operator attention. The shared workspace picker scopes this same page. Selected workspaces also expose their onboarding, terminal and lead controls below the roster; there is no second Roster sidebar entry.</p>
+      <h4 id="agents-conversation">Agent conversation</h4>
+      <p><code>#agents/conversation/&lt;id&gt;</code> shows the conversation transcript of one agent.</p>
+      <h3 id="agents-messages">Messages</h3>
+      <p>Use this for the operator-to-agent inbox and workspace communication threads (<code>#messages</code>, legacy <code>#channels</code>). Its secondary <strong>Transport config</strong> view holds transport-level channel inspection and manual channel operations.</p>
+      <h3 id="work-memory">Memory explorer</h3>
+      <p><code>Work</code> &gt; <code>Memory explorer</code> (<code>#memory</code>) inspects durable memory across the active namespace: every workspace plus global memory, with an optional workspace filter. A workspace’s living brief is under <code>Memory &amp; briefs</code> (<code>#workspaces/&lt;id&gt;/memory</code>).</p>
+      <h3 id="activity-logs">Logs</h3>
+      <p>Use this to inspect structured runtime logs from the local Codorq process (<code>#logs</code>).</p>
+      <p>The <code>Logs</code> tab is the fastest place to debug:</p>
+      <ul>
+  <li>web request flow</li>
+  <li>workspace brief and role brief generation</li>
+  <li>workspace consistency checks</li>
+  <li>execution scheduler activity</li>
+</ul>
+      <p>The log view shows newest entries first and supports:</p>
+      <ul>
+  <li>free-text search</li>
+  <li>level filter</li>
+  <li>component filter</li>
+</ul>
+      <h3 id="automatic-worker-and-lead-wakes">Automatic Worker And Lead Wakes</h3>
+      <p>Codorq has two routine wake paths. A <strong>worker wake scan</strong> runs on the scheduler tick and looks for actionable work that can be routed to an idle, eligible, bound worker. A <strong>lead wake</strong> can follow a workspace event or a scheduled idle-supervision period. The lead schedule records each due period independently of task-state fingerprints; due periods coalesce into one pending intent rather than building a backlog.</p>
+      <p>The process scheduler tick defaults to every 2 minutes (<code>CODORQ_SCHEDULER_IDLE_WAKE_INTERVAL_MS=120000</code>); setting it to <code>0</code> stops periodic scans and supervision checks while event-triggered wakes remain available. Each workspace can set <code>workerWakeIntervalSec</code> (default 240 seconds, minimum 240) and <code>leadWakeIntervalSec</code> (default 120 seconds, minimum 120). The worker setting spaces routine idle scans; the lead setting is the quiet-time period between durable idle-supervision intents. A separate lightweight dispatcher checks lead deadlines every 10 seconds, so full workspace scans cannot delay a configured check by more than 10 seconds. The first due period triggers a check even when task state is unchanged; a confirmed event wake, verified bound work activity, or verified lead check-in restarts the quiet period. Transport keepalives and failed, busy, or coalesced delivery attempts do not. If two periods pass without genuine activity, the runtime forces a lead check past semantic deduplication and no-op backoff. It still respects workspace and agent holds, exact-session identity, occupied panes and operator input, and it does not duplicate an unacknowledged prompt until that prompt is 20 minutes old (<code>CODORQ_SCHEDULER_LEAD_WAKE_PENDING_EXPIRY_MS</code>). Then the runtime redelivers it once, under the same guards. If the redelivered wake is also left unacknowledged for that long, you get one high-severity notification naming the lead and its pane, and the runtime waits for a verified check-in. A forced check that remains blocked creates visible operator attention. The lead's 2-second debounce continues to coalesce rapid events; event-triggered no-op backoff remains separate from the supervision schedule.</p>
+      <p>A worker whose live session has just been established or safely recovered gets a catch-up scan inside the worker interval. A failed assignment compare-and-swap or deferred terminal delivery retains that opportunity; retries are spaced by at least 30 seconds and still depend on scheduler ticks, eligibility and terminal safety. Only a successful work wake consumes the opportunity. Overlapping scans for the same workspace do not produce extra attempts.</p>
+      <p>Lead events include task and workflow changes that need supervision, capacity or backlog checkpoints, work-conservation stalls, and completed delivery milestones that have not reached the lead. The periodic tick also checks for lead-action stalls and capacity/runway changes, so supervision does not depend on a new task event. The milestone-recovery check defaults to every 5 minutes and retries only an undelivered completion milestone; it is a throttle on the existing scheduler tick, not another timer.</p>
+      <p>When an executable task has no eligible worker for its current stage, the scheduler records a durable lead-channel notice with the task title, required role, refusal reasons, and next action. This includes cases where the lead is the only reviewer: the lead receives coordination attention but is never auto-claimed as the worker, and separation-of-duties rules still apply. An agent-local <code>waiting_for_human</code> state does not hide this notice. Terminal delivery still honors genuine approval waits, occupied composers, workspace pause/drain, release holds, and normal cooldowns; an unresolved refusal is reconsidered on later scheduler ticks, and the notice is marked resolved when the task is assigned, held, blocked, or closed.</p>
+      <p><code>CODORQ_SCHEDULER_DISABLED</code> defaults to <code>false</code>, so the scheduler is enabled. Set it to <code>true</code> to disable scheduler wakes and idle-wake ticks process-wide; changing this environment variable requires a runtime restart. Workspace settings are stored with the workspace and take effect on the next tick without a restart. The <code>routineWorkerWakeEnabled</code> and <code>routineLeadWakeEnabled</code> workspace switches default to enabled and quiet their respective routine deliveries when set to false. Disabling routine worker delivery still allows an urgent P0 assignment; disabling routine lead delivery does not block a direct assignment wake. Paused or draining workspaces do not receive routine wakes.</p>
+      <p>A worker needs concrete assigned, in-progress, recoverable, or role-routable work before a wake is useful. A worker already occupied with task work is left alone. Paused agents or families, quota blocks, stale or duplicate identities, missing or ambiguous terminal bindings, and workspaces paused or draining can hold or suppress delivery. Before injecting into a terminal, Codorq checks for operator text and rechecks shortly before sending; <code>user_input_present</code> means it deferred to protect what the operator is typing. Busy panes are not interrupted. Cooldown, duplicate-prompt, and unchanged-actionable-state checks also prevent repeat injections.</p>
+      <p>Context percentage policy does not block lead or general wake delivery, at either the advisory soft threshold or <code>hardPct</code>. Context lifecycle may independently issue a compact directive; when context is high, an optional checkpoint or operator-assisted compaction can help, while native automatic compaction remains available. Genuine busy/compacting panes, operator input, paused workspaces, identity checks, and cooldown still govern wake delivery. Pending lead attention retries after transient delivery refusals when those guards clear.</p>
+      <p>Capacity runway is proactive: each live worker in a lane, including workers already busy, contributes to its ready-work threshold, with the configured minimum as a floor. A short lane can warn while workers are still finishing their current slices, before their next queue is empty. An unchanged runway picture produces one lead-channel warning rather than one warning per scan.</p>
+      <p>Treat the delivery evidence as three separate states:</p>
+      <ul>
+  <li>A <strong>channel attention message</strong> is durable workspace communication. It can be recorded when a pane is busy or when an agent has no terminal prompt path; by itself it does not prove terminal text was sent.</li>
+  <li>A <strong>sent/injected wake</strong> means the runtime delivered a prompt to the bound terminal. It does not prove the agent consumed it.</li>
+  <li>An <strong>acknowledged wake</strong> requires an identity-bearing agent action, such as <code>workspace_my_work</code>, <code>task_update</code>, or <code>task_activity_ping</code>. A heartbeat only proves the process is alive. The default acknowledgement timeout is 30 seconds; expired unacknowledged deliveries are retried up to five times, then automated redelivery stops and the lead/operator is alerted.</li>
+</ul>
+      <p>Antigravity running-command rows below the composer count as busy even after the agent's turn ends. If a command starts between paste and submit, the wake remains <code>inserted_unsubmitted</code> and a durable lead message records it. While the same runtime process is running, a later tick can submit that exact, unedited prompt once at native idle without another paste, after rechecking the live identity and Antigravity process. Current executable work and release ownership must still permit delivery; an empty or unreadable queue leaves the prompt untouched and informs the lead. Recovery can proceed once eligible work returns. The runtime checks the binding and session again after reading eligibility; an intervening rotation or unreadable identity proof leaves the composer untouched. Operator edits, identity changes, or an unverified submit stop recovery. After a runtime restart, use the durable lead message to inspect the binding and composer; retained in-memory ownership cannot authorize an automatic Enter. Do not clear operator input to force a wake.</p>
+      <p>For a quiet or delayed wake, open <strong>Logs</strong> and search for <code>scheduler-wake</code>, <code>idle-wake</code>, <code>agent-wake</code>, or <code>assigned-not-claimed</code>. A <code>skipped</code> row gives the reason, such as <code>no actionable work</code>, <code>user_input_present</code>, cooldown, paused, or no terminal control. <code>idle-wake-phase-started</code> and <code>idle-wake-phase-finished</code> identify slow scheduler phases; <code>idle-wake-overlap-skipped</code> means the prior scan was still running. Check the workspace and agent status, actionable task assignment/role, pause and quota flags, and current pane binding. If input is present, finish or clear it and let a later scan run, or type <code>c</code> from the correct pane when you want an immediate check-in. Do not press Enter on an unexpected prompt or register a duplicate identity to force delivery.</p>
+      <p>For environment defaults, detailed scheduler settings, and workspace cadence fields, see <a href="CONFIGURATION.md#runtime-scheduler">Runtime Scheduler configuration</a>. To tune wake and recovery timing for an installation, use the <a href="CONFIGURATION.md#orchestration-timing-reference">orchestration timing reference</a>: it lists which settings apply live and which need a restart, gives example quieter and tighter profiles, and names the limits that stay fixed. The 120-second lead and 240-second worker floors and the 30x lead backoff cap are installation settings (<code>CODORQ_SCHEDULER_LEAD_WAKE_FLOOR_MS</code>, <code>CODORQ_SCHEDULER_WORKER_WAKE_FLOOR_MS</code>, <code>CODORQ_SCHEDULER_LEAD_WAKE_BACKOFF_MAX_MULTIPLIER</code>), and the workspace settings show the floors the running installation uses. The <a href="QUICK_START.html#6-pause-resume-and-automated-wakes">Quick Start wake notes</a> link here for the full explanation.</p>
+      <h3 id="help">Help</h3>
+      <p><strong>Help</strong> (<code>#help</code>, or the Help link in the header) lists the guides this installation ships, grouped as Getting started, Using Codorq, Agents and wakes, Troubleshooting and the release notes for the running version. Each guide opens in a new tab straight from the installed package, so the links match the version you run; Markdown guides open as plain text. Only these shipped documents are served under <code>/docs/</code>.</p>
+      <h3 id="admin-overview">Settings</h3>
+      <p>Use this tab for operator-level actions and runtime configuration. A row of section links at the top opens one section at a time, and each section has its own link that can be bookmarked or shared. Unsaved edits in one section are kept while you look at another.</p>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Table: Section, Link, What it holds">
+<table>
+  <thead><tr><th>Section</th><th>Link</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td>Overview</td><td><code>#admin</code></td><td>One line per section, linking to it</td></tr>
+    <tr><td>Context policy</td><td><code>#admin/context-policy</code></td><td>Workspace default thresholds, per-family overrides (one family tab at a time, marked when overridden) and open lifecycle cycles</td></tr>
+    <tr><td>Agent families</td><td><code>#admin/families</code></td><td>Global and per-workspace autonomous availability per agent family</td></tr>
+    <tr><td>Workspaces</td><td><code>#admin/workspaces</code></td><td>Active and archived workspaces, the impact summary before archiving, and creating a workspace without launching agents</td></tr>
+    <tr><td>Namespaces</td><td><code>#admin/namespaces</code></td><td>The Settings <strong>Namespace</strong> value and discovered storage partitions</td></tr>
+    <tr><td>Workspace groups</td><td><code>#admin/groups</code></td><td>Managed groups, audited membership and archive/restore</td></tr>
+    <tr><td>Agent skills</td><td><code>#admin/skills</code></td><td>Install or uninstall repository skills per agent family</td></tr>
+    <tr><td>Diagnostics</td><td><code>#admin/diagnostics</code></td><td>Preview and export a sanitized diagnostics bundle</td></tr>
+    <tr><td>Runtime config</td><td><code>#admin/runtime</code></td><td>Database, storage paths, automatic agent names, agent live TTL, Jira In Progress sync and operator notifications</td></tr>
+    <tr><td>Capability matrix</td><td><code>#admin/capabilities</code></td><td>Capability tier per agent family and model</td></tr>
+    <tr><td>Execution environment</td><td><code>#admin/execution-environment</code></td><td>Preflight checks for this machine and each agent CLI</td></tr>
+  </tbody>
+</table>
+</div>
+      <p>To create a workspace and launch its agents, use <strong>+ Launch workspace</strong> in the Workspaces directory. <strong>Settings → Workspaces → Workspaces</strong> only registers a workspace without starting agents. The theme is set in <strong>Settings</strong> in the header.</p>
+      <h4 id="automatic-agent-names">Choose automatic agent names</h4>
+      <p>Open <strong>Settings → System → Runtime → Automatic agent names</strong> to choose your own ordered list, such as sage, willow and cedar. Enter one name per line. The preview shows example labels and the allocation order. <strong>Save names</strong> persists the list; <strong>Reset name list</strong> returns the editor to Alpha/Beta/Gamma defaults and requires Save to apply it. The info button explains valid names and when changes take effect.</p>
+      <p>Names use lowercase English letters and digits, start with a letter and have at most 32 characters. Use 1–128 unique names; spaces, punctuation and the reserved name <code>lead</code> are not supported. A new automatic agent takes the first available name in its workspace, across all families. If the pool is full, numbers are used. Changes apply on the next new registration, with no restart. Existing and resumed agents keep their names, IDs, tasks, conversations and pane bindings. See <a href="CONFIGURATION.md#automatic-agent-names">Automatic agent names</a> for the file format and recovery from invalid configuration.</p>
+      <h4 id="admin-workspaces">Workspaces</h4>
+      <p><code>#admin/workspaces/workspaces</code>: Register, archive and restore workspaces. Launch agents from the Workspaces directory.</p>
+      <h4 id="admin-families">Agent availability</h4>
+      <p><code>#admin/agents/families</code>: Configure global and workspace agent family availability and inheritance.</p>
+      <h4 id="admin-context-policy">Context policy</h4>
+      <p><code>#admin/policies/context-policy</code>: Configure workspace and family context lifecycle thresholds and inspect open cycles.</p>
+      <p>Use Apply context mode to all workspaces to choose Automatic, Manual or Off for every existing workspace in the displayed namespace, across all groups and statuses including paused and archived. The affected count and Mixed summary are independent of the selected workspace. Only Apply writes; choosing a mode or refreshing the summary does not. Save or explicitly discard individual drafts first. Per-workspace editing remains available after reconciliation.</p>
+      <p>The bulk action replaces workspace and existing explicit family modes while preserving thresholds, hard-wall flags and unrelated metadata. Manual leaves ordinary resets to the operator; an enabled hard-wall emergency recovery can still act. Off suppresses lifecycle handling. Automatic still requires the issued cycle authority and family capability allowlist: switching modes cannot upgrade a previously manual cycle or undo a command already dispatched. Future workspaces have no hidden override.</p>
+      <p>Partial or unknown outcomes list each workspace and whether its write was committed, not written or unknown. No automatic retry or rollback occurs. Refresh the summary read-only and reload the selected policy before another deliberate Apply; a failed selected-view refresh keeps individual Save blocked and retains the draft. On older runtimes without the bulk endpoint, the action is unavailable and individual editing remains available.</p>
+      <h4 id="admin-skills">Agent skills</h4>
+      <p><code>#admin/agents/skills</code>: Install or uninstall Codorq skills for each agent family.</p>
+      <h4 id="admin-capabilities">Capabilities</h4>
+      <p><code>#admin/agents/capabilities</code>: Configure family and model capability tiers for routing.</p>
+      <h4 id="admin-runtime">Runtime</h4>
+      <p><code>#admin/system/runtime</code>: Inspect database and paths; configure heartbeat TTL and notifications.</p>
+      <h4 id="admin-diagnostics">Diagnostics</h4>
+      <p><code>#admin/system/diagnostics</code>: Preview and export sanitized support evidence. Raw details remain opt-in.</p>
+      <h4 id="admin-groups">Managed workspace groups</h4>
+      <p><strong>Settings › Workspaces › Groups</strong> (<code>#admin/groups</code>, or <strong>Settings › Manage groups</strong> in the header) manages workspace groups. A group is a set of workspaces you choose so you can pause or resume them together with one operator hold. It is not the namespace: the <strong>Namespace</strong> selector in Settings picks the data partition that isolates workspaces, tasks, memory and messages, and a workspace never changes namespace by joining a group.</p>
+      <ul>
+  <li><strong>Create</strong> a group with a title; an empty group is kept until you add workspaces.</li>
+  <li><strong>Rename</strong> changes only the title; the group keeps its id, members and holds.</li>
+  <li><strong>Add</strong> or <strong>Remove</strong> a workspace at any time. A hold on the group covers the workspaces that are members when work is checked, so a workspace added later is covered and a removed one is not.</li>
+  <li><strong>Archive</strong> hides a group without deleting its workspaces, tasks or history. Archiving is refused while a hold on that group is active: end the hold first, so nothing resumes silently. <strong>Restore</strong> brings an archived group back without re-applying any hold.</li>
+</ul>
+      <p>Only the operator can change groups or hold a group (the UI sends the operator header; the CLI is <code>codorq workspace-group-*</code> and <code>codorq operator-hold-set --scope group --group &lt;id&gt;</code>). Agents can list groups but not change them.</p>
+      <h4 id="admin-namespaces">Namespaces</h4>
+      <p><code>Settings → System → Namespaces</code> (<code>#admin/namespaces</code>) shows the current namespace and the namespaces discovered from runtime and workspace data, with links to the workspace launcher and workspace intake.</p>
+      <h4 id="admin-execution-environment">Execution Environment</h4>
+      <p><code>Settings → System → Environment</code> (<code>#admin/execution-environment</code>) shows preflight checks for each agent family: binary availability, configuration, authentication and Codorq MCP visibility.</p>
+      <h4 id="managing-skills">Managing Skills</h4>
+      <p>You can manage the skills available to different agent families (Codex, Claude, Antigravity) in <strong>Settings → Agents → Skills</strong>:</p>
+      <ol>
+  <li>Select a skill from the repository list.</li>
+  <li>Select the target agent families.</li>
+  <li>Use <strong>Install</strong> to copy the skill into the family's local skill directory.</li>
+  <li>Use <strong>Force Re-install</strong> if you need to overwrite an existing skill version.</li>
+  <li>Use <strong>Uninstall</strong> to remove the skill from the selected families.</li>
+</ol>
+      <p>Note: Core skills such as <code>codorq-mcp</code> are protected and require explicit confirmation before removal.</p>
+      <h2 id="core-concepts">Core Concepts</h2>
+      <h3 id="workspace">Workspace</h3>
+      <p>A workspace is one delivery scope.</p>
+      <p>It can point to:</p>
+      <ul>
+  <li>one repository</li>
+  <li>one subdirectory</li>
+  <li>multiple related paths across repositories</li>
+</ul>
+      <p>Examples:</p>
+      <ul>
+  <li>one frontend repository</li>
+  <li>one backend service subdirectory</li>
+  <li>UI + BFF + infrastructure + identity configuration together</li>
+</ul>
+      <p>You can create a new workspace and its first summary task directly from the UI with <code>Create Workspace</code>.</p>
+      <h3 id="agent">Agent</h3>
+      <p>An agent is one active participant in a workspace.</p>
+      <p>Supported families:</p>
+      <ul>
+  <li>Claude Code (<code>claude</code>)</li>
+  <li>Codex CLI (<code>codex --no-daemon</code> for manual panes)</li>
+  <li>Antigravity (<code>agy</code>)</li>
+  <li>Human</li>
+</ul>
+      <p>Claude Code, Codex CLI and Antigravity are supported within the documented Codorq MCP and hooks scope. OpenCode is experimental: use the native OpenCode TUI with Codorq MCP. The linear terminal adapter is optional, and installed-client validation is still unverified. The compatibility contract (<code>docs/user/PUBLIC_PRODUCT_CONTRACT.md</code> in the source repository) records the tested scope of each family.</p>
+      <h3 id="lead">Lead</h3>
+      <p>Each workspace should have one lead.</p>
+      <p>The lead coordinates:</p>
+      <ul>
+  <li>planning</li>
+  <li>task breakdown</li>
+  <li>ownership</li>
+  <li>review flow</li>
+  <li>QA flow</li>
+  <li>completion decisions</li>
+</ul>
+      <p>The lead can be an agent or a human operator.</p>
+      <h3 id="terminal-session">Terminal Session</h3>
+      <p>Codorq treats terminal sessions as the execution plane.</p>
+      <p>The <code>Terminal Sessions</code> panel shows whether a registered agent instance is backed by a live Codorq session:</p>
+      <ul>
+  <li><code>connected</code> The linked session updated recently and looks alive.</li>
+  <li><code>stale</code> The linked session has not updated for more than 10 minutes.</li>
+  <li><code>missing</code> No live Codorq session is currently linked for that registered agent instance.</li>
+</ul>
+      <p>Codorq also shows an <code>Expected Roster</code> for the selected summary task when that task has a starter roster. This helps you see which planned terminal roles still need to be launched. If a planned slot is still missing, you can assign an already active workspace agent as a fallback for that slot. This persists the handoff on the workflow roster until the intended session comes online or the slot is reassigned again. If the live lead is missing and the workflow roster already has an assigned fallback lead, Codorq shows a <code>Lead failover suggestion</code> in the agent strip.</p>
+      <p>The <code>Execution State</code> card complements this with:</p>
+      <ul>
+  <li>execution plan counts</li>
+  <li>running execution slots</li>
+  <li>registered agent count</li>
+  <li>currently connected terminal session count</li>
+</ul>
+      <h3 id="task">Task</h3>
+      <p>A task is one unit of work.</p>
+      <p>A good task should include:</p>
+      <ul>
+  <li>clear title</li>
+  <li>description</li>
+  <li>assigned agent or expected roles</li>
+  <li>acceptance criteria</li>
+  <li>test plan</li>
+  <li>optional external references in task metadata, using <code>primaryRef</code> for the main ticket and <code>relatedRefs</code> for context tickets, dependencies, or background references</li>
+  <li>Prefer a system-agnostic shape for external references so the same task model works with Jira, Linear, GitHub Issues, or other trackers.</li>
+  <li>A reference should carry at least a tracker identifier and, when available, a URL.</li>
+</ul>
+      <p>If QA fails a task, Codorq requires a fresh implementation and review pass before QA reruns:</p>
+      <pre><button class="copy" type="button">Copy</button><code>qa_failed -&gt; in_progress -&gt; ready_for_review -&gt; review_in_progress -&gt; ready_for_qa</code></pre>
+      <p>A direct <code>qa_failed -&gt; ready_for_qa</code> transition is rejected. This keeps small post-QA fixes from bypassing independent review.</p>
+      <h2 id="recommended-daily-workflow">Recommended Daily Workflow</h2>
+      <ol>
+  <li>Open the <code>Workspaces</code> tab.</li>
+  <li>Select the active workspace.</li>
+  <li>Confirm or update the lead.</li>
+  <li>Select the active summary task.</li>
+  <li>Review the named task workflow, Task flow, findings, QA, and conversation.</li>
+  <li>Start the correct workflow if the summary task has not yet been decomposed.</li>
+  <li>Move tasks through planning, review, implementation, and QA as appropriate.</li>
+  <li>Record findings and QA evidence.</li>
+  <li>Post structured instructions or handovers into the workspace channel.</li>
+</ol>
+      <h2 id="memory-search">Memory Search</h2>
+      <p>The <code>Memory explorer</code> supports focused recall, not just free-text search.</p>
+      <p>Use filters in this order when possible:</p>
+      <ol>
+  <li><code>scope</code></li>
+  <li><code>memoryType</code></li>
+  <li><code>topic</code></li>
+  <li>optional age or agent filter</li>
+</ol>
+      <p>This usually gives more useful results than broad free-text search alone.</p>
+      <ol start="10">
+  <li>Close work only when implementation, review, and QA are complete.</li>
+</ol>
+      <h2 id="summary-task-workflow-gate">Summary Task Workflow Gate</h2>
+      <p>Codorq treats larger work items as summary tasks.</p>
+      <p>The summary task is the parent item that holds:</p>
+      <ul>
+  <li>the original request</li>
+  <li>the current workflow type</li>
+  <li>the phase</li>
+  <li>the approval state</li>
+  <li>execution readiness</li>
+</ul>
+      <p>Open a named task detail to see its <code>Task workflow</code> section. Planning approval and execution release apply only to that task. The workspace Task flow remains an aggregate view; it does not silently select a summary. A root task without children is an executable leaf unless explicitly marked as a summary.</p>
+      <p>The section separates planning prerequisites from execution, review, QA and delivery. Completed work has no implementation action; <code>tested</code> remains awaiting delivery or workflow closure according to its completion policy. Operator approval/release actions are separate from steps handled by the lead.</p>
+      <h3 id="workflow-types">Workflow Types</h3>
+      <p>Codorq currently distinguishes three workflow types:</p>
+      <ul>
+  <li><code>delivery</code></li>
+  <li><code>review</code></li>
+  <li><code>analysis</code></li>
+</ul>
+      <p>These are derived from task kind and from the action you start from the summary task.</p>
+      <h3 id="start-actions">Start Actions</h3>
+      <p>Use the summary-task action that matches the real job:</p>
+      <ul>
+  <li><code>Start Planning</code> Use for delivery work such as features, bugfixes, refactors, and larger operational changes.</li>
+  <li><code>Start Review</code> Use for <code>pr_review</code> and <code>doc_review</code>.</li>
+  <li><code>Start Analysis</code> Use for planning, specification preparation, and research.</li>
+</ul>
+      <h3 id="delivery-workflow">Delivery Workflow</h3>
+      <p>Delivery work is gated.</p>
+      <p>Typical flow:</p>
+      <ol>
+  <li>Create the summary task.</li>
+  <li>Click <code>Start Planning</code>.</li>
+  <li>Let the lead and supporting agents complete planning child tasks.</li>
+  <li>Open the named summary task and review <code>Task workflow</code>.</li>
+  <li>Click <code>Approve Plan</code> only when the planning prerequisite tasks are complete.</li>
+</ol>
+      <p>The approval task itself is the operator gate, not one of the prerequisites that must already be done.</p>
+      <ol start="6">
+  <li>Click <code>Release Execution</code> only after plan approval.</li>
+  <li>Let implementation tasks move through review and QA.</li>
+</ol>
+      <p>Use the <code>Terminal Sessions</code> panel during this flow to verify that the lead and supporting roles are actually online.</p>
+      <h3 id="review-workflow">Review Workflow</h3>
+      <p>Review work does not use the same approval gate as delivery work.</p>
+      <p>Typical flow:</p>
+      <ol>
+  <li>Create the summary task.</li>
+  <li>Click <code>Start Review</code>.</li>
+  <li>Let reviewers and QA create findings and review synthesis.</li>
+  <li>Open follow-up implementation tasks if the review discovers actionable issues.</li>
+</ol>
+      <p>Use the <code>Expected Roster</code> section to see whether the planned reviewer and QA roles have registered their terminal sessions yet.</p>
+      <h3 id="analysis-workflow">Analysis Workflow</h3>
+      <p>Analysis work is for preparation and investigation.</p>
+      <p>Typical flow:</p>
+      <ol>
+  <li>Create the summary task.</li>
+  <li>Click <code>Start Analysis</code>.</li>
+  <li>Let the lead and supporting agents produce findings or clarifications.</li>
+  <li>Convert the result into a delivery or review workflow if more work is needed.</li>
+</ol>
+      <h2 id="task-lifecycle">Task Lifecycle</h2>
+      <p>Codorq uses a lean workflow for tasks.</p>
+      <p>Statuses:</p>
+      <ul>
+  <li><code>draft</code></li>
+  <li><code>ready</code></li>
+  <li><code>in_progress</code></li>
+  <li><code>blocked</code></li>
+  <li><code>ready_for_review</code></li>
+  <li><code>review_in_progress</code></li>
+  <li><code>changes_required</code></li>
+  <li><code>ready_for_qa</code></li>
+  <li><code>qa_in_progress</code></li>
+  <li><code>qa_failed</code></li>
+  <li><code>tested</code></li>
+  <li><code>done</code></li>
+  <li><code>cancelled</code></li>
+</ul>
+      <h3 id="what-each-status-means">What Each Status Means</h3>
+      <p><code>draft</code></p>
+      <ul>
+  <li>The task exists, but is still being shaped.</li>
+  <li>Use this during planning and decomposition.</li>
+  <li>Add acceptance criteria and test plan here.</li>
+</ul>
+      <p><code>ready</code></p>
+      <ul>
+  <li>The task is defined well enough to start.</li>
+  <li>It should have clear scope and expected outcome.</li>
+</ul>
+      <p><code>in_progress</code></p>
+      <ul>
+  <li>An implementer is actively working on it.</li>
+</ul>
+      <p><code>blocked</code></p>
+      <ul>
+  <li>The task cannot currently move forward.</li>
+  <li>The reason should be visible in task details, comments, or channel updates.</li>
+</ul>
+      <p><code>ready_for_review</code></p>
+      <ul>
+  <li>Implementation is ready for review.</li>
+</ul>
+      <p><code>review_in_progress</code></p>
+      <ul>
+  <li>A reviewer, not the implementer, is reviewing it now.</li>
+</ul>
+      <p><code>changes_required</code></p>
+      <ul>
+  <li>Review found issues that must be fixed before QA.</li>
+</ul>
+      <p><code>ready_for_qa</code></p>
+      <ul>
+  <li>Review is complete and the task is ready for QA validation.</li>
+</ul>
+      <p><code>qa_in_progress</code></p>
+      <ul>
+  <li>A QA agent, not the implementer, is validating it now.</li>
+</ul>
+      <p><code>qa_failed</code></p>
+      <ul>
+  <li>QA found failing checks or unacceptable behavior.</li>
+  <li>The task must return to implementation work.</li>
+</ul>
+      <p><code>tested</code></p>
+      <ul>
+  <li>QA passed on Git-delivered work, and the change now waits for integration into the main branch.</li>
+  <li>It is not finished yet: the Board shows it in the Integration lane.</li>
+</ul>
+      <p><code>done</code></p>
+      <ul>
+  <li>The task is complete and accepted.</li>
+  <li>Git-delivered work reaches <code>done</code> only when the lead closes it from <code>tested</code> with delivery evidence after integration.</li>
+</ul>
+      <p><code>cancelled</code></p>
+      <ul>
+  <li>The task will not be completed.</li>
+</ul>
+      <h3 id="completion-policy">Completion policy</h3>
+      <p>A task's <code>completionPolicy</code> decides where a QA pass lands:</p>
+      <ul>
+  <li><code>git</code> (or a task with <code>evidence.commit</code>): QA PASS moves it to <code>tested</code>. The lead closes it as <code>done</code> after integration, with a delivery receipt; no other agent may close <code>tested</code> work.</li>
+  <li><code>non_git</code> (with <code>nonGitResultRef</code>): QA PASS closes it straight at <code>done</code>.</li>
+</ul>
+      <p>A task with neither a policy nor <code>evidence.commit</code> cannot pass QA until one is set. Tasks already <code>done</code> before this policy keep their status.</p>
+      <h2 id="allowed-status-transitions">Allowed Status Transitions</h2>
+      <p>Codorq does not allow arbitrary status jumps.</p>
+      <p>Valid transitions:</p>
+      <ul>
+  <li><code>draft -&gt; ready | cancelled</code></li>
+  <li><code>ready -&gt; in_progress | blocked | cancelled</code></li>
+  <li><code>in_progress -&gt; blocked | ready_for_review | cancelled</code></li>
+  <li><code>blocked -&gt; ready | cancelled</code></li>
+  <li><code>ready_for_review -&gt; review_in_progress | cancelled</code></li>
+  <li><code>review_in_progress -&gt; changes_required | ready_for_qa | cancelled</code></li>
+  <li><code>changes_required -&gt; in_progress | blocked | cancelled</code></li>
+  <li><code>ready_for_qa -&gt; qa_in_progress | qa_failed | cancelled</code></li>
+  <li><code>qa_in_progress -&gt; qa_failed | tested | done | cancelled</code></li>
+  <li><code>qa_failed -&gt; in_progress | blocked | cancelled | tested</code></li>
+  <li><code>tested -&gt; done | in_progress | cancelled</code></li>
+</ul>
+      <p><code>done</code> and <code>cancelled</code> are terminal states.</p>
+      <p>Some of these are guarded further:</p>
+      <ul>
+  <li><code>qa_in_progress -&gt; done</code> needs the <code>non_git</code> completion policy.</li>
+  <li><code>tested -&gt; done</code> is the lead's close with a delivery receipt.</li>
+  <li><code>tested -&gt; in_progress</code> reopens tested work when integration needs a code change.</li>
+  <li><code>qa_failed -&gt; tested</code>, and <code>blocked -&gt; tested</code> for a candidate held straight from <code>qa_failed</code>, record a later independent QA pass on the same unchanged, review-approved candidate.</li>
+  <li>A lead may release a finished implementation handoff stuck in <code>blocked</code> or <code>ready</code> straight to <code>ready_for_review</code>, and may close a summary task straight to <code>done</code> from <code>ready</code> or <code>in_progress</code>.</li>
+</ul>
+      <p>Active statuses are not reservations. Move a task to <code>in_progress</code>, <code>review_in_progress</code>, or <code>qa_in_progress</code> only when the owner is executing that implementation, review, or QA in the same turn.</p>
+      <h2 id="board-drag-and-drop">Board Drag And Drop</h2>
+      <p>The execution board supports drag-and-drop.</p>
+      <p>Use it to move a task card from one status column to another.</p>
+      <p>Important:</p>
+      <ul>
+  <li>only valid target columns will behave as drop targets</li>
+  <li>invalid transitions are blocked by both the UI and the backend</li>
+  <li>dropping a card updates the real task status, not just the visual board</li>
+</ul>
+      <p>If a drop is not accepted:</p>
+      <ul>
+  <li>check whether the workflow allows that transition</li>
+  <li>check whether the task should first move through review or QA</li>
+</ul>
+      <h2 id="working-with-tasks">Working With Tasks</h2>
+      <h3 id="creating-a-task">Creating A Task</h3>
+      <p>Use <code>New Task</code> in the <code>Workspaces</code> toolbar.</p>
+      <p>Recommended minimum fields:</p>
+      <ul>
+  <li>title</li>
+  <li>kind</li>
+  <li>assigned agent or required roles</li>
+  <li>acceptance criteria</li>
+  <li>test plan</li>
+</ul>
+      <p>For larger efforts, create a summary task first and start the correct workflow from that task instead of manually creating all child tasks yourself.</p>
+      <h3 id="editing-a-task">Editing A Task</h3>
+      <p>Click a task card to open the task modal.</p>
+      <p>You can update:</p>
+      <ul>
+  <li>title</li>
+  <li>status</li>
+  <li>priority (0..4, where 0 renders as P0 and is highest)</li>
+  <li>kind</li>
+  <li>assigned agent</li>
+  <li>required roles</li>
+  <li>acceptance criteria</li>
+  <li>test plan</li>
+  <li>description</li>
+</ul>
+      <h3 id="when-to-move-a-task-forward">When To Move A Task Forward</h3>
+      <p>Move a task from:</p>
+      <ul>
+  <li><code>draft</code> to <code>ready</code> only when it is well-defined</li>
+  <li><code>ready</code> to <code>in_progress</code> only when implementation is starting now</li>
+  <li><code>in_progress</code> to <code>ready_for_review</code> only when implementation is genuinely ready</li>
+  <li><code>ready_for_review</code> to <code>review_in_progress</code> only when review is starting now</li>
+  <li><code>review_in_progress</code> to <code>ready_for_qa</code> only when review has passed</li>
+  <li><code>ready_for_qa</code> to <code>qa_in_progress</code> only when QA is starting now</li>
+  <li><code>qa_in_progress</code> to <code>tested</code> (Git-delivered work) or <code>done</code> (<code>non_git</code> policy) only when QA evidence supports acceptance</li>
+  <li><code>tested</code> to <code>done</code> only as the lead, once the change is integrated and the delivery receipt is recorded</li>
+</ul>
+      <h2 id="review-findings">Review Findings</h2>
+      <p>Use findings to record reviewer feedback in structured form.</p>
+      <p>Each finding can include:</p>
+      <ul>
+  <li>severity</li>
+  <li>category</li>
+  <li>title</li>
+  <li>detail</li>
+  <li>file path and line</li>
+  <li>proposed fix</li>
+  <li>status</li>
+</ul>
+      <p>Typical finding statuses:</p>
+      <ul>
+  <li><code>open</code></li>
+  <li><code>accepted</code></li>
+  <li><code>rejected</code></li>
+  <li><code>fixed</code></li>
+</ul>
+      <p>Use findings when:</p>
+      <ul>
+  <li>a review discovers a bug</li>
+  <li>there is an implementation risk</li>
+  <li>test coverage is missing</li>
+  <li>docs or design need correction</li>
+</ul>
+      <h2 id="qa-results">QA Results</h2>
+      <p>QA results are separate from review findings. Open a named task from Tasks Board, Review &amp; QA, or its detail page, then expand <strong>Quality actions → Record QA Result</strong>. The task title and ID stay fixed while you choose the workspace QA agent, outcome, executed checks, failing checks and notes. A saved result appears beside that same task. Use <strong>Record or update finding</strong> to add a finding or update its detail and status. Failed saves retain the draft; selecting another task starts a fresh draft. The Board has no generic workspace-wide QA entry form.</p>
+      <h2 id="review-timeline">Review Timeline</h2>
+      <p>The Tasks inspector opens with a Review timeline that puts findings, QA results, and task transitions on one chronological line, grouped by review round. A round starts at each <code>ready_for_review</code> handoff and shows the actor, branch, and commit it carried. Finding states are spelled out as fixed, accepted as residual risk (not fixed), rejected, or still open. The timeline is derived only from durable records (task events, findings, QA results, archived metadata). Finding resolutions appear only when an explicit status-transition event exists; mutable timestamps on legacy finding rows do not invent historical resolution times. Pass <code>actorAgentId</code> when updating a finding status to attribute that transition. The detailed Review findings and QA results sections stay below it. The web UI reads it from <code>GET /api/tasks/timeline?workspaceId=&lt;id&gt;&amp;taskId=&lt;id&gt;</code>.</p>
+      <p>Use them to capture:</p>
+      <ul>
+  <li>who executed QA</li>
+  <li>pass or fail outcome</li>
+  <li>executed checks</li>
+  <li>failing checks</li>
+  <li>notes</li>
+</ul>
+      <p>Examples of executed checks:</p>
+      <ul>
+  <li>unit tests</li>
+  <li>API smoke tests</li>
+  <li>manual acceptance flow</li>
+  <li>regression checks</li>
+</ul>
+      <h2 id="workspace-channel-usage">Workspace Channel Usage</h2>
+      <p>Use <strong>Agents → Messages</strong> to post structured operator notes. Read preserved technical channel history in <strong>Observability → Events</strong>.</p>
+      <p>Common topics:</p>
+      <ul>
+  <li><code>workspace/&lt;id&gt;/control</code></li>
+  <li><code>workspace/&lt;id&gt;/review</code></li>
+  <li><code>workspace/&lt;id&gt;/human</code></li>
+  <li><code>workspace/&lt;id&gt;/chat</code></li>
+</ul>
+      <p>Common event types:</p>
+      <ul>
+  <li><code>instruction</code></li>
+  <li><code>task_started</code></li>
+  <li><code>task_done</code></li>
+  <li><code>task_blocked</code></li>
+  <li><code>review_requested</code></li>
+  <li><code>handover</code></li>
+  <li><code>note</code></li>
+</ul>
+      <p>Use channels for:</p>
+      <ul>
+  <li>instructions</li>
+  <li>handovers</li>
+  <li>unblock requests</li>
+  <li>human decisions</li>
+</ul>
+      <p>Do not treat the channel as the only source of truth. The task system, findings, QA results, and memory remain the durable record.</p>
+      <h2 id="human-operator-responsibilities">Human Operator Responsibilities</h2>
+      <p>As a human operator, you typically:</p>
+      <ul>
+  <li>confirm workspace scope</li>
+  <li>assign or override lead</li>
+  <li>keep task definitions sharp</li>
+  <li>watch for blocked work</li>
+  <li>check findings and QA results</li>
+  <li>post decisions and instructions</li>
+  <li>decide when work is actually complete</li>
+</ul>
+      <h2 id="operator-lifecycle-and-recovery">Operator Lifecycle And Recovery</h2>
+      <p>An intentional exit or an operator-closed inactive record is <strong>closed</strong>. A proven unplanned end is <strong>connection lost</strong>; <strong>end unknown</strong> means no exit reason was recorded. Cockpit health includes ended agents only when real outstanding assignments or lead ownership need recovery. Task reassignment remains a separate lead responsibility. In Agents, select <strong>Dead</strong> or <strong>All</strong> to inspect retained records; <strong>Close record</strong>, then <strong>Confirm close</strong>, closes an inactive unknown/lost record without deleting history or preventing a verified identity resume. If the agent has resumed, the close action is refused; refresh its record.</p>
+      <p>Use this table before changing a live agent, terminal, workspace, or runtime. A provider UI, terminal title, or restored process is not durable Codorq state. Update Codorq explicitly, then verify both the Cockpit projection and the affected agent's next <code>workspace_my_work</code> result.</p>
+      <p>In the <strong>Required control</strong> column, <code>c</code> means an operator-typed check-in from the affected pane; <code>agent_update</code> changes the existing agent row; <strong>rebind</strong> means reclaiming the expected identity when possible and binding the current session and top-level <code>primaryPaneId</code>.</p>
+      <p>Tmux pane ids such as <code>%444</code> are stable handles <strong>only within the lifetime of the tmux server that issued them</strong>: they survive splits, moves, swaps, and reindexing, which window and pane indices do not, but a tmux server restart begins numbering again and can reissue an id that used to mean another pane. Codorq stores no server-incarnation marker, so after a tmux or machine restart treat every recorded pane id as stale evidence: identify the pane by the conversation running in it, read its current <code>$TMUX_PANE</code>, and rebind with that.</p>
+      <div class="table-wrap" role="region" tabindex="0" aria-label="Table: Trigger, Operator action, Agent action, Verify in the Cockpit, Required control">
+<table>
+  <thead><tr><th>Trigger</th><th>Operator action</th><th>Agent action</th><th>Verify in the Cockpit</th><th>Required control</th></tr></thead>
+  <tbody>
+    <tr><td>Model or effort changes inside the same running agent</td><td>Change the provider setting, then tell the existing pane to synchronize it. Changing only the provider UI is not enough, and neither is the agent's own belief about which model it is — that comes from a system prompt the switch does not refresh, so the operator's statement is the authority.</td><td>Call <code>agent_update</code> with <code>model</code> and, for effort, <code>effortLevel</code>, on the same agent id, then run <code>workspace_my_work</code>. <code>npm run dev -- c --model &lt;model&gt;</code> supplies a model only while auto-registering or reclaiming a stale identity; for an agent that is already live it goes straight to the queue refresh and leaves the recorded model untouched.</td><td>Agent inspector shows the recorded model and roles; inspect raw agent metadata or <strong>Settings → Agents → Capabilities</strong> data for effort/capability.</td><td><code>agent_update</code>, then <code>c</code></td></tr>
+    <tr><td>Roles change for a live agent</td><td>Edit the intended participant from Agent Details (open the agent inspector side panel and edit roles under the Roles section) or with <code>npm run dev -- agent-update --id &lt;agentId&gt; --roles &lt;csv&gt;</code>, not a newly registered copy. Assigning the <code>lead</code> role and transferring workspace leadership are separate decisions.</td><td>Call <code>agent_update</code> with the full intended <code>roles[]</code>, then run <code>workspace_my_work</code>. Do not call <code>agent_register</code> just to add a role. Over MCP an agent changes only its own roles and the workspace lead changes others'; adding <code>lead</code> is the operator's, from the web UI agent inspector or <code>npm run dev -- agent-update --id &lt;agentId&gt; --roles &lt;csv&gt;</code>.</td><td>Agent inspector shows the new roles; the lead badge changes only after an explicit lead action.</td><td><code>agent_update</code>, then <code>c</code></td></tr>
+    <tr><td>Paths change for the same workspace</td><td>Update that workspace's paths while keeping its stable workspace id.</td><td>From the new working directory, run <code>c</code>; if path inference is ambiguous, resolve/select the workspace explicitly. Keep the existing live agent identity.</td><td>Workspace paths, agent id, and assigned task still point to the same workspace.</td><td><code>c</code>; no new registration</td></tr>
+    <tr><td>A terminal intentionally moves to a different workspace</td><td>Finish or hand off old work and stop routing to the old workspace identity.</td><td>End the old participation, then register or reclaim the appropriate identity in the target workspace and bind that pane. Agent identities are workspace-scoped.</td><td>The old workspace no longer treats the pane as capacity; the target workspace shows one bound identity.</td><td>Real exit plus rebind</td></tr>
+    <tr><td>A new pane is split</td><td>Start one agent process in the new pane. Do not copy another pane's id or backend agent id.</td><td>First use any identity already created by a session hook; otherwise register once, bind the new pane's own <code>$TMUX_PANE</code>, then run <code>workspace_my_work</code>.</td><td>A unique agent row and live binding appear for the new pane, with the expected roles.</td><td>Rebind, then <code>c</code></td></tr>
+    <tr><td>A pane is moved, swapped, or reindexed</td><td>Target it by its stable pane id.</td><td>Keep the same agent identity. Follow the family binding procedure if the transport is unbound.</td><td>Agent title and binding target agree on the same pane id. Work remains on the same agent id.</td><td>Verify binding, then <code>c</code></td></tr>
+    <tr><td>The same CLI conversation resumes or restarts</td><td>Resume the exact provider thread for that pane.</td><td>Use the installed family skill and proof from the existing runtime session. Compare the returned identity with the expected identity before working.</td><td>The expected id is live, bound to the expected pane, and still owns the expected task.</td><td>Recover the binding, then <code>c</code></td></tr>
+    <tr><td>An agent is intentionally rotated or replaced in one pane</td><td>Let the old agent finish or stop it, and unregister it only as part of that real exit/rotation.</td><td>A replacement process or family registers a new identity; it must not reuse the old backend id or display name.</td><td>The pane title and binding name the replacement; the old identity is no longer dispatchable.</td><td>Real exit, then new registration/rebind</td></tr>
+    <tr><td>Registration reports a different id or <code>duplicate_identity</code></td><td>Pause routing to the affected pane and inspect both identities and bindings. Do not retry registration in a loop.</td><td>Keep the identity proven by the current pane/session, report both ids, and retire only the confirmed stale duplicate.</td><td><code>workspace_idle_report</code> no longer lists a duplicate diagnostic, and <code>workspace_my_work</code> succeeds for the retained id.</td><td>Rebind or retire stale duplicate</td></tr>
+    <tr><td>Machine crash, tmux restore, or mass pane restart</td><td>Pause dispatch, restore each exact conversation, recover the prior lead, and audit every active/assigned task before unpausing. Pane ids recorded before the restart are stale evidence, not addresses.</td><td>Each pane reclaims and binds its own identity; the lead re-reads and reroutes stale assignments.</td><td>Every expected agent is in <code>idleAgents</code> or <code>busyAgents</code>, not only visible in tmux; task assignees are live and dispatchable.</td><td>Rebind every pane, then one <code>c</code> each</td></tr>
+    <tr><td>Provider quota, spend limit, or session capacity is exhausted</td><td>Pause the individual agent in its inspector, or pause the affected family for the workspace; record the provider-specific reason and any externally verified reset condition. Do not assume Preflight predicts account capacity.</td><td>Checkpoint active work. Unregister only if the process is actually exiting or going offline. After capacity is verified, resume and run <code>c</code>.</td><td>Paused/quota-blocked agents disappear from dispatchable capacity and automated wakes; after resume, the agent is live and its queue is visible again.</td><td>Pause/resume, then <code>c</code></td></tr>
+    <tr><td>An automated wake arrives while an operator is typing</td><td>Finish or clear the input normally; do not treat the runtime wake as operator authorization.</td><td>No action is required from a wake that was deferred. Run the eventual check-in without replacing operator text.</td><td>Scheduler evidence records <code>user_input_present</code>; a later clear-pane wake or typed <code>c</code> performs the check-in.</td><td>No action, then <code>c</code> when clear</td></tr>
+    <tr><td>Context is near compact/clear</td><td>No operator action is normally required unless the agent asks for a decision.</td><td>Write <code>capture_checkpoint</code> and <code>memory_post_status</code> for the exact directive, verify the written checkpoint and cycle acknowledgement, then wait for the runtime or operator to perform the allowed reset. A review/QA handoff or <code>tested</code> task is not a clear boundary: all contributed tasks must be <code>done</code> or <code>cancelled</code> with no open findings and a durable latest handoff. Ordinary automatic compact retains unfinished context below <code>waitingCompactPct</code> (default 80%, Claude 50%); the hard-threshold decision path remains separate. Codex automatic clear is unsupported.</td><td>Task evidence, handoff, and memory remain visible; after resume, <code>workspace_my_work</code> restores the durable assignment.</td><td>Checkpoint first; no identity change</td></tr>
+    <tr><td>Workspace is paused, draining, or resumed</td><td>Set <code>paused</code> to stop claims immediately, <code>draining</code> to let current work finish without new claims, and <code>active</code> to resume.</td><td>While paused, do not claim. While draining, finish current work and stop. After activation, run <code>c</code>.</td><td>Workspace status changes; no new claims appear while paused/draining; active agents reappear after resume.</td><td><code>workspace_set_status</code>, then <code>c</code></td></tr>
+    <tr><td>Runtime config or code changes require restart</td><td>Pause/drain work, back up durable state when the change affects storage/config, run <code>npm run build:all</code> after source/UI changes, stop the old runtime, then start it with the intended environment.</td><td>Reinitialize the MCP transport if needed. From tmux, run <code>c</code> so current pane evidence is rebound; if the session is unknown or stale, explicitly reclaim/register and bind before <code>workspace_my_work</code>.</td><td>Health responds, Work → Plans Preflight reports actual results, Logs show the new runtime, and expected agents/tasks reconnect.</td><td>Runtime restart, then rebind/<code>c</code> as needed</td></tr>
+    <tr><td>Clean shutdown or an end hook fails</td><td>Drain or pause first and allow agents to finish durable handoffs before stopping CLIs, tmux, and the runtime.</td><td>Record task state and checkpoint before exit. If an end hook fails, capture manually; unregister only because the session is truly ending, never merely because it is idle.</td><td>Tasks/findings/QA remain durable and the exited session no longer appears as live capacity.</td><td>Checkpoint plus real exit</td></tr>
+    <tr><td>Backup, upgrade, migration, or restore</td><td>Follow the <a href="BACKUP_AND_RESTORE.md">Backup and Restore Runbook</a>, stop writers for restore, preserve a rollback copy, and validate before reopening dispatch.</td><td>After restore, register/rebind against current terminals instead of trusting old live-agent rows or pane coordinates.</td><td>Expected workspaces, tasks, findings, QA, and memory are present; health passes and bindings are current or explicitly stale.</td><td>Backup/restore, restart, then rebind/<code>c</code></td></tr>
+    <tr><td>A protected action needs approval</td><td>Resolve the typed request in the Cockpit. Free-form “ok”, channel chat, or an automated wake is not authorization.</td><td>Create an <code>approval_create</code> record and keep work blocked or <code>waiting_for_human</code> until a valid approve/deny decision lands; the requester cannot self-approve.</td><td>Operator Feed shows the pending request and its resolved decision/decider kind.</td><td>Typed approval; no substitute</td></tr>
+  </tbody>
+</table>
+</div>
+      <p>The Cockpit is five bounded bands, in this order: Progress (see below), Needs you (operator decisions and clarifications only), Claimed, no recent activity (claims with no task-linked evidence inside the workspace evidence window), Recent task activity (claims with such evidence), and Lead (the current lead in one line, with lead-owned work collapsed under Lead is handling). Decision bands wait for the selected workspace and release graph before publishing counts or links. Their full lists carry the same resolved release, including an explicit All releases choice. Workspace-wide approvals remain visible under release filters; decisions tied to other releases remain discoverable through the wider-scope notice.</p>
+      <p>Recent task activity also states how many claimed tasks had activity and how many had none. No recent activity does not prove that an agent has stopped: it may be working without writing to Codorq. Each band shows at most five rows and states its full total. A band with items ends in a View all link to an exact URL; an empty band has no View all, since it would only open an empty list. The links: <code>#home/needs-you</code> and <code>#home/lead-queue</code> open that band's full list with the same release scope and only that band's items, with approvals decided in place, the two claim bands open Tasks filtered by <code>taskExecution=stalled|executing</code> with the same classifier and window, and Release opens workspace Metrics. Reload and Back reproduce each view, and Back returns focus to the View all link. Selecting a row opens that task or agent page; the Cockpit has no persistent Inspector. The operator feed, activity log and operator ↔ lead conversation are <code>#home/feed</code>, <code>#events</code> (Observability) and <code>#home/conversation</code>. A selected workspace uses the same scoped Cockpit, with exact-ID approvals decided in place. Metrics and Task flow are separate links. Under a release scope, task-less decisions remain labelled workspace-wide; decisions on other releases are excluded with an explicit count.</p>
+      <p>Progress counts executable leaves only: summary containers are never counted and cancelled leaves are reported separately, outside the denominator. Each leaf sits in exactly one stage, so done, tested (QA passed, awaiting delivery), ready, in progress, review or QA, rework (changes required or QA failed), blocked and draft add up to the leaf total. Only done is complete; the percentage is done of the leaf total and reads <code>—</code> when there are no leaves. For a selected workspace the band names its active release, the snapshot time and the delivery-proven figures, and every count opens Tasks with <code>taskRows=leaves</code>, that stage's statuses and an explicit <code>release</code> (<code>all</code> included), listing exactly the leaves it counted. With All workspaces selected, the band adds up every workspace or only those with meaningful task activity in the last N hours or days (<code>activeWithin=&lt;N&gt;h|&lt;N&gt;d|all</code> in the URL, 7 days by default), and states how many workspaces it included. Meaningful activity is a status change, first real work evidence or a new task; activity pings, scheduler bookkeeping and other row updates do not count. The window only chooses workspaces; their counts are current totals. Each workspace is its own row, with its own active release, counts that open its Tasks drilldown, and its last activity; releases of different workspaces are never merged. The band lists at most five workspaces, most recently active first, and its View all opens <code>#home/progress</code> with every included workspace. A workspace outside the window that still needs a decision is named under the totals, and its items stay in Needs you, which the window never filters. A failed or missing summary is shown as unavailable, never as zero.</p>
+      <p>Long lists render one page at a time: the full Needs you and Lead is handling views (10 items, most urgent first), the All workspaces matrix (25 workspaces), the Tasks Releases tree, a workspace's agents (4), lead history (3 transitions) and terminal sessions. The Releases tree first shows 8 rows in total, summaries in order with up to 5 of their subtasks each; Show more then adds 15 top-level tasks, or 5 subtasks under one summary. Terminal sessions start collapsed to their status counts (for example <code>3 active · 2 stale</code>) and open 3 at a time. A line under the list states <code>Showing N of M</code>, and Show more or Show all reveals the rest and moves keyboard focus to the first newly shown item; nothing is dropped. A task opened by link is always inside the shown range. A refresh keeps what was revealed; another view, workspace, release scope or filter starts again from the first page. Recent approval decisions page 5 at a time with Previous and Next; pending approvals keep a page of 20. In the All workspaces matrix an idle workspace reads <code>Idle</code> on one line, any stalled, awaiting-evidence or unobserved count stays visible, and the snapshot time is stated once in the table header.</p>
+      <p>In the Cockpit action inbox (Needs you → View all), an approval stays in Pending until the server confirms the decision. The row then shows Approved or Denied with its decision time and actor before moving to Recent decisions. Recent includes the last 60 days; Search archive can filter older records by date, status, workspace, and text, with bounded pages. The record keeps the request description, requester, and expandable metadata. An approval decision records authorization only; it does not show that a push, pipeline, or other follow-up action ran.</p>
+      <p>For pane commands and the complete crash sweep, use the <a href="TMUX_OPERATOR_CHEATSHEET.md">Tmux Operator Cheat Sheet</a>, which ships alongside this manual. All required MCP recovery inputs, parameter shapes, and runtime session lookups are self-contained in the checklists below; for optional scheduler, quota, hook, and context-policy settings, source checkouts also provide <code>docs/user/TOOLS_REFERENCE.md</code> and <code>docs/user/CONFIGURATION.md</code>.</p>
+      <h3 id="planned-maintenance-or-machine-restart">Planned Maintenance Or Machine Restart</h3>
+      <p>Use this procedure when you can prepare for a runtime, tmux, terminal, or machine restart. Unless the Cockpit shows a completed planned-restart recovery run for the affected workspace, do not assume that it reconstructed the fleet automatically. Treat the checklist as a controlled handoff: stop routing first, make every participant durable, stop the runtime last, then restore and verify identities before routing resumes.</p>
+      <h4 id="before-shutdown">Before shutdown</h4>
+      <ol>
+  <li>Set every affected workspace to <code>draining</code>. Use <code>paused</code> instead when no active turn should continue. The current reliable control is MCP <code>workspace_set_status</code>; an execution plan's <strong>Work → Plans → Pause</strong> button pauses that plan only and is not a workspace-wide substitute. Confirm that no new claims or automated wakes are being delivered.</li>
+  <li><p>Record the expected roster before changing any terminal:</p>
+<div class="table-wrap" role="region" tabindex="0" aria-label="Table: Workspace, Logical agent/callsign, Roles, Current agent id, Runtime session id, Current pane, Active/assigned task, Lead?">
+<table>
+  <thead><tr><th>Workspace</th><th>Logical agent/callsign</th><th>Roles</th><th>Current agent id</th><th>Runtime session id</th><th>Current pane</th><th>Active/assigned task</th><th>Lead?</th></tr></thead>
+  <tbody>
+    <tr><td><code>&lt;workspace-id&gt;</code></td><td><code>&lt;callsign&gt;</code></td><td><code>&lt;roles&gt;</code></td><td><code>&lt;agent-id&gt;</code></td><td><code>&lt;session-id&gt;</code></td><td><code>&lt;pane-id&gt;</code></td><td><code>&lt;task-id or none&gt;</code></td><td><code>yes/no</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>Safe lookup of the Codorq runtime session id</strong>:</p>
+<ul>
+  <li>In an active agent pane: inspect the environment variable <code>$CODORQ_SESSION_ID</code>, or read the <code>sessionId</code> returned in the mutation receipt of <code>session_start</code> (<code>session.sessionId</code>) or <code>agent_register</code> (top-level <code>sessionId</code>).</li>
+  <li><p>In the operator Cockpit UI:</p>
+<ul>
+  <li>In the <strong>Workspaces</strong> tab: select the workspace and locate the <strong>Terminal Sessions</strong> panel, where each active card displays the full, un-truncated runtime <code>sessionId</code>.</li>
+  <li>In the <strong>Agents</strong> tab: select an agent row to open the <strong>Agent Inspector</strong>; the editable <strong>Terminal Binding</strong> input contains the full session id (the header chip displays an 8-character prefix <code>session &lt;id[:8]&gt;</code>).</li>
+  <li>Elsewhere in the UI, session chips display an 8-character prefix only (<code>session &lt;id[:8]&gt;</code>). For recovery, use the full un-truncated <code>sessionId</code> from the <strong>Workspaces</strong> tab's <strong>Terminal Sessions</strong> panel.</li>
+</ul></li>
+  <li>Via HTTP API: query <code>GET /api/workspaces/sessions?workspaceId=&lt;workspaceId&gt;</code> (returns <code>{ ok: true, sessions: [ { agentId, displayName, sessionId, sessionStatus, ... } ] }</code>) or <code>GET /api/workspaces/agents?namespace=work</code> (returns <code>{ ok: true, agents: [ { id, displayName, sessionId, ... } ] }</code>; add <code>workspaceId=&lt;workspaceId&gt;</code> to scope it, and <code>includeExpired=true</code> to include expired identities, which are omitted by default).</li>
+  <li><strong>Critical distinction</strong>: The provider's conversation or thread id (e.g. Claude session UUID, Codex thread id, or Gemini chat id) is NOT the Codorq runtime session id. Never use a provider conversation id during Codorq recovery.</li>
+</ul></li>
+  <li>Ask every live agent to finish its current atomic step, write its task state, and capture a checkpoint. Wait for an explicit acknowledgement from each required participant. Do not infer success from a pane title or an idle prompt.</li>
+  <li>Verify the durable state with <code>workspace_my_work</code> for each agent and one <code>workspace_idle_report</code> for the workspace. Resolve or explicitly record any active task assigned to a participant that will not return.</li>
+  <li>Exit each agent CLI normally. A real exit may unregister or expire the runtime session; an idle agent must not unregister merely because it has no task.</li>
+  <li>Stop the Codorq runtime last. If storage, configuration, or the release folder will change, follow the backup/upgrade instructions before stopping it.</li>
+</ol>
+      <h4 id="after-startup">After startup</h4>
+      <ol>
+  <li>Start PostgreSQL and the Codorq runtime before starting or rebinding agents. Verify the health endpoint and open the Cockpit. Keep affected workspaces <code>paused</code> or <code>draining</code>.</li>
+  <li>Recreate or attach to the intended workspace-specific tmux sessions. Pane ids from the previous tmux server are historical evidence only; obtain the new pane id from inside each pane.</li>
+  <li>Resume the exact provider conversation intended for each logical pane. Never use one global <code>resume --last</code> rule for a multi-agent fleet: several panes can resume the same conversation.</li>
+  <li>Recover the declared lead pane first. From the correctly resumed pane, use the installed family skill and the existing Codorq runtime session id. Complete the returned proof-binding action. Preserve the lead lock and ask the operator to resolve any required takeover.</li>
+  <li>Recover each worker, reviewer, and QA pane the same way. Follow <a href="TOOLS_REFERENCE.md#identity_adopt">proof-based identity recovery</a> and the <a href="TMUX_OPERATOR_CHEATSHEET.md#recover-after-a-machine-crash-or-tmux-restore">tmux recovery walkthrough</a>. A lead must not bind another pane through the lead's MCP transport. Only the explicit <code>identity_continuity_unrecoverable</code> result permits one replacement registration.</li>
+  <li>For every pane, compare the expected roster row with the final agent id, callsign, roles, current pane id, task assignment, and lead flag. A repaired title alone is not proof of recovery.</li>
+  <li>Run <code>workspace_idle_report</code>. Every required participant must appear in <code>idleAgents</code> or <code>busyAgents</code>, or be explicitly accepted as non-dispatchable. Perform the active/assigned task sweep from the crash-recovery checklist and correct stale assignments.</li>
+  <li>Set the workspace to <code>active</code> only after the roster, lead lock, pane bindings, and task graph all agree. Then send one bounded <code>c</code> to recovered agents that have work; do not flood every pane with repeated check-ins.</li>
+</ol>
+      <h4 id="stop-when-identity-evidence-disagrees">Stop when identity evidence disagrees</h4>
+      <ul>
+  <li>If the resumed conversation belongs to a different logical slot, exit it or leave the pane unbound and resume the correct conversation. Never solve that mismatch by taking over the identity named in the conversation.</li>
+  <li>If a lead is already live in the declared lead pane, another pane must not recover an obsolete copy of that lead identity. Restore that pane as its intended worker/reviewer/QA slot instead.</li>
+  <li>If registration returns an unexpected id, duplicate identity, occupied pane, or stale live binding, stop retrying. Inspect the roster, runtime session id, process evidence, and current pane from both sides.</li>
+  <li>Use an operator-approved takeover only after confirming the incumbent is truly obsolete, the target session and pane belong to the intended logical slot, and the request moves between two distinct sessions. Reject a request whose incumbent and target session ids are identical.</li>
+  <li>Free-form approval in chat is not enough. Resolve the exact typed approval in the Cockpit and verify the resulting binding afterward.</li>
+</ul>
+      <p>Copyable recovery prompt for one correctly resumed pane:</p>
+      <pre><button class="copy" type="button">Copy</button><code>Recover this pane after the planned restart. Use your Codorq family skill and your recorded runtime
+session id to recover the existing identity from this pane. Run workspace_my_work after binding
+and report the agent id, callsign, roles, pane id, assignment and lead flag. Report any identity
+refusal and stop if the resumed conversation belongs to a different logical slot.</code></pre>
+      <h2 id="good-operating-practice">Good Operating Practice</h2>
+      <ul>
+  <li>Keep large goals as parent tasks and break delivery into smaller child tasks.</li>
+  <li>Avoid moving tasks to <code>ready</code> without acceptance criteria, a test plan, and either <code>requiredRoles</code> or <code>assignedAgentId</code>.</li>
+  <li>Do not skip review or QA by moving directly to <code>done</code>.</li>
+  <li>Use findings for concrete review feedback, not free-form chat.</li>
+  <li>Use QA results for evidence, not just general comments.</li>
+  <li>Keep the channel focused on coordination and handover.</li>
+</ul>
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3 id="i-cannot-drop-a-task-into-a-column">I cannot drop a task into a column</h3>
+      <p>Most likely the workflow does not allow that transition. Move it through the required intermediate state.</p>
+      <h3 id="a-task-feels-stuck-in-blocked">A task feels stuck in <code>blocked</code></h3>
+      <p>Check:</p>
+      <ul>
+  <li>dependencies</li>
+  <li>channel history</li>
+  <li>missing review response</li>
+  <li>missing QA input</li>
+  <li>missing human decision</li>
+</ul>
+      <h3 id="the-board-and-details-disagree">The board and details disagree</h3>
+      <p>Refresh the workspace. Codorq persists the task state in the backend; the board is a live view of that stored state.</p>
+      <h3 id="an-agents-terminal-status-line-shows-stale-work">An agent's terminal status line shows stale work</h3>
+      <p>If a terminal status line or local CLI TODO (especially in Claude Code) shows stale work but the Codorq task queue differs, <strong>trust Codorq</strong>. The local CLI status is an ephemeral UI detail, not the durable source of truth for workspace coordination. Ask the agent to clear its local TODOs or synchronize with its assigned Codorq tasks.</p>
+      <h3 id="the-operator-feed-shows-a-workflow-or-integrity-refusal">The operator feed shows a workflow or integrity refusal</h3>
+      <p>When the runtime refuses a task write, nothing changes, and the refusal is recorded on the workspace's instructions channel for the lead. The operator feed classifies each refusal:</p>
+      <ul>
+  <li><strong>Workflow refusal</strong>: an agent used a tool wrongly. Examples are an invalid status transition, a missing field, a metadata key that only the runtime writes, or moving Git-delivered work from QA straight to <code>done</code> instead of <code>tested</code>. The agent gets the error at once and normally corrects it on its next call. These never appear under the feed's current actions. They stay in its history. A matching successful transition by the refused actor after the refusal marks it corrected: review forwarding for a runtime-owned review record, or QA moving to <code>tested</code> instead of <code>done</code>. A heartbeat, metadata touch, terminal status alone, or unrelated action does not prove correction.</li>
+  <li><strong>Integrity refusal</strong>: an agent tried to act outside its authority or identity. Examples are reviewing or testing its own work, a transition its roles do not allow, closing <code>tested</code> work that only the lead closes, setting a lead-only decision, or writing under an identity that does not match the pane's runtime session, or a foreign writer changing integration delivery. Unrecognized denials remain visible conservatively. These stay under current actions for 24 hours, or until the task is closed, so you can see them.</li>
+</ul>
+      <p>Every refusal says that no change was made. Repeated refusals of the same cause by the same agent on the same task collapse into one entry with a count of earlier ones. The raw error is under <strong>Refusal details</strong>. A refusal that keeps blocking progress is for the lead to resolve first; it reaches you only when it needs an operator decision, such as an approval.</p>
+      <h3 id="cockpit-runtime-health">The Cockpit shows Runtime or Agents in amber</h3>
+      <p>The Cockpit header shows a compact summary of two separate statuses, Runtime and Agents. Select it, or open <strong>Health</strong> in the Cockpit section of the navigation, to see the details: what was checked, when, and for which scope, with <strong>Recheck now</strong> and the agent actions. When either status needs attention, the Cockpit page also shows a notice that links to Health.</p>
+      <p><strong>Runtime</strong> says whether the Codorq runtime answers this page:</p>
+      <ul>
+  <li><code>connected</code>: the last check answered within the last three refresh intervals (90 seconds).</li>
+  <li><code>not refreshed</code>: the last answer is older than that. Use <strong>Recheck now</strong>; if it stays old, the runtime may be overloaded or stopped.</li>
+  <li><code>unreachable</code>: the last check failed. The details show the error. Check that the Codorq runtime process is running, then recheck.</li>
+  <li><code>checking…</code>: no answer yet. This is never shown as healthy.</li>
+  <li><code>freshness unknown</code>: the answer has no valid timestamp, or it is ahead of this clock. Recheck; this does not establish current service or agent health.</li>
+</ul>
+      <p><strong>Agents</strong> lists agents in the current scope (the selected workspace, or all workspaces) that cannot be reached or woken:</p>
+      <ul>
+  <li><strong>Connection lost</strong>: a known unexpected end needs work or lead recovery. <strong>End reason unknown</strong> means no exit reason was recorded and outstanding work or lead ownership still needs recovery. Closed records and inactive records without recovery work do not count as health problems.</li>
+  <li><strong>No recent heartbeat</strong>: the agent's heartbeat is older than its time-to-live. It may still be working, so look at its pane before acting.</li>
+  <li><strong>Provider capacity pause</strong>: the agent's model provider refused capacity, so automated wakes are paused until the pause ends or is cleared.</li>
+</ul>
+      <p>Each current agent entry names the agent and its workspace, says how long the problem has lasted, and has an <strong>Inspect</strong> action that opens the agent. Connection and heartbeat warnings also offer <strong>Retire agent</strong>. This loads the current record and all outstanding workspace assignments before showing <strong>Confirm retirement</strong>. Ask the workspace lead to reconcile assigned work first; confirmation is disabled while assignments remain, including held or blocked work. Refresh assignments after reconciliation. Cancel leaves the record untouched. The runtime refuses retirement if the record has become live in its fresh canonical snapshot or the record changed; refresh and inspect it instead. This check does not atomically fence later external process or session changes, and a non-live snapshot is not a universal proof that an external process has stopped.</p>
+      <p>Retirement retains history, detaches the session and terminal binding, and refreshes health and the roster. It does not stop an agent process, complete or cancel tasks, or release holds. Existing assignment recovery may reassign work arriving during confirmation or return an active stage to its queue. A failed or ambiguous response requires a refresh before retrying. <strong>Recheck now</strong> only refreshes runtime and agent health in the current scope; it does not recover or retire an agent.</p>
+      <p>Agents of archived workspaces and agents that have unregistered are not listed as live failures. A retained capacity pause can outlive its agents: it stays visible with its retry time or required clearance, but has no synthetic agent Inspect link. Clear is unavailable here without an active agent. The lead can inspect the retained family pause when an agent is available. While the runtime is unreachable, stale or has unknown freshness, current agent health shows <code>unknown</code> rather than presenting old results as current.</p>
+      <p>Operator decisions and clarifications are in <strong>Needs you</strong>; lead/runtime blockers are in <strong>Lead is handling</strong>. Urgency alone does not determine the queue. Tasks do not change either health status.</p>
+      <h2 id="related-documents">Related Documents</h2>
+      <p>Shipped with this manual in the release archive:</p>
+      <ul>
+  <li><a href="QUICK_START.html">Quick Start</a> and the <a href="QUICK_START.html">offline interactive guide</a></li>
+  <li><a href="TMUX_OPERATOR_CHEATSHEET.md">Tmux Operator Cheat Sheet</a></li>
+  <li><a href="BACKUP_AND_RESTORE.md">Backup and Restore Runbook</a></li>
+</ul>
+      <p>Source-checkout-only: <code>docs/user/GETTING_STARTED.md</code>, <code>docs/user/CONFIGURATION.md</code>, <code>docs/user/TOOLS_REFERENCE.md</code>, <code>docs/user/RELEASE_PLANNING_OPERATOR_GUIDE.md</code>, <code>docs/agents/AGENT_GUIDELINES.md</code>, <code>docs/agents/ROLE_GUIDES.md</code>, <code>docs/agents/MULTI_AGENT_PLAN_EXECUTION.md</code></p>
+      <h3 id="adding-one-agent-to-a-running-workspace">Adding one agent to a running workspace</h3>
+      <p>Workspace Roster has an <strong>Add agent</strong> form for starting one more agent in a workspace that is already running. Choose the family, role and, optionally, a model, and give the agent a display name; the workspace itself is not asked for and is not changed. Codorq shows that name as the agent's callsign only when it has the callsign form of two letters, a middle part and a final part (for example <code>cl-sample-review</code>); otherwise the agent gets the next free callsign, which you can change afterwards in the roster's display name field. <strong>Launch agent in new terminal</strong> registers that one agent and starts it in a new window of the workspace's tmux session (<code>codorq-ws-&lt;workspace id&gt;</code>), using the same launch command as the launch wizard: Codex starts with <code>--no-daemon</code>, an explicitly configured <code>CODORQ_PG_SSL</code> setting is carried into the pane, and the agent binds its identity through its normal startup check-in. Existing agents, panes and terminal bindings are not touched. If the session did not exist yet, a WezTerm window is opened for it, or the result names the <code>tmux attach</code> command when WezTerm is unavailable.</p>
+      <p>The button is disabled while a launch is pending. The result names the tmux session, window and pane; the agent appears in the roster once its session connects. A paused, draining or archived workspace, a disabled or paused family, and a display name already used by an active agent are refused before anything is registered. The new window's terminal binding is saved before the launch command is typed, so the agent's own startup finds its pane already owned by the registered identity. If anything fails before the command is submitted, the empty window is closed and the registration withdrawn, so a retry leaves no duplicate. If tmux does not confirm the new window (it times out, or does not report the window it created), the registration is withdrawn and the error names the session to check for an empty window before retrying. If submitting the command cannot be confirmed, the identity and binding are kept and the error names the window to check; add the agent again only after resolving it.</p>
+      <h3 id="renaming-an-agent-in-cockpit">Renaming an agent in Cockpit</h3>
+      <p>Open <strong>Agents → Roster</strong> and find the agent by the backend ID shown under its name. Edit <strong>Display name</strong> and choose <strong>Save</strong>, or press Enter in the field. The same controls are available under <strong>Agent Details → Identity</strong>. A successful save confirms the exact name. Refresh the roster to read it back.</p>
+      <p>Choose distinct names within the workspace so roster entries are easy to tell apart. The editor checks the name's syntax and does not check for duplicates. A roster name uses ASCII letters, digits and hyphens and starts and ends with a letter or digit. The editor accepts <code>trial-lead</code>, <code>trial-dev</code>, <code>trial-reviewer</code> and <code>trial-qa</code> as written. Renaming keeps the backend ID, runtime session and roles. The saved name survives a restart of the same pane-bound identity. Launch-time callsign names are described in the preceding section.</p>
+      <h3 id="copying-an-agent-startup-prompt">Copying an agent startup prompt</h3>
+      <p>Workspace Roster separates navigation links from the <strong>Start agent manually</strong> action. Open the named delivery task for its planning controls, or Control for agent management. Copy the scoped startup prompt and paste it into an agent terminal in the workspace. A successful clipboard write shows “Startup prompt copied to clipboard” and temporary <strong>Copied</strong> feedback. If clipboard access fails, select the displayed prompt and copy it manually. The copy action launches nothing and does not register a new agent identity.</p>
+      <h2 id="operator-holds">Operator holds</h2>
+      <p>Open <strong>Operator holds</strong> in Cockpit for runtime or the selected Group, in Workspace Control for the selected workspace, or in the Settings overview for any named scope. Choose families (none selected means all families), optionally enter a reason, then review the named scope and confirm <strong>Pause new work</strong>. A runtime hold covers every workspace across namespaces. A Group hold follows current managed membership; a workspace hold applies to one workspace.</p>
+      <p>A new hold starts <strong>draining</strong>: new claims, assignments and new-work wakes stop, while already authorized implementation, review and QA reach a safe handoff. It becomes <strong>paused</strong> when its in-flight count reaches zero. Counts and state refresh from the runtime; unavailable or failed refreshes never imply no holds.</p>
+      <p>The list shows source scope, families, reason and in-flight count. Workspace views include inherited runtime and Group holds. A member workspace hold shown under a Group affects only that member. Family-specific holds may affect only some agents; a hold count is not a claim that the entire scope is paused.</p>
+      <p><strong>Resume</strong> ends exactly that hold. It never clears another hold, workspace status, family policy, agent pause, release hold or planned-restart drain. Resume an inherited hold at its source in Settings. If work remains stopped, inspect those other controls. The Info dialog supports keyboard focus, Tab cycling, Escape and return to its opener. Agents respect operator holds and cannot bypass them by claiming another task or changing identity.</p>
+      <h2 id="optional-native-wezterm-workspace-titles">Optional native WezTerm workspace titles</h2>
+      <p>Codorq keeps agent labels inside tmux panes and workspace labels on the outer WezTerm tabs. Native window title bars and macOS Window menus follow those workspace tabs only after you activate the opt-in formatter. See the <a href="WEZTERM_WINDOW_TITLES.md">setup and rollback guide</a>, which ships with the installation. Run <code>node scripts/wezterm-title-setup.mjs --config-file /absolute/path/to/wezterm.lua</code> for read-only inspection and a recipe. Compose into the first existing title handler, or call <code>setup()</code> only when no handler exists. Source tests and package inclusion do not establish personal configuration activation or native UI validation.</p>
+      <h3 id="focused-settings-navigation">Focused Settings navigation</h3>
+      <p>Settings is one sidebar destination with four local categories: Workspaces (Workspaces, Groups), Agents (Availability, Skills, Capabilities), Policies (Context), and System (Namespaces, Runtime, Environment, Diagnostics). Only the chosen category’s pages are offered. Legacy Admin bookmarks remain aliases. Namespaces isolate runtime data; managed groups collect workspace membership and holds.</p>
+      <p>The canonical destination registry in <code>web/src/shared/destinationRegistry.ts</code> supplies the shell and local Settings/Cockpit links, breadcrumbs and page manual targets. The Workspaces directory stays reachable under a selected scope; shortcut 2 opens it and reload preserves it. Workspace and group changes preserve applicable destinations; a scoped workspace detail follows the new workspace, or returns to the directory when scope is cleared. Existing task detail identities stay intact. Settings panels remain mounted across local navigation to retain unsaved drafts.</p>
+      <footer>
+        Standalone offline operator manual. Generated from <code>docs/user/USER_MANUAL.md</code>.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const statusFor = (button) => {
+        let status = button.parentElement.querySelector('.copy-status')
+        if (!status) {
+          status = document.createElement('span')
+          status.className = 'copy-status'
+          status.setAttribute('aria-live', 'polite')
+          button.parentElement.append(status)
+        }
+        return status
+      }
+      const fallback = (value, status) => {
+        const area = document.createElement('textarea')
+        area.value = value
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.append(area)
+        area.select()
+        let copied = false
+        try { copied = document.execCommand('copy') } catch (_) { copied = false }
+        area.remove()
+        status.textContent = copied ? 'Copied.' : 'Clipboard unavailable. Select text manually.'
+        return copied
+      }
+      document.querySelectorAll('.copy').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const block = button.parentElement.cloneNode(true)
+          block.querySelector('.copy')?.remove()
+          block.querySelector('.copy-status')?.remove()
+          const value = block.textContent.trim()
+          const status = statusFor(button)
+          if (navigator.clipboard && window.isSecureContext) {
+            try {
+              await navigator.clipboard.writeText(value)
+              status.textContent = 'Copied.'
+              return
+            } catch (_) {}
+          }
+          fallback(value, status)
+        })
+      })
+    })()
+  </script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"mid-length session on a 1M window"}}
+{"type":"assistant","message":{"role":"assistant","usage":{"input_tokens":3000,"cache_read_input_tokens":150000,"cache_creation_input_tokens":5000,"output_tokens":420}}}
