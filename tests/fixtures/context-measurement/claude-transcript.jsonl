@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"first prompt"}}
+{"type":"assistant","message":{"role":"assistant","usage":{"input_tokens":900,"cache_read_input_tokens":12000,"cache_creation_input_tokens":300,"output_tokens":80}}}
+{"type":"user","message":{"role":"user","content":"second prompt"}}
+{"type":"assistant","message":{"role":"assistant","usage":{"input_tokens":1200,"cache_read_input_tokens":45000,"cache_creation_input_tokens":800,"output_tokens":150}}}

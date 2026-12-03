@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>io.codorq.codex-worker</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/path/to/codorq/scripts/automation/codorq-codex-loop.sh</string>
+    <string>--mode</string>
+    <string>worker</string>
+    <string>--workspace</string>
+    <string>REPLACE_WORKSPACE_ID</string>
+    <string>--namespace</string>
+    <string>work</string>
+    <string>--project-root</string>
+    <string>/path/to/codorq</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/path/to/codorq</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StartInterval</key>
+  <integer>300</integer>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/codorq-codex-worker.out.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/tmp/codorq-codex-worker.err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/path/to/working-directory</string>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+</dict>
+</plist>

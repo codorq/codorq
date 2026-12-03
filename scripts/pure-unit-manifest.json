@@ -1,0 +1,342 @@
+{
+  "version": 2,
+  "description": "Explicit pure-unit check lane for npm run test:pure (task c5bb3875). Each test is listed by exact path, and it and every module it reaches is pinned by the SHA-256 of its reviewed content. scripts/test-pure-units.mjs refuses to run if any pinned content changed, if the import walk reaches an unlisted module or a package outside the script's allowlists, or if any file in the closure has an import() whose argument is not one closed string literal, or any require, createRequire, eval or new Function. Updating a pin is a review decision; the script never refreshes pins. pure: only node:test, node:assert and zod anywhere in the closure. repo-read: the test file may also read repository files with node:fs/node:path/node:url but calls no file writer; the modules it reaches are still held to the pure list.",
+  "tests": [
+    {
+      "file": "tests/admin-workspace-archive.test.ts",
+      "class": "pure",
+      "sha256": "4192106de41dd5c2ac1f0b58e385cb4cadfd21aa559ce738cb902429c213c365"
+    },
+    {
+      "file": "tests/agent-tab-title-format.test.ts",
+      "class": "pure",
+      "sha256": "6be5bb4dbb0c7a8ffb298083cc1e43933293edbfe4e09e4f06b26633b356f9b4"
+    },
+    {
+      "file": "tests/checkin-injection-runner.test.ts",
+      "class": "pure",
+      "sha256": "d6224d83a601caa94ab42d99efd01b19633360f77aa32c0991b039bced20a993"
+    },
+    {
+      "file": "tests/checkin-injector.test.ts",
+      "class": "pure",
+      "sha256": "c9de4399946176ce41b47b4168878a740a1c6597d7d0d61d3cd898a0262aded5"
+    },
+    {
+      "file": "tests/checkpoint-reinject.unit.test.ts",
+      "class": "pure",
+      "sha256": "8be474d5b88e3591a82beabf5cbfa2b584375b5262e001c615b1e55343ef89ff"
+    },
+    {
+      "file": "tests/cockpit-workspace-routing.test.ts",
+      "class": "pure",
+      "sha256": "cecfa9e28f2e297c87c5e5fc87c7ae970ebde48915cafc4f01a208b419d9bfe5"
+    },
+    {
+      "file": "tests/conversation-follow-state.test.ts",
+      "class": "pure",
+      "sha256": "3988445c6b773e339f71fb258e238d8f5c162ed1a5bc4a1aa216e65ab5af71a5"
+    },
+    {
+      "file": "tests/dispatcher-recovery.test.ts",
+      "class": "pure",
+      "sha256": "f295ce5b7a29f49dba0de0e17d83852265bdaaf9518f394903ee8654ff5ad583"
+    },
+    {
+      "file": "tests/launch-wizard.test.ts",
+      "class": "pure",
+      "sha256": "0cbb78aeba31836739508267f1e11b4bc9aa96f0c1fbb5c157f998babf628baf"
+    },
+    {
+      "file": "tests/mcp-exposure.test.ts",
+      "class": "pure",
+      "sha256": "550aa47cc1b13b4b98976c0b0e517bba028b8ad8400324c650e8d8c06bc29f23"
+    },
+    {
+      "file": "tests/memory-benchmark-fixtures.test.ts",
+      "class": "pure",
+      "sha256": "9bc3231709bf89827645afa9d96c720e964ec51e9cd4ef65f32a1b1353f696e0"
+    },
+    {
+      "file": "tests/operator-feed-lifecycle.test.ts",
+      "class": "pure",
+      "sha256": "9b735645984eed5205f0aa2eea7b4f8895bf6041f908bfdc111e37cdc1e5a9a3"
+    },
+    {
+      "file": "tests/operator-feed-taskless.test.ts",
+      "class": "pure",
+      "sha256": "f465525918f6f2872630cfe8693c9b30f1898e8fdeb153f5ea164391595eadb9"
+    },
+    {
+      "file": "tests/pane-identity-adoption.unit.test.ts",
+      "class": "pure",
+      "sha256": "ec70c7ef2c85a87f83f9d81e85eef214519a37875255fa1f9968ea59a0774813"
+    },
+    {
+      "file": "tests/pane-identity.test.ts",
+      "class": "pure",
+      "sha256": "c0bf994d8faf74b3eb2b7e287b8578ccf38b492bf5f445dcf61a49cbdaaee1ca"
+    },
+    {
+      "file": "tests/priority-model.test.ts",
+      "class": "pure",
+      "sha256": "02c0764adf2ebea5cd0824f0438b745de15262a2b39696e67e2d8ef4cb98287a"
+    },
+    {
+      "file": "tests/readiness-validation.test.ts",
+      "class": "pure",
+      "sha256": "c1ce1364da0d0d152d85c167718ccf04a92408ca0a866bf952a342f22fcdb51d"
+    },
+    {
+      "file": "tests/ready-backlog-checkpoint.test.ts",
+      "class": "pure",
+      "sha256": "e2a2823bc908e3294645c2b5f9f3f1d1b3c6296ee79caad322499495b73cdefb"
+    },
+    {
+      "file": "tests/real-agent-phase3-scenarios.test.ts",
+      "class": "pure",
+      "sha256": "a2411425009c7753f376af4208613ccd52000d1d219a7dc567004756e2ed7416"
+    },
+    {
+      "file": "tests/real-terminal-harness.test.ts",
+      "class": "pure",
+      "sha256": "f2a3c4b12ade13dafb1a127ac0de02a5338509f85fca3a31baed251f23ee4d5c"
+    },
+    {
+      "file": "tests/session-presence-decision.test.ts",
+      "class": "pure",
+      "sha256": "4c3a0b17f460e72a722488506bb9bd0ff8164e807429412f4e1626943b2c7b77"
+    },
+    {
+      "file": "tests/startup-context-profile.test.ts",
+      "class": "pure",
+      "sha256": "804f356de7dec8ddb7bc86c819d661a485e37a2375ddfdb7ef40a74171f949ce"
+    },
+    {
+      "file": "tests/task-attention.test.ts",
+      "class": "pure",
+      "sha256": "200bacd879e52cce2c35aa4d2eb9a400f18dd4f051e015d60202ff8f669caf61"
+    },
+    {
+      "file": "tests/task-relations.test.ts",
+      "class": "pure",
+      "sha256": "961ad0d86547f1cc41b69b4f2473a1ee81960f3e3bafb9c534fd9363517ff9e2"
+    },
+    {
+      "file": "tests/task-status-schema-guard.unit.test.ts",
+      "class": "pure",
+      "sha256": "fb5ebf664477c5fcdcb76a85bce02c9d20e5ad73489f7489f776d00a548966d2"
+    },
+    {
+      "file": "tests/terminal-layout.test.ts",
+      "class": "pure",
+      "sha256": "19d65cb273fbc615fc90a6da7c9217cfab02cc625148818b93e504bd04df608a"
+    },
+    {
+      "file": "tests/terminal-provider-wezterm.test.ts",
+      "class": "pure",
+      "sha256": "993a3b20eff93d1126b245f965b99f18dbf1508ad8fa7d218fd809f2e5912cc7"
+    },
+    {
+      "file": "tests/tokenize-distill-command.test.ts",
+      "class": "pure",
+      "sha256": "d68b98f3993458975670e6353a0ddd63da7d15e9a19dd8c5b568efc6ffb936e7"
+    },
+    {
+      "file": "tests/visible-distill-command.test.ts",
+      "class": "pure",
+      "sha256": "12811d22c1ff80bdbc999aacafcf2de49130e014cd85c0eb687bbcacd966d98e"
+    },
+    {
+      "file": "tests/web-dashboard-cache.test.ts",
+      "class": "pure",
+      "sha256": "17c67a5ef5cf292389a0ee9168a5bddda703b1f1d4078e43037d1eb514a07d44"
+    },
+    {
+      "file": "tests/workflow-compatibility.test.ts",
+      "class": "pure",
+      "sha256": "4b743ee0574a3ed08b42aa5e7a289ca527aba5a85c65b558053bbc884e6759ff"
+    },
+    {
+      "file": "tests/workspace-view.test.ts",
+      "class": "pure",
+      "sha256": "61c6fefb83d4942b55e921eb00b2f19f1c872bfb3da802e4f7669da3073dc553"
+    },
+    {
+      "file": "tests/test-pane-id-namespacing.test.ts",
+      "class": "repo-read",
+      "sha256": "099b4d973ee42eb5c569c424a3f4700b6fc02add44702c8b0d1414de0619d333"
+    },
+    {
+      "file": "tests/changelog-format.test.ts",
+      "class": "repo-read",
+      "sha256": "8630adb3ac8a1459d832ebf6ade4071360e198220d9d41c31e3ce1f3bf9b95fe"
+    }
+  ],
+  "approvedModules": [
+    {
+      "path": "scripts/lib/agent-tab-title-format.mjs",
+      "sha256": "dd9291442d2450e2b4d87be1da4cb5abcddaf3419ccd59ae64dfd3c9e1b28bc6"
+    },
+    {
+      "path": "scripts/lib/format-checkpoint.mjs",
+      "sha256": "dc09e7918deab0ae6e6993d86498cc2b60950d9a48ce53769f9fb2ab06bdf6ce"
+    },
+    {
+      "path": "scripts/lib/pane-identity.mjs",
+      "sha256": "06ea7535450f8fc7d5b252716616bff1692a159db697424e7250ea37625005fb"
+    },
+    {
+      "path": "scripts/lib/session-presence-decision.mjs",
+      "sha256": "d0f9ea0c4a5733efd42dc7bdfa10f2836af521fa6a3036bdd720f72d2bb8c079"
+    },
+    {
+      "path": "src/agents.ts",
+      "sha256": "013030caad473eebe555b3cda51f2d238afb1ba3a0d08da8a161c10f070f81cf"
+    },
+    {
+      "path": "src/benchmark/real-terminal-harness.ts",
+      "sha256": "ebe55d2c0617e4305fbe62731ea0b78ba8cad2ea270e9f91504a5311d76cd7be"
+    },
+    {
+      "path": "src/benchmark/scenarios/memory-benchmarks.ts",
+      "sha256": "c6ce37b71926d313a01a14384c474fbfd1273a731045dc2d4f1b9e30a25a8bff"
+    },
+    {
+      "path": "src/benchmark/scenarios/real-agent-phase3.ts",
+      "sha256": "07ae83e2e1a2d72d8462a058205cfff9fcfe07184ec2100de8a54865b6ab9de0"
+    },
+    {
+      "path": "src/core/callsign.ts",
+      "sha256": "4200f0b3b0be3ade29a831da677454e175d027d452977fc9d10f81b52c4d9c62"
+    },
+    {
+      "path": "src/core/dispatcher/recovery.ts",
+      "sha256": "fe726b3c0819c39a4aa5e9fb626c6dee13b1df1b57e6be29a35a3264a7d724b7"
+    },
+    {
+      "path": "src/core/mcp-exposure.ts",
+      "sha256": "39db604f6d129a3484e4ad77bf8a7b286965f3d0189aff0a2f9d07c8058204e8"
+    },
+    {
+      "path": "src/core/metadata-utils.ts",
+      "sha256": "52c28303e1786743f811ba74cd4f37fe4f133a16dbbdc1264852c31c14220b01"
+    },
+    {
+      "path": "src/core/operator-feed.ts",
+      "sha256": "122f871e30586dceeb648d1d0da77d9cabe212330eca71f982eee55f59e16c95"
+    },
+    {
+      "path": "src/core/ready-backlog-checkpoint.ts",
+      "sha256": "20f6a6f7a2b74c65249765ddee9252fbcb1cbdf6394c6683954bac6320d04bb1"
+    },
+    {
+      "path": "src/core/register-identity-helpers.ts",
+      "sha256": "30c642935f1d355bbcdacef479d898e735e293b48f989647214dfd21921a6c7a"
+    },
+    {
+      "path": "src/core/startup-context-profile.ts",
+      "sha256": "c44371ae1bc6dba195b1870aa3651b3dd6d7e967937cd94c7834961bc522ff01"
+    },
+    {
+      "path": "src/core/workflow-refusal.ts",
+      "sha256": "6b447046b6bc53f0b1de4809475c4b422952536a1df96cfee966cf9ae97b7c04"
+    },
+    {
+      "path": "src/core/workspace-view.ts",
+      "sha256": "c9e0ddff7bcf1019c0c9e39ca4448d33f7bc60a7dd3386254d4bf4bfa3d76db1"
+    },
+    {
+      "path": "src/execution/terminal-provider.ts",
+      "sha256": "4346bae79096ad7e83792208cb0fefd4f4872b68a16cf0acd6f6a613721630e4"
+    },
+    {
+      "path": "src/execution/tokenize-distill-command.ts",
+      "sha256": "db5f25deb00d3d06301895472128d71c99ea741aef26e1e8809b44dda4b4008a"
+    },
+    {
+      "path": "src/execution/visible-distill.ts",
+      "sha256": "cd566ab5fe8c4dea3e09b1be159356e1d6eaf709dc87429265aa2c9e58b0fe33"
+    },
+    {
+      "path": "src/shared-agent-families.ts",
+      "sha256": "7737d817276c5590f015898b67ee14a6f59bd230025453daf385386152f68cd8"
+    },
+    {
+      "path": "src/shared-agent-names.ts",
+      "sha256": "241ff13b83a07ac883c5986a33058315cc06441dd46db71d187df9ecbc736dc5"
+    },
+    {
+      "path": "src/shared-operator-action-routes.ts",
+      "sha256": "de832d347968763a995fe4ebb3a3250c2cb64637184ebd906688eb93b52590f5"
+    },
+    {
+      "path": "src/tasks/priority.ts",
+      "sha256": "9c53af2cea1a9d42b127005762c4915cbcafdc8e7b39430cfa0ff184e47f3804"
+    },
+    {
+      "path": "src/tasks/status.ts",
+      "sha256": "3e22b69e097ca740090808a377c7586112d3b47f16871a8b7217745454c67bfb"
+    },
+    {
+      "path": "src/tasks/workflow-compatibility.ts",
+      "sha256": "95e272b69d61750a2572eb72917e9d89485ddd956f615ddcc0b3c2614716f6be"
+    },
+    {
+      "path": "src/tasks/workflow-migration-dry-run.ts",
+      "sha256": "5cc336d9939daa6b0697ec984576ab8717c153d3ca166bb2ab81538428b6cee9"
+    },
+    {
+      "path": "src/terminal/checkin-injection-runner.ts",
+      "sha256": "0eed46b581a16dc42580105bff61d235d82ae66b304c9a9f9c23b6cb689bf566"
+    },
+    {
+      "path": "src/terminal/checkin-injector.ts",
+      "sha256": "5292fb9def0f2e469887281e1afca07fff1ee077f06f4917dc8e1e29acfa724c"
+    },
+    {
+      "path": "src/terminal/layout.ts",
+      "sha256": "e384e59b28a9c79a6fae079798f260af69d07b94e1d3312aeba16ff7269d9a94"
+    },
+    {
+      "path": "web/src/admin/workspaceArchive.ts",
+      "sha256": "571ef5d7ca60806c187d6e537b074cd637e4b7aa23fcf9a5e2177082842a810f"
+    },
+    {
+      "path": "web/src/cockpit/workspace-routing.ts",
+      "sha256": "2e91d4673c6ea3b21447166edb52451ff6f39106aca8242c53cc8459ff7333d3"
+    },
+    {
+      "path": "web/src/conversation/followState.ts",
+      "sha256": "ed2b4158d6fce343bd604de0265728867656ab3cce8f94c8b9060f2fb886dff8"
+    },
+    {
+      "path": "web/src/launch/launch-api.ts",
+      "sha256": "7996f783bd22058b719ab6d69621f985720c687c4ad25e958dcfe7f5f1ea510e"
+    },
+    {
+      "path": "web/src/launch/wizard-state.ts",
+      "sha256": "00df1815d6c9e777768fd8bac3d6486dbf2be7d5a4d8690d009d3e351f9f738e"
+    },
+    {
+      "path": "web/src/shared/priority.ts",
+      "sha256": "33ab835e10fc46e6ab967a63289d238bef7d486f0b776abd6738e1f190e0a3c5"
+    },
+    {
+      "path": "web/src/tasks/readinessValidation.ts",
+      "sha256": "a98b4a5f6efcd3f683f262d9f1de026c8a700fd7263c0ad5bfb7a12e996f0a4c"
+    },
+    {
+      "path": "web/src/tasks/taskAttention.ts",
+      "sha256": "def9c0e9f5800045e346e7fe8b5f3edd82892aae32fb9e94395fc6d1a8f111a9"
+    },
+    {
+      "path": "web/src/tasks/taskRelations.ts",
+      "sha256": "1b24416c33c5a6ea84542ffbc9b728fc252efa8402a2a1f5503a376f59d82585"
+    },
+    {
+      "path": "web/src/workspaces/dashboardCache.ts",
+      "sha256": "e6e502feacc5b3fc33f17d477be222bec3b28fbd9f0e30d8797a98c7e7c982a9"
+    }
+  ]
+}

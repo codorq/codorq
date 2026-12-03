@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codorq — Start Here</title>
+  <style>
+    :root { color-scheme: light; --bg: #f6f4ee; --ink: #141b18; --muted: #5c6761; --line: #d7d0c3; --surface: #fffdf8; --accent: #0c6b5b; --amber: #8a4b0f; --code: #ebe6dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .shell { max-width: 900px; margin: 0 auto; padding: 40px 24px 64px; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 0 0 .5rem; letter-spacing: -.02em; }
+    h2 { font-size: 1.35rem; margin: 2.2rem 0 .6rem; color: var(--accent); }
+    h3 { font-size: 1.02rem; margin: 1.5rem 0 .4rem; }
+    p, li { max-width: 68ch; }
+    code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    code { background: var(--code); padding: .1rem .3rem; font-size: .92em; }
+    pre { background: var(--surface); border: 1px solid var(--line); padding: .9rem 1rem; overflow-x: auto; font-size: .86rem; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); margin: 1rem 0 1.5rem; }
+    th, td { border: 1px solid var(--line); padding: .65rem .7rem; text-align: left; vertical-align: top; }
+    th { font-size: .74rem; text-transform: uppercase; letter-spacing: .07em; color: var(--amber); }
+    .lede { color: var(--muted); font-size: 1.06rem; }
+    .note { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); padding: .8rem 1rem; margin: 1.2rem 0; }
+    ol > li { margin: .55rem 0; }
+    footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+    @media (max-width: 620px) { .shell { padding: 24px 16px 48px; } table { display: block; overflow-x: auto; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <h1>Start Here</h1>
+    <p class="lede">Two paths. Pick the one that describes you, and ignore the other.</p>
+
+    <table>
+      <thead><tr><th>Your situation</th><th>Go to</th></tr></thead>
+      <tbody>
+        <tr><td><strong>First installation</strong>: this machine has never run Codorq</td><td><a href="#first-installation">First installation</a></td></tr>
+        <tr><td><strong>Upgrade</strong>: you already run an earlier Codorq version</td><td><a href="#upgrade">Upgrade an existing installation</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="first-installation">First installation</h2>
+    <p>You need Node.js 22.x, npm 10 or newer, and PostgreSQL 16 or newer. tmux is recommended for terminal-backed agents; without it the MCP workflow still runs, but there is no pane binding and no prompt delivery.</p>
+    <p>In a source checkout, install and build:</p>
+    <pre><code>npm install &amp;&amp; npm run build:all</code></pre>
+    <p>In a prebuilt release archive, run <code>npm install --omit=dev</code> instead.</p>
+    <p>Then create a database and start the runtime:</p>
+    <pre><code>CODORQ_PG_URL="postgres://user:pass@localhost:5432/codorq" \
+CODORQ_PG_SSL=false \
+npm run postgres:init
+
+CODORQ_PG_URL="postgres://user:pass@localhost:5432/codorq" \
+CODORQ_PG_SSL=false \
+npm run up</code></pre>
+    <p>Open <code>http://127.0.0.1:4173/app</code>, then <strong>Settings → System → Environment</strong> and fix what it reports for the agent families you use. The Quick Start (<code>docs/user/QUICK_START.md</code> in a source checkout, <code>QUICK_START.md</code> in a release archive) continues to a first task handoff.</p>
+
+    <h2 id="upgrade">Upgrade an existing installation</h2>
+    <p>Only an upgrade needs <code>RELEASE_HISTORY.md</code>: read the compatibility boundary of every version after the one you run. Your database and <code>CODORQ_DIR</code> (<code>~/.codorq</code> unless you set it elsewhere) live outside the Codorq directory.</p>
+    <ol>
+      <li>Back up the database with your normal connection environment: <code>npm run db:backup codorq-preupgrade.dump</code></li>
+      <li>Press <code>Ctrl-C</code> in the pane running <code>npm run up</code>, and stop the agent CLIs.</li>
+      <li>Install the new version and build it as for a first installation.</li>
+      <li>Review pending migrations before applying them: <code>node dist/index.js db-migrate --dry-run</code>, then <code>node dist/index.js db-migrate</code> and <code>npm run db:status</code>.</li>
+      <li>Reinstall the hooks from the new directory: <code>node dist/index.js hooks-install</code>, then check them with <code>node dist/index.js hooks-doctor</code>.</li>
+      <li>Start <code>npm run up</code> with the same environment as before and check <code>curl http://127.0.0.1:8787/health</code>.</li>
+    </ol>
+    <p>To roll back, stop the runtime and restore the backup with <code>pg_restore --clean --if-exists --dbname "$CODORQ_PG_URL" codorq-preupgrade.dump</code>.</p>
+  </div>
+</body>
+</html>

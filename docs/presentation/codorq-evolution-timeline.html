@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codorq Evolution — Interactive Timeline</title>
+    <style>
+      :root {
+        --console-bg: #081a1d;
+        --console-bg-rail: #0f2a2c;
+        --console-surface: #0c2023;
+        --console-surface-soft: #112c30;
+        --console-surface-deep: #0b1b1d;
+        --console-input: #0a181a;
+        --console-text: #eaf7f3;
+        --console-muted: #a7c8c3;
+        --console-line: #1a3b3f;
+        --console-line-strong: #2a585d;
+
+        --signal-amber: #ffad48;
+        --signal-mint: #7ef1cc;
+        --signal-info: #64c9ff;
+        --signal-warning: #ffd166;
+        --signal-danger: #ff6b6b;
+        --signal-soft-teal: #4fa9a3;
+
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', 'Avenir Next', sans-serif;
+        --font-mono: 'IBM Plex Mono', Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      html { overflow-x: hidden; }
+      body {
+        margin: 0;
+        font-family: var(--font-display);
+        background: var(--console-bg);
+        color: var(--console-text);
+        font-size: 0.9rem;
+        line-height: 1.45;
+        overflow-x: hidden;
+      }
+
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px 24px 132px;
+      }
+
+      header.hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 20px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+      .sub {
+        color: var(--console-muted);
+        font-size: 0.9rem;
+        max-width: 720px;
+        margin-top: 6px;
+      }
+      .keys {
+        font-size: 0.78rem;
+        color: var(--console-muted);
+        font-family: var(--font-mono);
+      }
+      kbd {
+        font-family: var(--font-mono);
+        background: var(--console-input);
+        border: 1px solid var(--console-line);
+        padding: 1px 6px;
+        font-size: 0.72rem;
+        color: var(--console-text);
+      }
+
+      .progress {
+        height: 2px;
+        background: var(--console-line);
+        overflow: hidden;
+        margin-bottom: 10px;
+      }
+      .progress > div {
+        height: 100%;
+        width: 100%;
+        background: var(--signal-amber);
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.2s linear;
+      }
+
+      .stage {
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        padding: 20px 22px;
+        min-height: 320px;
+        position: relative;
+      }
+      .stage .meta-row,
+      .stage h2,
+      .stage .lede,
+      .stage .grid {
+        will-change: transform, opacity;
+      }
+      .stage.anim-next .meta-row,
+      .stage.anim-next h2,
+      .stage.anim-next .lede,
+      .stage.anim-next .grid {
+        animation: slideInNext 180ms ease-out both;
+      }
+      .stage.anim-prev .meta-row,
+      .stage.anim-prev h2,
+      .stage.anim-prev .lede,
+      .stage.anim-prev .grid {
+        animation: slideInPrev 180ms ease-out both;
+      }
+      .stage.anim-next h2,
+      .stage.anim-prev h2 { animation-delay: 18ms; }
+      .stage.anim-next .lede,
+      .stage.anim-prev .lede { animation-delay: 36ms; }
+      .stage.anim-next .grid,
+      .stage.anim-prev .grid { animation-delay: 54ms; }
+      @keyframes slideInNext {
+        from { opacity: 0; transform: translateX(18px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes slideInPrev {
+        from { opacity: 0; transform: translateX(-18px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      .meta-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        font-family: var(--font-mono);
+      }
+      .phase-badge {
+        font-family: var(--font-display);
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 3px 8px;
+        border: 1px solid var(--phase-color, var(--signal-info));
+        color: var(--phase-color, var(--signal-info));
+        background: transparent;
+      }
+      .date {
+        color: var(--console-muted);
+        font-size: 0.78rem;
+        font-family: var(--font-mono);
+      }
+      .step-counter {
+        margin-left: auto;
+        color: var(--console-muted);
+        font-size: 0.78rem;
+        font-family: var(--font-mono);
+      }
+      .stage h2 {
+        margin: 8px 0 6px;
+        font-size: 1.5rem;
+        line-height: 1.2;
+        letter-spacing: 0;
+        font-weight: 700;
+      }
+      .stage .lede {
+        color: var(--console-text);
+        font-size: 0.95rem;
+        margin: 0 0 14px;
+        max-width: 760px;
+        line-height: 1.5;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+        margin-top: 8px;
+      }
+      .grid > * { min-width: 0; }
+
+      .changes h3, .refs h3 {
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--console-muted);
+        margin: 0 0 8px;
+      }
+      .changes ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .changes li {
+        margin-bottom: 6px;
+        color: var(--console-muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      .changes li strong {
+        color: var(--console-text);
+        font-weight: 600;
+      }
+      .changes li code, .stage code, .refs code {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+      .refs {
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 12px 14px;
+      }
+      .refs ul { margin: 0; padding-left: 0; list-style: none; }
+      .refs li {
+        margin-bottom: 6px;
+        font-size: 0.85rem;
+        color: var(--console-muted);
+        line-height: 1.45;
+        word-break: break-word;
+      }
+      .refs code {
+        color: var(--signal-mint);
+        font-size: 0.82rem;
+      }
+      .refs a {
+        color: var(--signal-mint);
+        text-decoration: none;
+      }
+      .refs a:hover {
+        color: var(--console-text);
+        text-decoration: underline;
+      }
+      .refs .commit {
+        color: var(--console-muted);
+        font-size: 0.7rem;
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border: 1px solid var(--console-line-strong);
+        padding: 0 4px;
+        margin-left: 4px;
+      }
+
+      .ascii {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--console-muted);
+        white-space: pre;
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 10px 12px;
+        margin-top: 12px;
+        overflow-x: auto;
+        max-width: 100%;
+      }
+      .ascii .hl { color: var(--signal-mint); }
+      .ascii .hl2 { color: var(--signal-info); }
+      .ascii .dim { color: #436466; }
+
+      .nav {
+        margin-top: 16px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      button {
+        font-family: var(--font-display);
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border: 1px solid var(--console-line-strong);
+        background: var(--console-surface-soft);
+        color: var(--console-text);
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--signal-mint); color: var(--signal-mint); }
+      button:disabled { opacity: 0.4; cursor: not-allowed; }
+      button:disabled:hover { border-color: var(--console-line-strong); color: var(--console-text); }
+      button.primary {
+        background: transparent;
+        border-color: var(--signal-amber);
+        color: var(--signal-amber);
+      }
+      button.primary:hover { background: rgba(255, 173, 72, 0.08); color: var(--signal-amber); }
+
+      .rail {
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        background: var(--console-bg-rail);
+        border-top: 1px solid var(--console-line);
+        padding: 8px 12px;
+        z-index: 10;
+      }
+      .rail-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .chip {
+        flex: 0 0 auto;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        padding: 5px 8px;
+        border: 1px solid var(--console-line);
+        background: var(--console-surface-deep);
+        color: var(--console-muted);
+        cursor: pointer;
+        white-space: nowrap;
+        text-transform: none;
+        letter-spacing: 0;
+      }
+      .chip:hover { color: var(--console-text); border-color: var(--console-line-strong); }
+      .chip.active {
+        background: var(--console-surface);
+        border-color: var(--signal-amber);
+        color: var(--signal-amber);
+        box-shadow: inset 0 0 0 1px rgba(255, 173, 72, 0.48);
+      }
+      .chip .num { color: var(--console-muted); margin-right: 6px; }
+      .chip.active .num { color: var(--signal-amber); }
+
+      /* Phase color tokens — semantic-only, paired with text label */
+      .stage[data-phase="memory"]   { --phase-color: var(--signal-info); }
+      .stage[data-phase="coord"]    { --phase-color: var(--signal-mint); }
+      .stage[data-phase="workflow"] { --phase-color: var(--signal-amber); }
+      .stage[data-phase="operator"] { --phase-color: var(--signal-warning); }
+      .stage[data-phase="terminal"] { --phase-color: var(--signal-soft-teal); }
+      .stage[data-phase="roadmap"]  { --phase-color: var(--console-muted); }
+
+      .chip[data-phase="memory"]   { border-left: 2px solid var(--signal-info); }
+      .chip[data-phase="coord"]    { border-left: 2px solid var(--signal-mint); }
+      .chip[data-phase="workflow"] { border-left: 2px solid var(--signal-amber); }
+      .chip[data-phase="operator"] { border-left: 2px solid var(--signal-warning); }
+      .chip[data-phase="terminal"] { border-left: 2px solid var(--signal-soft-teal); }
+      .chip[data-phase="roadmap"]  { border-left: 2px solid var(--console-muted); }
+
+      .legend {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 0.72rem;
+        font-family: var(--font-mono);
+        color: var(--console-muted);
+        margin-top: 12px;
+      }
+      .legend span::before {
+        content: '';
+        display: inline-block;
+        width: 8px; height: 8px;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .legend .l-memory::before   { background: var(--signal-info); }
+      .legend .l-coord::before    { background: var(--signal-mint); }
+      .legend .l-workflow::before { background: var(--signal-amber); }
+      .legend .l-operator::before { background: var(--signal-warning); }
+      .legend .l-terminal::before { background: var(--signal-soft-teal); }
+      .legend .l-roadmap::before  { background: var(--console-muted); }
+
+      @media (max-width: 860px) {
+        .grid { grid-template-columns: 1fr; gap: 14px; }
+      }
+      @media (max-width: 640px) {
+        .wrap { padding: 16px 14px 132px; }
+        .stage { padding: 16px 14px; }
+        .stage h2 { font-size: 1.25rem; }
+        .stage .lede { font-size: 0.9rem; }
+        h1 { font-size: 1.05rem; }
+        .sub { font-size: 0.85rem; }
+        header.hero { gap: 10px; align-items: flex-start; }
+        .keys { font-size: 0.72rem; }
+        .legend { font-size: 0.7rem; gap: 8px; }
+        .changes li, .refs li { font-size: 0.85rem; }
+        .nav { gap: 6px; }
+        button { padding: 7px 10px; font-size: 0.75rem; }
+        .rail { padding: 6px 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress > div { transition: none; }
+        .stage.anim-next .meta-row,
+        .stage.anim-next h2,
+        .stage.anim-next .lede,
+        .stage.anim-next .grid,
+        .stage.anim-prev .meta-row,
+        .stage.anim-prev h2,
+        .stage.anim-prev .lede,
+        .stage.anim-prev .grid {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+    <div class="wrap">
+      <header class="hero">
+        <div>
+          <h1>Codorq evolution</h1>
+          <div class="sub">From a Claude-only memory helper to a multi-agent collaboration runtime. Step through how the pieces grew.</div>
+          <div class="sub">Current through 2026-08-30 at <code>main@1225865</code>; later milestones are explicitly marked as roadmap.</div>
+          <div class="sub"><a href="codorq-agent-lifecycle-explainer.html">Open the standalone agent-lifecycle explainer</a>.</div>
+          <div class="legend">
+            <span class="l-memory">Memory origin</span>
+            <span class="l-coord">Multi-agent coordination</span>
+            <span class="l-workflow">Workspaces &amp; workflow</span>
+            <span class="l-operator">Operator runtime</span>
+            <span class="l-terminal">Terminal cockpit</span>
+            <span class="l-roadmap">Roadmap</span>
+          </div>
+        </div>
+        <div class="keys">
+          <kbd>←</kbd> <kbd>→</kbd> step &nbsp;·&nbsp; <kbd>Space</kbd> next &nbsp;·&nbsp; <kbd>Home</kbd>/<kbd>End</kbd> jump
+        </div>
+      </header>
+
+      <div class="progress"><div id="progressBar"></div></div>
+
+      <main class="stage" id="stage" data-phase="memory">
+        <div class="meta-row">
+          <span class="phase-badge" id="phaseBadge">Memory origin</span>
+          <span class="date" id="date">2026-02-03</span>
+          <span class="step-counter" id="counter">01 / 18</span>
+        </div>
+        <h2 id="title">Title</h2>
+        <p class="lede" id="lede">Lede</p>
+        <div class="grid">
+          <div class="changes">
+            <h3>What changed</h3>
+            <ul id="bullets"></ul>
+            <div class="ascii" id="ascii"></div>
+          </div>
+          <div class="refs">
+            <h3>Where to look</h3>
+            <ul id="refs"></ul>
+          </div>
+        </div>
+        <div class="nav">
+          <button id="prev">← Prev</button>
+          <button id="next" class="primary">Next →</button>
+          <button id="restart" style="margin-left:auto">⟲ Restart</button>
+        </div>
+      </main>
+    </div>
+
+    <nav class="rail" aria-label="Timeline">
+      <div class="rail-inner" id="rail"></div>
+    </nav>
+
+    <script>
+      // All HTML strings below are static, author-controlled content.
+      // Rendering uses Range.createContextualFragment to attach a parsed fragment.
+      const MILESTONES = [
+        {
+          phase: 'memory', phaseLabel: 'Memory origin', date: '2026-02-03',
+          title: 'A memory helper, born for Claude',
+          lede: 'Codorq started as a single-purpose tool: give a coding agent something better than a stale CLAUDE.md. The very first commit added a local-first memory MCP with hybrid retrieval and shell hooks.',
+          bullets: [
+            '<strong>One agent, one memory store.</strong> SQLite-backed, file-mirrored, scoped by namespace.',
+            '<strong>Hybrid retrieval</strong> — recency plus keyword/tag matching, not a vector store.',
+            '<strong>Hooks</strong> wired into Claude Code session-start and post-response to capture lessons.'
+          ],
+          refs: [
+            { code: 'docs/memory/MEMORY_SYSTEM_GUIDE.md', note: 'still the canonical reference' },
+            { code: '36d029b', commit: true, note: 'feat: add local-first agent memory MCP' }
+          ],
+          ascii:
+`<span class="dim">┌───────────────┐</span>
+<span class="dim">│</span>  Claude Code  <span class="dim">│</span>  ──▶  <span class="hl">memory MCP</span>  ──▶  SQLite + files
+<span class="dim">└───────────────┘</span>`
+        },
+        {
+          phase: 'memory', phaseLabel: 'Memory origin', date: '2026-02-20',
+          title: 'Agent-family-agnostic memory',
+          lede: 'The first real pivot. Codex and the early Gemini integration were not going to use Claude’s memory file. So memory grew tags, scopes, and shape that fits any coding agent that can speak MCP.',
+          bullets: [
+            '<strong>Tags &amp; metadata</strong> on memories — search and filter beyond raw text.',
+            '<strong>Early multi-family support</strong> wired Gemini-era support alongside Claude and Codex; current runtime families include Codex, Claude, Antigravity, optional OpenCode, and human operators.',
+            '<strong>Family-agnostic scope:</strong> memory belongs to the project and the role, not the tool.'
+          ],
+          refs: [
+            { code: 'docs/memory/MEMORY_SCOPE_CONTRACT.md' },
+            { code: 'f77435d', commit: true, note: 'feat: extend memory tools, task tags, gemini support' }
+          ],
+          ascii:
+`         <span class="hl2">claude</span>   <span class="hl2">codex</span>   <span class="hl2">antigravity/opencode</span>
+           \\      |      /
+            \\     |     /
+             ▼    ▼    ▼
+          ┌───────────────┐
+          │  <span class="hl">codorq memory</span>  │   one store, many families
+          └───────────────┘`
+        },
+        {
+          phase: 'coord', phaseLabel: 'Multi-agent coordination', date: '2026-03-01',
+          title: 'Channels appear',
+          lede: 'Once more than one agent could read the same memory, they needed a way to talk. The control-room channel inbox was the first attempt at agent-to-agent attention.',
+          bullets: [
+            '<strong>Channel transport</strong> via local socket; persisted inbox per agent.',
+            '<strong>Post-response hooks</strong> so agents notice when someone addressed them.',
+            'Crucially: channels are <em>transport</em>, not the source of truth. That distinction sticks.',
+            'Today: <strong>MCP</strong> is the durable control plane, the socket is live attention/presence, and the CLI is a fallback wrapper.'
+          ],
+          refs: [
+            { code: 'docs/agents/AGENT_GUIDELINES.md' },
+            { code: '097f752', commit: true, note: 'feat(control-room): channel inbox + post-response hooks' }
+          ],
+          ascii:
+`  claude  ─┐
+           ├──▶  <span class="hl">channels</span>  ──▶  codex
+  agent   ─┘                       ▲
+                                   <span class="dim">attention, not truth</span>`
+        },
+        {
+          phase: 'coord', phaseLabel: 'Multi-agent coordination', date: '2026-03-03',
+          title: 'Multi-agent execution playbook',
+          lede: 'Channels alone were chaos. The playbook introduced an explicit lead-and-worker pattern with reusable skill files — the first time Codorq said “these are roles, not just names”.',
+          bullets: [
+            '<strong>Lead orchestrates</strong>, workers implement, reviewer reviews, QA verifies.',
+            'Reusable skill packs per family and per role.',
+            'First articulation of the rule: <em>tasks own ownership and status, channels do not.</em>'
+          ],
+          refs: [
+            { code: 'docs/agents/MULTI_AGENT_PLAN_EXECUTION.md' },
+            { code: 'templates/skills/' },
+            { code: '1b257a4', commit: true, note: 'docs: multi-agent execution playbook + reusable skill' }
+          ],
+          ascii:
+`         <span class="hl2">lead</span>
+        /  |  \\
+   <span class="hl">dev</span>  <span class="hl">reviewer</span>  <span class="hl">qa</span>`
+        },
+        {
+          phase: 'workflow', phaseLabel: 'Workspaces & workflow', date: '2026-04-06',
+          title: 'Workspaces become real',
+          lede: 'A single shared memory store with no scope boundary did not scale to multiple projects. The workspace model arrived: one scope, one or more paths, with its own runtime state and UI.',
+          bullets: [
+            '<strong>Workspace</strong> = the primary container — paths, agents, tasks, channels.',
+            '<strong>Runtime UI overhaul:</strong> the operator finally has a board, not just logs.',
+            'Agent registration is workspace-scoped — identity stops leaking between projects.'
+          ],
+          refs: [
+            { code: 'docs/user/GETTING_STARTED.md' },
+            { code: 'ARCHITECTURE_AND_RUNTIME_DESIGN.md' },
+            { code: 'c671f6f', commit: true, note: 'Checkpoint workspace runtime + UI overhaul' }
+          ],
+          ascii:
+`  workspace: <span class="hl">codorq-runtime</span>
+    paths:   /code/codorq
+    agents:  claude-1, codex-1, antigravity-1, opencode-1
+    tasks:   ready / in_progress / review / qa / done`
+        },
+        {
+          phase: 'workflow', phaseLabel: 'Workspaces & workflow', date: '2026-04-07',
+          title: 'Workflow gates and review/QA',
+          lede: 'Tasks got a real lifecycle. Planning, review, and QA stopped being vibes and became statuses with gates and starters that the runtime actually enforces.',
+          bullets: [
+            '<strong>Status machine:</strong> twelve states; only valid transitions are accepted by UI and backend.',
+            '<strong>Role ownership:</strong> <code>dev</code> drives <code>in_progress</code> → <code>ready_for_review</code>; <code>reviewer</code> drives <code>review_in_progress</code> → <code>changes_required</code> | <code>ready_for_qa</code>; <code>qa</code> drives <code>qa_in_progress</code> → <code>qa_failed</code> | <code>done</code>; <code>lead</code>/operator drives planning and <code>cancelled</code>.',
+            '<strong>Review findings</strong> and <strong>QA results</strong> become first-class structured records.',
+            '<strong>Planning gate:</strong> <code>draft → ready</code> requires acceptance criteria, test plan, and role ownership.',
+            '<strong>External work reference:</strong> tasks can carry a system-agnostic <code>primaryRef</code> URL for the main Jira, Linear, GitHub Issue, Bitbucket item, or other ticket, plus <code>relatedRefs</code> for supporting links. When an implementation task starts, the agent should inspect the primary reference and move that external ticket to an active/in-progress state if it is not already there.',
+            '<strong>Active statuses are not reservations.</strong> Move to <code>in_progress</code>, <code>review_in_progress</code>, or <code>qa_in_progress</code> only when the owner is executing that turn — otherwise leave it in the ready queue.',
+            '<strong>Blocked vs operator-actionable blocked.</strong> Plain <code>blocked</code> is an agent waiting on another agent or external state; only <code>blocked</code> with explicit <code>waitingForHumanReason</code> or <code>awaiting_operator</code> metadata surfaces on the operator Home attention list.',
+            '<strong>Terminal states:</strong> <code>done</code> and <code>cancelled</code>.'
+          ],
+          refs: [
+            { code: 'docs/architecture/EXECUTION_MODEL.md' },
+            { code: 'docs/agents/QA_STRATEGY.md' },
+            { code: 'docs/agents/TASK_INITIATION_PROTOCOL.md', note: 'primaryRef + relatedRefs' },
+            { code: 'docs/user/USER_MANUAL.md', note: 'full status semantics + transition table' },
+            { code: 'docs/agents/ROLE_GUIDES.md', note: 'role-specific transition ownership' },
+            { code: '187fc44', commit: true, note: 'workflow gates + planning/review starters' },
+            { code: '4301782', commit: true, note: 'Normalize workflow state and task kinds' }
+          ],
+          ascii:
+`  happy path:
+    <span class="dim">draft</span> ──▶ <span class="hl2">ready</span> ──▶ in_progress ──▶ <span class="hl">ready_for_review</span> ──▶ review_in_progress
+                                                                            │
+                                                                            ▼
+                                              <span class="hl2">done</span> ◀── qa_in_progress ◀── <span class="hl">ready_for_qa</span>
+
+  side branches:
+    in_progress             ⇄  blocked            <span class="dim">(unblock → ready)</span>
+    review_in_progress      ─▶ changes_required  ─▶ in_progress
+    qa_in_progress          ─▶ qa_failed         ─▶ in_progress
+    any non-terminal        ─▶ <span class="dim">cancelled</span>          <span class="dim">(terminal)</span>
+
+  who owns each transition:
+    <span class="hl">dev</span>       ready→in_progress, in_progress→ready_for_review, in_progress⇄blocked
+    <span class="hl">reviewer</span>  ready_for_review→review_in_progress→{changes_required | ready_for_qa}
+    <span class="hl">qa</span>        ready_for_qa→qa_in_progress→{qa_failed | done}
+    <span class="hl2">lead</span>      draft→ready (planning gate), any→cancelled`
+        },
+        {
+          phase: 'workflow', phaseLabel: 'Workspaces & workflow', date: '2026-04-08',
+          title: 'Summary tasks: a living lead narrative',
+          lede: 'Sub-tasks alone were not enough. Summary tasks gave the lead a typed, persistent narrative — a place to keep the plan, the phase, and the why across many small tasks.',
+          bullets: [
+            'Typed <strong>summary workflow</strong> persistence: phase, plan, blockers, decisions.',
+            '<strong>Living brief</strong> a lead maintains and any agent can read at startup.',
+            'Workflow rosters and session health surface in the operator UI.'
+          ],
+          refs: [
+            { code: 'docs/agents/SUMMARY_TASK_BRIEFS.md' },
+            { code: '16533bb', commit: true, note: 'Typed summary workflow persistence' },
+            { code: 'c4b7b06', commit: true, note: 'Living summary-task brief' }
+          ],
+          ascii:
+`  <span class="hl">summary task</span>
+   ├─ phase: execution
+   ├─ narrative: …
+   ├─ acceptance: …
+   └─ children: task-A, task-B, task-C  <span class="dim">routed to roles</span>`
+        },
+        {
+          phase: 'operator', phaseLabel: 'Operator runtime', date: '2026-04-14',
+          title: 'Channels grow up: namespaces & attention',
+          lede: 'With multiple workspaces and multiple agents, channels needed structure. Namespacing, audience targeting, and priority-sorted attention turned chat into routable signal.',
+          bullets: [
+            '<strong>Channel namespaces</strong> — global, workspace-scoped, legacy — with topic validation.',
+            '<strong>Audience targeting:</strong> <code>@broadcast</code>, <code>@here</code>, <code>@agent</code>, <code>@role</code>.',
+            '<strong>channelAttention</strong> in <code>workspace_my_work</code> — prioritized, not just a dump.'
+          ],
+          refs: [
+            { code: 'docs/user/TOOLS_REFERENCE.md' },
+            { code: 'b49c71b', commit: true, note: 'Channel namespace routing + audience targeting' }
+          ],
+          ascii:
+`  @role:reviewer  ──▶  <span class="hl">channelAttention</span>  (priority-sorted)
+  @agent:claude-1
+  @broadcast`
+        },
+        {
+          phase: 'operator', phaseLabel: 'Operator runtime', date: '2026-04-15',
+          title: 'The operator UI becomes a cockpit',
+          lede: 'The operator stopped being a CLI user and became someone with a real dashboard: archive/restore, multi-theme, task kind prefills, dashboard KPIs, clickable drilldowns.',
+          bullets: [
+            '<strong>Admin tab</strong> with workspace archive/restore and impact preview.',
+            '<strong>Themes</strong> — dark teal, dark blue (Ghostty-inspired), light.',
+            'Task kind templates prefill acceptance criteria and test plans.'
+          ],
+          refs: [
+            { code: 'docs/reviews/UI_OPERATOR_DASHBOARD_AUDIT_2026-05-14.md' },
+            { code: '1dc4049', commit: true, note: 'Admin tab + archive/restore' },
+            { code: 'b5875b7', commit: true, note: 'multi-theme system' },
+            { code: '3c0dda0', commit: true, note: 'task-kind templates' }
+          ],
+          ascii:
+`  ┌──────────────────────────────────────────┐
+  │  [Home] [Tasks] [Agents] [Channels] [Admin]│
+  ├──────────────────────────────────────────┤
+  │  KPIs · board · drilldowns · themes      │
+  └──────────────────────────────────────────┘`
+        },
+        {
+          phase: 'operator', phaseLabel: 'Operator runtime', date: '2026-04-17',
+          title: 'Postgres-first runtime',
+          lede: 'SQLite carried us through the prototype. With multiple agents writing concurrently and a shared MCP HTTP, the durable store moved to Postgres and the runtime gained real coordination primitives.',
+          bullets: [
+            '<strong>Postgres becomes the default</strong> for durable workspace state.',
+            'Shared <strong>MCP HTTP</strong> path so all agents see the same coordinator.',
+            'Stale-session auto-reconnect and stale-assignment recovery.'
+          ],
+          refs: [
+            { code: 'docs/architecture/DECISION_2026-04-17_POSTGRES_FIRST.md' },
+            { code: 'docs/plans/POSTGRES_MIGRATION_PLAN.md' },
+            { code: '67f450f', commit: true, note: 'Runtime coordination + Postgres groundwork' },
+            { code: '936a5db', commit: true, note: 'stale-session auto-reconnect' }
+          ],
+          ascii:
+`  agents ──▶  <span class="hl">MCP HTTP</span>  ──▶  service  ──▶  <span class="hl2">Postgres</span>
+                                            └──▶  files (mirror)`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-04-24',
+          title: 'Terminal control plane',
+          lede: 'Codorq stopped only describing what agents should do and started actually running their terminals. SessionControllerBackend abstracted tmux + fake backends for tests.',
+          bullets: [
+            '<strong>SessionControllerBackend</strong> interface — pluggable terminal control.',
+            '<strong>TmuxBackend</strong> launches and supervises real agent sessions.',
+            '<strong>FakeBackend</strong> lets the runtime be tested without spawning tmux.'
+          ],
+          refs: [
+            { code: 'docs/architecture/TMUX_SESSION_CONTROLLER_V0.md' },
+            { code: 'docs/architecture/TERMINAL_CONTROL_PLANE.md' },
+            { code: 'fd9b4e4', commit: true, note: 'SessionControllerBackend interface' }
+          ],
+          ascii:
+`  service  ──▶  <span class="hl">SessionControllerBackend</span>
+                    ├─ <span class="hl2">TmuxBackend</span>   → real shells
+                    └─ <span class="dim">FakeBackend</span>   → tests`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-05-10',
+          title: 'Routing intelligence',
+          lede: 'With many agents alive at once, “first available” stopped being good enough. Codorq learned which families could do what, how task complexity maps to model tier, and when cheaper idle agents should get the work first.',
+          bullets: [
+            '<strong>Capability matrix:</strong> <code>src/db/capability.ts</code> seeds family/model tiers from 1..5; task <code>complexity</code> is also 1..5.',
+            '<strong>Downward fence:</strong> a high-tier agent does not see low-complexity ready work when an idle lower-tier matching-role agent exists and <code>agentTier - taskComplexity &gt;= CODORQ_CAPABILITY_DOWNWARD_FENCE_DELTA</code>.',
+            '<strong>No starvation + bypass:</strong> if no cheaper capable agent is idle, the high-tier agent sees the task; direct assignment to an agent bypasses the fence.',
+            '<strong>Operator controls:</strong> Admin → Agent Capability Matrix edits tiers today; the downward fence delta is still env/config, not an in-app toggle.',
+            '<strong>Rebalance advice:</strong> <code>workspace_consistency_check</code> reports over-tier <code>in_progress</code> assignments so the lead can move simple work down.'
+          ],
+          refs: [
+            { code: 'docs/agents/MULTI_AGENT_PLAN_EXECUTION.md' },
+            { code: 'docs/user/CONFIGURATION.md' },
+            { code: 'src/db/capability.ts' },
+            { code: 'src/core/capability-router.ts' },
+            { code: 'bd1f142', commit: true, note: 'capability matrix + complexity-aware routing' },
+            { code: 'e6554fb', commit: true, note: 'TTL/reap + cold-start identity' },
+            { code: '348169c', commit: true, note: 'roleSatisfies umbrella helper' }
+          ],
+          ascii:
+`  task: complexity <span class="hl2">2</span>, role: frontend_dev
+            │
+            ▼
+  <span class="hl">capability-router</span>
+       ├─ direct assignment? <span class="hl2">bypass fence</span>
+       ├─ lower-tier idle match? <span class="hl2">prefer it</span>
+       ├─ no cheaper match? <span class="hl2">no starvation</span>
+       └─ consistency check → rebalance simple work down`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-05-11',
+          title: 'Liveness, lead governance, distillation runs',
+          lede: 'Three threads converged: MCP transport itself became the heartbeat, lead self-promotion got gates, and the planned scheduler path for memory distillation took shape.',
+          bullets: [
+            '<strong>Transport-aware liveness:</strong> if MCP traffic stops, the agent is gone.',
+            '<strong>Gated lead self-promotion</strong> — leadership is not first-come, first-served.',
+            '<strong>Distillation runs</strong> — planned scheduled memory consolidation with locks and catch-up policy. <span class="dim">(originally designed as <code>dream-run</code>/<code>dream-status</code>; renamed to distillation.)</span>'
+          ],
+          refs: [
+            { code: 'docs/memory/MEMORY_DISTILLATION_PLAN.md' },
+            { code: '2176299', commit: true, note: 'MCP transport activity as liveness signal' },
+            { code: '979ed47', commit: true, note: 'gated lead self-promotion' },
+            { code: '006addd', commit: true, note: 'scheduler with lock + catch-up (legacy name: dream-run)' }
+          ],
+          ascii:
+`  MCP traffic  ──▶  liveness map   <span class="dim">per-connection</span>
+                       │
+                       ▼
+                   lead election  ──▶  <span class="hl2">at most one</span>
+  ───────────────────────────────────────────────
+  planned scheduler  ──▶  <span class="hl">distill-run</span>  ──▶  reviewable proposals`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-05-17',
+          title: 'WezTerm + tmux cockpit, persistent identity',
+          lede: 'The terminal cockpit landed: WezTerm tabs renamed by the runtime, a tmux orchestrator placing agents in deterministic layouts, and persistent logical names like claude-1 that survive restarts.',
+          bullets: [
+            '<strong>WezTerm controller</strong> — CLI-only titles, no fragile OSC escapes.',
+            '<strong>Tmux orchestrator</strong> — agents placed in named windows/panes per workspace.',
+            '<strong>Logical agent names</strong> — <code>claude-1</code>, <code>codex-1</code> — stable across warm restarts.'
+          ],
+          refs: [
+            { code: 'docs/architecture/TERMINAL_CONTROL_PLANE.md' },
+            { code: 'scripts/agent-tab-title.mjs' },
+            { code: 'f38cd47', commit: true, note: 'wezterm controller, CLI-only titles' },
+            { code: '2544b93', commit: true, note: 'tmux orchestrator + regressions' }
+          ],
+          ascii:
+`  workspace
+    ├─ <span class="hl">claude-1</span>  (dev)        ──▶  tmux:codorq:claude-1
+    ├─ <span class="hl">codex-1</span>   (reviewer)   ──▶  tmux:codorq:codex-1
+    └─ <span class="hl">antigravity-1</span> (qa)     ──▶  tmux:codorq:antigravity-1
+                                          ▲
+                              <span class="dim">WezTerm tab titles set via CLI</span>`
+        },
+        {
+          phase: 'workflow', phaseLabel: 'Workspaces & workflow', date: '2026-08-25',
+          title: 'Execution budgets and complexity-aware teams',
+          lede: 'Routing grew from role matching into an operator-controlled cost and capability model. Workspaces can express execution budgets, while task complexity and capability tiers steer simple work away from unnecessarily expensive agents.',
+          bullets: [
+            '<strong>Workspace execution budgets</strong> make resource limits part of durable workspace policy.',
+            '<strong>Complexity-aware routing</strong> prefers a sufficiently capable lower-tier agent before a more expensive generalist.',
+            '<strong>Operator-owned team design</strong> keeps the roster, roles and acceptable cost profile under human control.'
+          ],
+          refs: [
+            { code: 'docs/agents/MULTI_AGENT_PLAN_EXECUTION.md' },
+            { code: 'src/core/capability-router.ts' },
+            { code: '97107db', commit: true, note: 'workspace execution budgets' }
+          ],
+          ascii:
+`  operator ──▶ roster + roles + budget
+                       │
+  task complexity ────┼──▶ <span class="hl">sufficient capability</span>, not maximum cost
+                       ▼
+                  routed agent`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-08-28',
+          title: 'Four execution families and safer local HTTP',
+          lede: 'OpenCode became a live-validated execution family, while the local-first security boundary was made explicit for both the cockpit and MCP HTTP surfaces.',
+          bullets: [
+            '<strong>OpenCode support</strong> was validated through real task handoff and evidence, not just a declared adapter.',
+            '<strong>Localhost-only defaults</strong> guard against accidental unauthenticated network exposure.',
+            '<strong>Browser-origin checks</strong> protect local mutation endpoints; remote multi-user deployment remains unsupported.'
+          ],
+          refs: [
+            { code: '13a593d', commit: true, note: 'live-validated OpenCode support' },
+            { code: '041bc4e', commit: true, note: 'remote bind guard' },
+            { code: 'c7f3f93', commit: true, note: 'MCP Origin protection' }
+          ],
+          ascii:
+`  Codex · Claude · Antigravity · OpenCode
+                     │
+                     ▼
+             <span class="hl">local Codorq runtime</span>  ◀── localhost browser`
+        },
+        {
+          phase: 'terminal', phaseLabel: 'Terminal cockpit', date: '2026-08-29',
+          title: 'Native OpenCode TUI and stronger continuity',
+          lede: 'The default OpenCode path moved to its native TUI, while terminal binding, wake, presence and reclaim behavior were hardened across the supported families.',
+          bullets: [
+            '<strong>Native TUI by default</strong> keeps OpenCode usable without requiring the optional linear adapter.',
+            '<strong>Durable identity evidence</strong> separates the running terminal from the logical Codorq agent record.',
+            '<strong>Recovery playbooks</strong> make task sweeps, reclaim and lead continuity explicit after crashes or restored tmux sessions.'
+          ],
+          refs: [
+            { code: 'afe4a0d', commit: true, note: 'native OpenCode TUI default' },
+            { code: 'docs/agents/AGENT_GUIDELINES.md' },
+            { code: 'scripts/session-channel-presence.mjs' }
+          ],
+          ascii:
+`  restored tmux pane ──▶ binding evidence ──▶ logical agent identity
+          │                                      │
+          └──────── task sweep + reclaim ◀───────┘`
+        },
+        {
+          phase: 'roadmap', phaseLabel: 'Roadmap', date: 'Next',
+          title: 'From runtime to operator platform',
+          lede: 'The next step is not “more agents”. It is a tighter operator platform that can grow from one local operator into a shared team runtime with clear permissions, audit, and capacity-aware routing.',
+          bullets: [
+            '<strong>Team Codorq server:</strong> shared workspace runtime for multiple developers/operators, with central task state, memory, audit history, roles, and workspace permissions.',
+            '<strong>Capacity-aware routing:</strong> route suitable work to trusted available agents/operators when one person is quota-constrained and another has spare capacity — only inside explicit permission and sensitivity boundaries.',
+            '<strong>Memory distillation:</strong> opt-in configured runs already produce reviewable candidates; richer conflict resolution remains planned.',
+            '<strong>Operator cockpit polish:</strong> keyboard-first navigation, fewer modes, clearer ownership lanes, and title+ID output everywhere.',
+            '<strong>Session lifecycle:</strong> stable logical agent names, clean exit hooks, heartbeat, expired-agent recovery, pause/resume, and UI-driven tmux launch.',
+            '<strong>Control-plane efficiency:</strong> compact MCP payloads for agent check-ins; full JSON only on explicit debug/detail paths.',
+            '<strong>Workflow expansion:</strong> hardened PR review, research tasks, Ralph-loop style automation, and richer scheduler/preflight evidence.'
+          ],
+          refs: [
+            { code: 'docs/memory/MEMORY_DISTILLATION_PLAN.md' },
+            { code: 'docs/plans/UI_OPERATOR_DASHBOARD_RECOVERY_PLAN_2026-05-19.md' },
+            { code: 'docs/plans/EXECUTION_ROADMAP.md' },
+            { code: 'templates/skills/codorq-pr-review/SKILL.md' }
+          ],
+          ascii:
+`  today  ──▶  <span class="hl2">team runtime</span>         ──▶  shared server, permissions, audit
+  today  ──▶  <span class="hl2">capacity routing</span>     ──▶  trusted spare agents, sensitivity gates
+  planned ─▶  <span class="hl2">distill memory</span>       ──▶  fewer, sharper lessons
+  today  ──▶  <span class="hl2">operator cockpit</span>     ──▶  keyboard-first, no mouse-only flow
+  today  ──▶  <span class="hl2">agent lifecycle</span>      ──▶  launch, pause, resume, reclaim
+  today  ──▶  <span class="hl2">review + research</span>    ──▶  PR packets, Ralph loops, scheduled work`
+        }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const stage = $('stage');
+      const titleEl = $('title');
+      const ledeEl = $('lede');
+      const dateEl = $('date');
+      const phaseBadge = $('phaseBadge');
+      const bulletsEl = $('bullets');
+      const refsEl = $('refs');
+      const asciiEl = $('ascii');
+      const counterEl = $('counter');
+      const progress = $('progressBar');
+      const rail = $('rail');
+
+      let idx = 0;
+
+      const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
+
+      // Static-content fragment helper. Inputs are author-controlled literals
+      // defined in MILESTONES above, never user input.
+      const setMarkup = (el, markup) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.deleteContents();
+        const frag = range.createContextualFragment(markup);
+        el.appendChild(frag);
+      };
+
+      const stripTags = (s) => s.replace(/<[^>]+>/g, '');
+
+      const refHref = (code) => ({
+        'docs/memory/MEMORY_SYSTEM_GUIDE.md': 'doc-viewer.html?file=MEMORY_SYSTEM_GUIDE.md',
+        'docs/memory/MEMORY_SCOPE_CONTRACT.md': 'doc-viewer.html?file=MEMORY_SCOPE_CONTRACT.md',
+        'docs/memory/MEMORY_DISTILLATION_PLAN.md': 'doc-viewer.html?file=MEMORY_DISTILLATION_PLAN.md'
+      })[code] || '';
+
+      function runStageMotion(direction) {
+        if (!direction || direction === 'none') return;
+        stage.classList.remove('anim-next', 'anim-prev');
+        void stage.offsetWidth;
+        stage.classList.add(direction === 'prev' ? 'anim-prev' : 'anim-next');
+      }
+
+      function render(direction = 'none') {
+        const m = MILESTONES[idx];
+        stage.dataset.phase = m.phase;
+        phaseBadge.textContent = m.phaseLabel;
+        dateEl.textContent = m.date;
+        setMarkup(titleEl, m.title);
+        setMarkup(ledeEl, m.lede);
+        counterEl.textContent = pad2(idx + 1) + ' / ' + pad2(MILESTONES.length);
+
+        setMarkup(bulletsEl, m.bullets.map((b) => '<li>' + b + '</li>').join(''));
+        const refsMarkup = m.refs
+          .map((r) => {
+            const tag = r.commit ? ' <span class="commit">commit</span>' : '';
+            const note = r.note ? ' — <span>' + r.note + '</span>' : '';
+            const href = refHref(r.code);
+            const code = href
+              ? '<a href="' + href + '"><code>' + r.code + '</code></a>'
+              : '<code>' + r.code + '</code>';
+            return '<li>' + code + tag + note + '</li>';
+          })
+          .join('');
+        setMarkup(refsEl, refsMarkup);
+
+        if (m.ascii) {
+          asciiEl.style.display = '';
+          setMarkup(asciiEl, m.ascii);
+        } else {
+          asciiEl.style.display = 'none';
+        }
+
+        const ratio = (idx + 1) / MILESTONES.length;
+        progress.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+
+        Array.from(rail.children).forEach((c, i) => {
+          c.classList.toggle('active', i === idx);
+        });
+        const active = rail.children[idx];
+        if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+        $('prev').disabled = idx === 0;
+        $('next').disabled = idx === MILESTONES.length - 1;
+        runStageMotion(direction);
+      }
+
+      function buildRail() {
+        const range = document.createRange();
+        range.selectNodeContents(rail);
+        range.deleteContents();
+        MILESTONES.forEach((m, i) => {
+          const b = document.createElement('button');
+          b.className = 'chip';
+          b.dataset.phase = m.phase;
+          const numSpan = document.createElement('span');
+          numSpan.className = 'num';
+          numSpan.textContent = pad2(i + 1);
+          b.appendChild(numSpan);
+          b.appendChild(document.createTextNode(m.date + ' · ' + stripTags(m.title)));
+          b.addEventListener('click', () => {
+            if (i === idx) return;
+            const direction = i > idx ? 'next' : 'prev';
+            idx = i;
+            render(direction);
+          });
+          rail.appendChild(b);
+        });
+      }
+
+      function go(delta) {
+        const next = Math.max(0, Math.min(MILESTONES.length - 1, idx + delta));
+        if (next !== idx) {
+          idx = next;
+          render(delta < 0 ? 'prev' : 'next');
+        }
+      }
+
+      $('prev').addEventListener('click', () => go(-1));
+      $('next').addEventListener('click', () => go(1));
+      $('restart').addEventListener('click', () => {
+        if (idx === 0) return;
+        idx = 0;
+        render('prev');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+        else if (e.key === 'Home') {
+          e.preventDefault();
+          if (idx !== 0) {
+            idx = 0;
+            render('prev');
+          }
+        }
+        else if (e.key === 'End') {
+          e.preventDefault();
+          if (idx !== MILESTONES.length - 1) {
+            idx = MILESTONES.length - 1;
+            render('next');
+          }
+        }
+      });
+
+      buildRail();
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,256 @@
+{
+  "sourceCommit": "25b65b3afe9fa85533952f92ff2f8ba34c7c446b",
+  "sourcePath": "src/core/credentials/tool-policy.ts",
+  "rules": {
+    "search_memory": {
+      "scope": "memory:read"
+    },
+    "save_memory": {
+      "denied": "unscoped-memory"
+    },
+    "get_context": {
+      "denied": "unscoped-memory"
+    },
+    "save_lesson": {
+      "denied": "unscoped-memory"
+    },
+    "forget": {
+      "denied": "unscoped-memory"
+    },
+    "memory_get": {
+      "scope": "memory:read"
+    },
+    "memory_flush": {
+      "denied": "unscoped-memory"
+    },
+    "memory_post_status": {
+      "scope": "memory:write"
+    },
+    "memory_upsert": {
+      "denied": "unscoped-memory"
+    },
+    "memory_candidate_create": {
+      "denied": "unscoped-memory"
+    },
+    "memory_candidate_list": {
+      "denied": "unscoped-memory"
+    },
+    "memory_candidate_get": {
+      "denied": "unscoped-memory"
+    },
+    "memory_candidate_update": {
+      "denied": "unscoped-memory"
+    },
+    "approval_create": {
+      "denied": "operator"
+    },
+    "approval_resolve": {
+      "denied": "operator"
+    },
+    "approval_list_pending": {
+      "denied": "operator"
+    },
+    "task_list_upsert": {
+      "denied": "operator"
+    },
+    "task_create": {
+      "scope": "task:write"
+    },
+    "task_update": {
+      "scope": "task:write",
+      "target": "task"
+    },
+    "task_dep_add": {
+      "denied": "operator"
+    },
+    "task_dep_remove": {
+      "denied": "operator"
+    },
+    "task_get": {
+      "scope": "work:read",
+      "target": "task"
+    },
+    "task_ready": {
+      "scope": "work:read"
+    },
+    "task_graph": {
+      "scope": "work:read"
+    },
+    "task_list_by_status": {
+      "scope": "work:read"
+    },
+    "release_create": {
+      "denied": "operator"
+    },
+    "release_update": {
+      "denied": "operator"
+    },
+    "release_reorder": {
+      "denied": "operator"
+    },
+    "release_list": {
+      "denied": "operator"
+    },
+    "release_get": {
+      "denied": "operator"
+    },
+    "task_release_move": {
+      "denied": "operator"
+    },
+    "channel_post": {
+      "scope": "channel:write"
+    },
+    "channel_read": {
+      "scope": "channel:read"
+    },
+    "workspace_upsert": {
+      "denied": "operator"
+    },
+    "workspace_set_status": {
+      "denied": "operator"
+    },
+    "operator_hold_set": {
+      "denied": "operator"
+    },
+    "workspace_group_list": {
+      "denied": "operator"
+    },
+    "operator_hold_end": {
+      "denied": "operator"
+    },
+    "operator_hold_list": {
+      "denied": "operator"
+    },
+    "workspace_list": {
+      "denied": "operator"
+    },
+    "agent_family_policy_get": {
+      "denied": "operator"
+    },
+    "agent_family_policy_set": {
+      "denied": "operator"
+    },
+    "agent_register": {
+      "scope": "work:read"
+    },
+    "session_start": {
+      "denied": "legacy-enrollment"
+    },
+    "session_heartbeat": {
+      "scope": "self:write"
+    },
+    "task_activity_ping": {
+      "scope": "task:write",
+      "target": "task"
+    },
+    "session_plan_attach": {
+      "denied": "terminal"
+    },
+    "session_attach": {
+      "denied": "terminal"
+    },
+    "agent_unregister": {
+      "denied": "operator"
+    },
+    "agent_update": {
+      "scope": "self:write",
+      "target": "agent"
+    },
+    "agent_capacity_report": {
+      "scope": "self:write"
+    },
+    "agent_capacity_clear": {
+      "denied": "operator"
+    },
+    "workspace_bootstrap": {
+      "scope": "work:read"
+    },
+    "pr_review_start": {
+      "denied": "unclassified-side-effects"
+    },
+    "workspace_resolve_by_path": {
+      "denied": "operator"
+    },
+    "workspace_my_work": {
+      "scope": "work:read"
+    },
+    "agent_checkpoint_get": {
+      "scope": "work:read",
+      "target": "agent"
+    },
+    "workspace_brief_get": {
+      "scope": "work:read"
+    },
+    "workspace_agent_prompt": {
+      "denied": "terminal"
+    },
+    "workspace_lead_transitions": {
+      "denied": "operator"
+    },
+    "summary_task_brief_get": {
+      "scope": "work:read",
+      "target": "summary"
+    },
+    "summary_task_brief_update": {
+      "denied": "operator"
+    },
+    "summary_workflow_start": {
+      "denied": "operator"
+    },
+    "summary_workflow_approve": {
+      "denied": "operator"
+    },
+    "summary_workflow_release": {
+      "denied": "operator"
+    },
+    "role_brief_get": {
+      "scope": "work:read"
+    },
+    "workspace_consistency_check": {
+      "denied": "operator"
+    },
+    "workspace_idle_report": {
+      "denied": "operator"
+    },
+    "memory_consistency_check": {
+      "denied": "unscoped-memory"
+    },
+    "agent_brief_get": {
+      "scope": "work:read",
+      "target": "agent"
+    },
+    "workspace_claim_lead": {
+      "denied": "operator"
+    },
+    "workspace_clear_lead": {
+      "denied": "operator"
+    },
+    "identity_adopt": {
+      "denied": "legacy-enrollment"
+    },
+    "capture_checkpoint": {
+      "scope": "continuation:write"
+    },
+    "context_lifecycle_resolve": {
+      "denied": "terminal"
+    },
+    "review_finding_create": {
+      "scope": "review:write",
+      "target": "task"
+    },
+    "review_finding_update": {
+      "scope": "review:write",
+      "target": "finding"
+    },
+    "review_finding_list": {
+      "scope": "work:read"
+    },
+    "qa_result_add": {
+      "scope": "qa:write",
+      "target": "task"
+    },
+    "qa_result_list": {
+      "scope": "work:read"
+    }
+  }
+}

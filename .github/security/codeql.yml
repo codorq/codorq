@@ -1,0 +1,7 @@
+name: Codorq JavaScript and TypeScript security
+queries:
+  - uses: security-extended
+paths:
+  - src
+  - web/src
+  - scripts

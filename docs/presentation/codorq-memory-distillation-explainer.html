@@ -1,0 +1,1279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codorq Memory &amp; Distillation — Explainer</title>
+    <style>
+      :root {
+        --console-bg: #081a1d;
+        --console-bg-rail: #0f2a2c;
+        --console-surface: #0c2023;
+        --console-surface-soft: #112c30;
+        --console-surface-deep: #0b1b1d;
+        --console-input: #0a181a;
+        --console-text: #eaf7f3;
+        --console-muted: #a7c8c3;
+        --console-line: #1a3b3f;
+        --console-line-strong: #2a585d;
+
+        --signal-amber: #ffad48;
+        --signal-mint: #7ef1cc;
+        --signal-info: #64c9ff;
+        --signal-warning: #ffd166;
+        --signal-danger: #ff6b6b;
+        --signal-soft-teal: #4fa9a3;
+
+        --font-display: 'Space Grotesk', 'IBM Plex Sans', 'Avenir Next', sans-serif;
+        --font-mono: 'IBM Plex Mono', Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      html { overflow-x: hidden; }
+      body {
+        margin: 0;
+        font-family: var(--font-display);
+        background: var(--console-bg);
+        color: var(--console-text);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        overflow-x: hidden;
+      }
+
+      .shell {
+        display: grid;
+        grid-template-columns: 240px 1fr;
+        min-height: 100vh;
+      }
+
+      aside.nav {
+        background: var(--console-bg-rail);
+        border-right: 1px solid var(--console-line);
+        padding: 18px 14px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+      aside.nav .brand {
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--console-text);
+        margin-bottom: 4px;
+      }
+      aside.nav .brand-sub {
+        font-size: 0.72rem;
+        font-family: var(--font-mono);
+        color: var(--console-muted);
+        margin-bottom: 18px;
+      }
+      .nav-label {
+        font-size: 0.7rem;
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--console-muted);
+        margin: 14px 0 6px;
+      }
+      .nav-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        color: var(--console-muted);
+        padding: 7px 8px;
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        cursor: pointer;
+        margin-bottom: 2px;
+      }
+      .nav-btn:hover { color: var(--console-text); border-color: var(--console-line); }
+      .nav-btn.active {
+        background: var(--console-surface);
+        border-color: var(--signal-amber);
+        color: var(--signal-amber);
+        box-shadow: inset 0 0 0 1px rgba(255, 173, 72, 0.48);
+      }
+      .nav-btn .num {
+        color: var(--console-muted);
+        font-size: 0.7rem;
+        min-width: 16px;
+      }
+      .nav-btn.active .num { color: var(--signal-amber); }
+
+      main {
+        padding: 24px 32px 48px;
+        max-width: 1180px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.3rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0;
+      }
+      .lede {
+        color: var(--console-muted);
+        font-size: 0.95rem;
+        margin: 0 0 22px;
+        max-width: 800px;
+        line-height: 1.55;
+      }
+      h2 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin: 26px 0 10px;
+        letter-spacing: 0;
+      }
+      h3 {
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--console-muted);
+        margin: 0 0 10px;
+      }
+      p { margin: 0 0 12px; }
+      code, .mono {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+      a {
+        color: var(--signal-info);
+        text-decoration: none;
+        border-bottom: 1px dotted var(--signal-info);
+      }
+      a:hover { color: var(--signal-mint); border-bottom-color: var(--signal-mint); }
+
+      .panel {
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        padding: 16px 18px;
+        margin-bottom: 14px;
+      }
+      .panel-deep {
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 12px 14px;
+      }
+
+      section.section { display: none; }
+      section.section.active { display: block; }
+
+      /* ============ Section 1: Four layers ============ */
+      .layers {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 14px 0 18px;
+      }
+      .layer-card {
+        cursor: pointer;
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        color: inherit;
+        font: inherit;
+        padding: 14px 14px 16px;
+        position: relative;
+        text-align: left;
+        transition: border-color 0.15s, background 0.15s;
+        width: 100%;
+      }
+      .layer-card:hover { border-color: var(--console-line-strong); }
+      .layer-card:focus-visible,
+      .level-tab:focus-visible,
+      .nav-btn:focus-visible {
+        outline: 2px solid var(--signal-info);
+        outline-offset: 3px;
+      }
+      .layer-card.active {
+        border-color: var(--signal-amber);
+        box-shadow: inset 0 0 0 1px rgba(255, 173, 72, 0.36);
+      }
+      .layer-card .layer-num {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        color: var(--console-muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .layer-card .layer-title {
+        font-size: 1rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+        color: var(--console-text);
+      }
+      .layer-card .layer-tag {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--phase-color, var(--signal-info));
+      }
+      .layer-card[data-layer="capture"]      { --phase-color: var(--signal-info); }
+      .layer-card[data-layer="candidate"]    { --phase-color: var(--signal-mint); }
+      .layer-card[data-layer="distillation"] { --phase-color: var(--signal-amber); }
+      .layer-card[data-layer="apply"]        { --phase-color: var(--signal-warning); }
+      .layer-arrows {
+        text-align: center;
+        font-family: var(--font-mono);
+        color: var(--console-muted);
+        font-size: 0.85rem;
+        margin: -6px 0 12px;
+      }
+
+      .layer-detail {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 16px;
+      }
+      .layer-detail h3 { color: var(--phase-color, var(--console-muted)); }
+      .layer-detail .panel { margin-bottom: 0; }
+      .bullets { margin: 0; padding-left: 18px; }
+      .bullets li { margin-bottom: 6px; color: var(--console-muted); }
+      .bullets li strong { color: var(--console-text); }
+
+      .kv {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+      }
+      .kv .k { color: var(--console-muted); }
+      .kv .v { color: var(--signal-mint); }
+
+      /* ============ Section 2: Scopes ============ */
+      .scopes {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-width: 720px;
+        margin-bottom: 16px;
+      }
+      .scope-row {
+        display: grid;
+        grid-template-columns: 110px 1fr 130px;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 12px;
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+      }
+      .scope-row .scope-name {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--scope-color);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .scope-row .scope-desc { color: var(--console-muted); font-size: 0.88rem; }
+      .scope-row .scope-loc {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--console-muted);
+        text-align: right;
+      }
+      .scope-row[data-scope="global"]    { --scope-color: var(--signal-info); border-left: 3px solid var(--signal-info); }
+      .scope-row[data-scope="family"]    { --scope-color: var(--signal-mint); border-left: 3px solid var(--signal-mint); }
+      .scope-row[data-scope="workspace"] { --scope-color: var(--signal-amber); border-left: 3px solid var(--signal-amber); }
+      .scope-row[data-scope="task"]      { --scope-color: var(--signal-warning); border-left: 3px solid var(--signal-warning); }
+
+      /* ============ Section 3: Bootstrap ============ */
+      .boot-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 12px;
+      }
+      .boot-step {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        border-left: 2px solid var(--step-color, var(--signal-info));
+      }
+      .boot-step .step-n {
+        font-family: var(--font-mono);
+        font-size: 0.85rem;
+        color: var(--step-color, var(--signal-info));
+        font-weight: 700;
+      }
+      .boot-step .step-title {
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .boot-step .step-desc {
+        color: var(--console-muted);
+        font-size: 0.85rem;
+      }
+      .boot-step:nth-child(1) { --step-color: var(--signal-info); }
+      .boot-step:nth-child(2) { --step-color: var(--signal-mint); }
+      .boot-step:nth-child(3) { --step-color: var(--signal-amber); }
+      .boot-step:nth-child(4) { --step-color: var(--signal-warning); }
+
+      /* ============ Section 4: Capture triggers ============ */
+      .triggers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .trigger {
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        padding: 10px 12px;
+      }
+      .trigger .t-name {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--signal-mint);
+        margin-bottom: 4px;
+      }
+      .trigger .t-desc {
+        color: var(--console-muted);
+        font-size: 0.82rem;
+        line-height: 1.4;
+      }
+      .trigger .t-status {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 1px 6px;
+        margin-top: 6px;
+        border: 1px solid var(--console-line-strong);
+        color: var(--console-muted);
+      }
+      .trigger .t-status.active { color: var(--signal-mint); border-color: var(--signal-mint); }
+      .trigger .t-status.pending { color: var(--signal-warning); border-color: var(--signal-warning); }
+
+      /* ============ Section 5: Levels ============ */
+      .level-tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .level-tab {
+        font-family: var(--font-display);
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 7px 12px;
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        color: var(--console-muted);
+        cursor: pointer;
+      }
+      .level-tab:hover { border-color: var(--console-line-strong); color: var(--console-text); }
+      .level-tab.active {
+        background: var(--console-surface);
+        border-color: var(--signal-amber);
+        color: var(--signal-amber);
+        box-shadow: inset 0 0 0 1px rgba(255, 173, 72, 0.48);
+      }
+      .level-stage {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 14px;
+      }
+      .feature-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .feature-list li {
+        display: grid;
+        grid-template-columns: 18px 1fr;
+        gap: 10px;
+        align-items: start;
+        padding: 6px 8px;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--console-muted);
+        border-bottom: 1px solid var(--console-line);
+      }
+      .feature-list li:last-child { border-bottom: none; }
+      .feature-list li.on    { color: var(--console-text); }
+      .feature-list li .mark {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+      }
+      .feature-list li.on    .mark { color: var(--signal-mint); }
+      .feature-list li.off   .mark { color: #2e4346; }
+      .feature-list li.partial .mark { color: var(--signal-warning); }
+      .level-meta {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--console-muted);
+      }
+      .level-meta .label {
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--console-muted);
+        margin-top: 8px;
+        display: block;
+      }
+      .level-meta .value { color: var(--console-text); }
+
+      /* ============ Section 6: Distillation flow ============ */
+      .flow {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        max-width: 900px;
+      }
+      .flow-step {
+        display: grid;
+        grid-template-columns: 140px 1fr 200px;
+        gap: 14px;
+        padding: 12px 14px;
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        border-left: 2px solid var(--flow-color, var(--signal-info));
+        margin-bottom: -1px;
+      }
+      .flow-step .stage-name {
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        color: var(--flow-color, var(--signal-info));
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .flow-step .stage-desc { color: var(--console-muted); font-size: 0.88rem; }
+      .flow-step .stage-state {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--console-muted);
+        text-align: right;
+        line-height: 1.5;
+      }
+      .flow-step .stage-state .pill {
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid var(--console-line-strong);
+        margin-left: 4px;
+      }
+      .flow-step[data-flow="capture"]    { --flow-color: var(--signal-info); }
+      .flow-step[data-flow="candidate"]  { --flow-color: var(--signal-mint); }
+      .flow-step[data-flow="distill"]    { --flow-color: var(--signal-amber); }
+      .flow-step[data-flow="review"]     { --flow-color: var(--signal-warning); }
+      .flow-step[data-flow="apply"]      { --flow-color: var(--signal-soft-teal); }
+      .flow-conflict {
+        margin: 14px 0 0;
+        padding: 12px 14px;
+        background: var(--console-surface-deep);
+        border: 1px solid var(--signal-danger);
+        border-left: 2px solid var(--signal-danger);
+      }
+      .flow-conflict h3 { color: var(--signal-danger); }
+
+      /* ============ Section 7: Risks ============ */
+      .risks {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .risk {
+        background: var(--console-surface);
+        border: 1px solid var(--console-line);
+        padding: 12px 14px;
+      }
+      .risk .r-title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .risk .r-risk, .risk .r-control {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--console-muted);
+        line-height: 1.45;
+      }
+      .risk .r-risk .lbl { color: var(--signal-danger); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; margin-right: 6px; }
+      .risk .r-control .lbl { color: var(--signal-mint); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; margin-right: 6px; }
+
+      /* ============ ASCII / mono diagrams ============ */
+      .ascii {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--console-muted);
+        white-space: pre;
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 12px 14px;
+        margin: 10px 0;
+        overflow-x: auto;
+      }
+      .ascii .hl  { color: var(--signal-mint); }
+      .ascii .hl2 { color: var(--signal-info); }
+      .ascii .hl3 { color: var(--signal-amber); }
+      .ascii .dim { color: #436466; }
+
+      .refs {
+        background: var(--console-surface-deep);
+        border: 1px solid var(--console-line);
+        padding: 10px 12px;
+        margin-top: 16px;
+      }
+      .refs h3 { margin-bottom: 6px; }
+      .refs ul { list-style: none; margin: 0; padding: 0; }
+      .refs li {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--console-muted);
+        margin-bottom: 3px;
+      }
+      .refs li code { color: var(--signal-mint); font-size: 0.78rem; }
+
+      .footer {
+        margin-top: 24px;
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--console-muted);
+        border-top: 1px solid var(--console-line);
+        padding-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+    <div class="shell">
+      <aside class="nav" aria-label="Sections">
+        <div class="brand">Codorq Memory</div>
+        <div class="brand-sub">capture · candidates · distill · apply</div>
+        <div class="brand-sub">snapshot 2026-08-30 · main@1225865</div>
+        <div class="nav-label">Sections</div>
+        <div role="tablist" aria-label="Memory explainer sections" aria-orientation="vertical">
+          <button class="nav-btn active" data-section="layers" role="tab" aria-selected="true"><span class="num">01</span> Four layers</button>
+          <button class="nav-btn" data-section="scopes" role="tab" aria-selected="false"><span class="num">02</span> Memory scopes</button>
+          <button class="nav-btn" data-section="bootstrap" role="tab" aria-selected="false"><span class="num">03</span> Bootstrap order</button>
+          <button class="nav-btn" data-section="triggers" role="tab" aria-selected="false"><span class="num">04</span> Capture triggers</button>
+          <button class="nav-btn" data-section="levels" role="tab" aria-selected="false"><span class="num">05</span> Adoption levels</button>
+          <button class="nav-btn" data-section="flow" role="tab" aria-selected="false"><span class="num">06</span> Distillation flow</button>
+          <button class="nav-btn" data-section="risks" role="tab" aria-selected="false"><span class="num">07</span> Risks &amp; controls</button>
+        </div>
+
+        <div class="nav-label">References</div>
+        <a href="MEMORY_SYSTEM_GUIDE.md" class="nav-btn" style="display:block; text-decoration:none;"><span class="num">→</span> System guide</a>
+        <a href="MEMORY_SCOPE_CONTRACT.md" class="nav-btn" style="display:block; text-decoration:none;"><span class="num">→</span> Scope contract</a>
+        <a href="MEMORY_DISTILLATION_PLAN.md" class="nav-btn" style="display:block; text-decoration:none;"><span class="num">→</span> Distillation plan</a>
+      </aside>
+
+      <main>
+        <!-- ============ Section 1: Four layers ============ -->
+        <section class="section active" data-section="layers" role="tabpanel" tabindex="-1">
+          <h1>The four layers of Codorq memory</h1>
+          <p class="lede">Memory is not one bucket. It moves through four distinct layers: <strong>raw capture</strong>, <strong>reviewable candidates</strong>, <strong>distillation runs</strong>, and <strong>applied memory</strong>. Capture records evidence cheaply. Distillation turns evidence into durable knowledge — without silently rewriting what is already accepted.</p>
+
+          <div class="layers" id="layersGrid" role="tablist" aria-label="Memory layers">
+            <button class="layer-card active" data-layer="capture" type="button" role="tab" aria-selected="true" aria-controls="layerDetail">
+              <div class="layer-num">Layer 01</div>
+              <div class="layer-title">Raw capture</div>
+              <div class="layer-tag">cheap · frequent · evidence</div>
+            </button>
+            <button class="layer-card" data-layer="candidate" type="button" role="tab" aria-selected="false" aria-controls="layerDetail">
+              <div class="layer-num">Layer 02</div>
+              <div class="layer-title">Candidates</div>
+              <div class="layer-tag">reviewable · staged · scoped</div>
+            </button>
+            <button class="layer-card" data-layer="distillation" type="button" role="tab" aria-selected="false" aria-controls="layerDetail">
+              <div class="layer-num">Layer 03</div>
+              <div class="layer-title">Distillation</div>
+              <div class="layer-tag">async · proposes · never mutates</div>
+            </button>
+            <button class="layer-card" data-layer="apply" type="button" role="tab" aria-selected="false" aria-controls="layerDetail">
+              <div class="layer-num">Layer 04</div>
+              <div class="layer-title">Apply &amp; index</div>
+              <div class="layer-tag">explicit · provenance · indexed</div>
+            </button>
+          </div>
+          <div class="layer-arrows">▼ Tab reaches every layer · ←/→ switches layers ▼</div>
+
+          <div class="layer-detail" id="layerDetail" role="tabpanel" aria-live="polite"></div>
+        </section>
+
+        <!-- ============ Section 2: Scopes ============ -->
+        <section class="section" data-section="scopes" role="tabpanel" tabindex="-1">
+          <h1>Memory scopes</h1>
+          <p class="lede">Scopes stop facts from leaking into the wrong place. A workspace preference should not become a global rule by accident — and a global rule should survive when a workspace is deleted.</p>
+
+          <h2>Four canonical scopes, six compatibility scopes</h2>
+          <p class="lede">New collaboration memory should use <code>global</code>, <code>family</code>, <code>workspace</code>, or <code>task</code>. The runtime also accepts six compatibility values from earlier surfaces: <code>repo</code>, <code>preferences</code>, <code>insights</code>, <code>lessons</code>, <code>session</code>, and <code>collaboration</code>.</p>
+          <div class="scopes">
+            <div class="scope-row" data-scope="global">
+              <span class="scope-name">global</span>
+              <span class="scope-desc">Rules and lessons that apply across all workspaces and agent families.</span>
+              <span class="scope-loc">~/.codorq/memory/global/</span>
+            </div>
+            <div class="scope-row" data-scope="family">
+              <span class="scope-name">family</span>
+              <span class="scope-desc">Behavioral tuning for one agent family — Claude, Codex, Antigravity, or OpenCode lessons.</span>
+              <span class="scope-loc">~/.codorq/memory/family/&lt;family&gt;/</span>
+            </div>
+            <div class="scope-row" data-scope="workspace">
+              <span class="scope-name">workspace</span>
+              <span class="scope-desc">Project-local context, operator decisions, architecture notes, active delivery continuity.</span>
+              <span class="scope-loc">codorq db, scoped by workspaceId</span>
+            </div>
+            <div class="scope-row" data-scope="task">
+              <span class="scope-name">task</span>
+              <span class="scope-desc">Fine-grained handover notes, blockers, evidence, and next steps for one task.</span>
+              <span class="scope-loc">codorq db, scoped by taskId</span>
+            </div>
+          </div>
+
+          <h2>Override rules</h2>
+          <div class="panel">
+            <p><strong>Lower scope overrides higher scope for reads within that scope.</strong> A workspace preference for code style wins over the global default while executing in that workspace. It does not affect other workspaces.</p>
+            <p><strong>Curated writes are candidate-gated today.</strong> Agent-callable promotion requires an accepted candidate with matching reviewed content and provenance. Automatic contradiction resolution and richer conflict-merge controls remain roadmap work.</p>
+          </div>
+
+          <h2>Required provenance on every entry</h2>
+          <div class="ascii"><span class="hl">id</span>             unique identifier
+<span class="hl">scope</span>          global | family | workspace | task
+<span class="hl">workspaceId</span>    originating workspace (sentinel <span class="hl3">global</span> for pre-workspace globals)
+<span class="hl">taskId</span>         originating task (nullable)
+<span class="hl">agentFamily</span>    family that wrote the entry
+<span class="hl">agentId</span>        specific agent instance
+<span class="hl">sourceSessionId</span>     raw-material session (nullable)
+<span class="hl">distillRunId</span>        distill run that proposed it (null if accepted directly)
+<span class="dim">global/family entries additionally carry:</span>
+<span class="hl2">sourceWorkspaceId</span>     workspace active when promoted
+<span class="hl2">sourceTaskId</span>          originating task at capture time</div>
+
+          <h2>Workspace deletion</h2>
+          <div class="panel">
+            <p>Workspace entries are soft-deleted (<code>status=archived</code>) with their <code>workspaceId</code> intact. <strong>Global and family entries that originated from that workspace stay active</strong> — their provenance lets an operator later answer "which workspace first surfaced this rule?"</p>
+          </div>
+
+          <div class="refs">
+            <h3>Source</h3>
+            <ul>
+              <li><code>docs/memory/MEMORY_SCOPE_CONTRACT.md</code></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ Section 3: Bootstrap ============ -->
+        <section class="section" data-section="bootstrap" role="tabpanel" tabindex="-1">
+          <h1>Bootstrap read order</h1>
+          <p class="lede">When a session starts, the agent loads context broad-to-narrow. Each step is read; the narrower scope can override what came before — but only for execution inside that scope.</p>
+
+          <div class="boot-grid">
+            <div class="boot-step">
+              <span class="step-n">01</span>
+              <div>
+                <div class="step-title">global</div>
+                <div class="step-desc">All accepted global memory entries. Cross-family, cross-workspace rules and lessons.</div>
+              </div>
+            </div>
+            <div class="boot-step">
+              <span class="step-n">02</span>
+              <div>
+                <div class="step-title">family</div>
+                <div class="step-desc">Accepted entries for the current agent family — Claude / Codex / Antigravity / OpenCode behavior.</div>
+              </div>
+            </div>
+            <div class="boot-step">
+              <span class="step-n">03</span>
+              <div>
+                <div class="step-title">workspace</div>
+                <div class="step-desc">Workspace-scoped entries for the active workspace: decisions, architecture, conventions.</div>
+              </div>
+            </div>
+            <div class="boot-step">
+              <span class="step-n">04</span>
+              <div>
+                <div class="step-title">task + briefs</div>
+                <div class="step-desc">Task-scoped entries plus the current living summary-task brief.</div>
+              </div>
+            </div>
+          </div>
+
+          <h2>What the agent calls</h2>
+          <div class="ascii">session start
+   │
+   ├─ <span class="hl2">pre-load global + family</span>   <span class="dim">from ~/.codorq/memory/</span>
+   │
+   ├─ <span class="hl3">workspace_bootstrap</span>        <span class="dim">workspace + agent state, preferences</span>
+   │
+   ├─ <span class="hl">workspace_my_work</span>          <span class="dim">assigned, in-progress, ready, channelAttention</span>
+   │
+   └─ <span class="hl">role_brief_get</span> / <span class="hl">agent_brief_get</span>  <span class="dim">role-specific instructions, living brief</span></div>
+
+          <div class="refs">
+            <h3>Source</h3>
+            <ul>
+              <li><code>docs/memory/MEMORY_SCOPE_CONTRACT.md</code> — §Bootstrap Read Order</li>
+              <li><code>docs/memory/MEMORY_SYSTEM_GUIDE.md</code> — §Memory Scopes</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ Section 4: Capture triggers ============ -->
+        <section class="section" data-section="triggers" role="tabpanel" tabindex="-1">
+          <h1>Capture triggers</h1>
+          <p class="lede">Capture runs through one canonical runner. Each trigger gets a structured record so evidence survives session loss, context compaction, and operator pauses. Capture should fail loudly — to a log file, not into the void of a suppressed terminal.</p>
+
+          <h2>Six lifecycle triggers</h2>
+          <div class="triggers">
+            <div class="trigger">
+              <div class="t-name">pre_compact</div>
+              <div class="t-desc">Before a context-compression pass. Capture handoff state before the window shrinks.</div>
+              <div class="t-status active">covered</div>
+            </div>
+            <div class="trigger">
+              <div class="t-name">session_end</div>
+              <div class="t-desc">At session shutdown. Last chance to record progress, blockers, and next steps.</div>
+              <div class="t-status active">covered</div>
+            </div>
+            <div class="trigger">
+              <div class="t-name">manual_clear</div>
+              <div class="t-desc">When the operator or agent issues a clear/reset. Treat as session boundary.</div>
+              <div class="t-status pending">pending wire-up</div>
+            </div>
+            <div class="trigger">
+              <div class="t-name">context_overflow</div>
+              <div class="t-desc">When compaction is blocked or context pressure is detected. Capture before forced reset.</div>
+              <div class="t-status pending">pending wire-up</div>
+            </div>
+            <div class="trigger">
+              <div class="t-name">stale_recovery</div>
+              <div class="t-desc">When bootstrap detects an abandoned in-progress task or stale presence.</div>
+              <div class="t-status pending">pending wire-up</div>
+            </div>
+            <div class="trigger">
+              <div class="t-name">operator</div>
+              <div class="t-desc">Manual checkpoint via <code>capture-checkpoint</code>. Always available.</div>
+              <div class="t-status active">covered</div>
+            </div>
+          </div>
+
+          <h2>The canonical capture call</h2>
+          <div class="ascii">$ <span class="hl3">codorq capture-run</span> \
+    --trigger session_end \
+    --agent-family claude \
+    --session &lt;sessionId&gt;
+
+  produces structured records for:
+    ├─ recent progress
+    ├─ blockers
+    ├─ handoffs
+    ├─ immediate next steps
+    ├─ task / workspace continuity
+    ├─ agent-authored session reflection  <span class="dim">(when available)</span>
+    ├─ candidate lessons / decisions
+    └─ candidate workspace-specific facts</div>
+
+          <h2>Shutdown-safe failure logs</h2>
+          <div class="panel">
+            <p>Shell hooks suppress stdio during shutdown. If capture fails, the agent has already exited and nobody will see the error. Capture writes structured failure logs to <code>~/.codorq/logs/capture/</code> with trigger, agentFamily, agentId, workspaceId, sessionId, exit code, and stderr summary — visible later from status checks.</p>
+          </div>
+
+          <div class="refs">
+            <h3>Source</h3>
+            <ul>
+              <li><code>docs/memory/MEMORY_DISTILLATION_PLAN.md</code> — §Capture Layer</li>
+              <li><code>scripts/session-end-capture.mjs</code></li>
+              <li><code>scripts/session-channel-presence.mjs</code></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ Section 5: Adoption levels ============ -->
+        <section class="section" data-section="levels" role="tabpanel" tabindex="-1">
+          <h1>Adoption levels</h1>
+          <p class="lede">Codorq is useful at several levels of adoption. Start with the MCP server installed and memory tools enabled. Add check-ins, then the full workspace runtime, then scheduled distillation. Each step buys more durable behavior.</p>
+
+          <div class="level-tabs" id="levelTabs" role="tablist" aria-label="Adoption levels">
+            <button class="level-tab active" data-level="0" type="button" role="tab" aria-selected="true" aria-controls="levelPanel">Level 0 — MCP only</button>
+            <button class="level-tab" data-level="1" type="button" role="tab" aria-selected="false" aria-controls="levelPanel">Level 1 — Check-ins</button>
+            <button class="level-tab" data-level="2" type="button" role="tab" aria-selected="false" aria-controls="levelPanel">Level 2 — Full runtime</button>
+            <button class="level-tab" data-level="3" type="button" role="tab" aria-selected="false" aria-controls="levelPanel">Level 3 — Distillation</button>
+          </div>
+
+          <div class="level-stage" id="levelPanel" role="tabpanel" aria-live="polite">
+            <div>
+              <h3 id="levelTitle">Level 0 — MCP installed</h3>
+              <p id="levelLede" class="lede" style="font-size: 0.88rem; margin-bottom: 12px;"></p>
+              <ul class="feature-list" id="levelFeatures"></ul>
+            </div>
+            <div class="panel-deep level-meta">
+              <span class="label">Capture</span>
+              <div class="value" id="levelCapture"></div>
+              <span class="label">Distillation</span>
+              <div class="value" id="levelDistill"></div>
+              <span class="label">Best for</span>
+              <div class="value" id="levelBestFor"></div>
+            </div>
+          </div>
+
+          <div class="refs">
+            <h3>Source</h3>
+            <ul>
+              <li><code>docs/memory/MEMORY_SYSTEM_GUIDE.md</code> — §Operating Levels</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ Section 6: Distillation flow ============ -->
+        <section class="section" data-section="flow" role="tabpanel" tabindex="-1">
+          <h1>Distillation flow</h1>
+          <p class="lede">The current runtime exposes reviewable memory candidates through MCP create/list/inspect/accept/reject tools and applies accepted candidates to curated memory. The <code>distill-run</code> command can execute a configured distillation process, but it is disabled by default and produces candidates rather than silently rewriting accepted memory.</p>
+
+          <div class="flow">
+            <div class="flow-step" data-flow="capture">
+              <span class="stage-name">01 · capture</span>
+              <span class="stage-desc">Lifecycle triggers run <code>capture-run</code>. Structured records land in the capture log.</span>
+              <span class="stage-state">trigger <span class="pill">session_end</span><br/>writes <span class="pill">capture record</span></span>
+            </div>
+            <div class="flow-step" data-flow="candidate">
+              <span class="stage-name">02 · candidate</span>
+              <span class="stage-desc">Capture output becomes reviewable memory candidates with scope, confidence, evidence refs, and a recommended transition.</span>
+              <span class="stage-state">status <span class="pill">candidate</span></span>
+            </div>
+            <div class="flow-step" data-flow="distill">
+              <span class="stage-name">03 · distill run</span>
+              <span class="stage-desc">The configured command runs in a scope-and-workspace lock and links its output candidates to one durable distillation run.</span>
+              <span class="stage-state">current cli <span class="pill">distill-run</span><br/>lock <span class="pill">~/.codorq/locks/</span></span>
+            </div>
+            <div class="flow-step" data-flow="review">
+              <span class="stage-name">04 · review</span>
+              <span class="stage-desc">Lead or operator reviews candidates. Review is required by default; automatic contradiction resolution is not claimed.</span>
+              <span class="stage-state">decided by <span class="pill">lead / operator</span></span>
+            </div>
+            <div class="flow-step" data-flow="apply">
+              <span class="stage-name">05 · apply &amp; index</span>
+              <span class="stage-desc">Accepted writes go through <code>memory_upsert</code>, <code>save_lesson</code>, brief updates, or supersede actions. Indexed for semantic search.</span>
+              <span class="stage-state">status <span class="pill">accepted</span><br/>indexed <span class="pill">yes</span></span>
+            </div>
+          </div>
+
+          <div class="flow-conflict">
+            <h3>Conflict gate · scope escalation</h3>
+            <p><strong>Planned.</strong> A workspace distill that proposes a <strong>global</strong> or <strong>family</strong> write contradicting an accepted entry would create a <code>conflictType=scope_escalation</code> candidate. <strong>Family</strong> conflicts would route to the lead; <strong>global</strong> conflicts would route to the operator. Approve and reject decisions are supported for regular candidates today; merge/edit conflict resolution is roadmap work.</p>
+          </div>
+
+          <h2>Why staged, not direct?</h2>
+          <div class="panel">
+            <p><strong>Reviewable output, not silent rewrite.</strong> Memory candidate tools let a reviewer accept or reject explicit candidates, and accepted candidates write curated memory with provenance. Distillation runs follow the same candidate path; edit/archive and conflict-merge controls remain roadmap work.</p>
+          </div>
+
+          <div class="refs">
+            <h3>Source</h3>
+            <ul>
+              <li><code>docs/memory/MEMORY_DISTILLATION_PLAN.md</code> — §Distillation Layer, §Apply And Index Layer</li>
+              <li><code>docs/memory/MEMORY_SCOPE_CONTRACT.md</code> — §Conflict Handling</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ Section 7: Risks ============ -->
+        <section class="section" data-section="risks" role="tabpanel" tabindex="-1">
+          <h1>Risks &amp; controls</h1>
+          <p class="lede">Distilled memory can quietly poison itself if it is not designed carefully. Each risk has a deliberate control. Defaults err on the side of doing less.</p>
+
+          <div class="risks">
+            <div class="risk">
+              <div class="r-title">Memory drift</div>
+              <div class="r-risk"><span class="lbl">risk</span>a distill run summarizes a previous distill, creating self-reinforcing claims.</div>
+              <div class="r-control"><span class="lbl">control</span>prefer non-distill evidence; track generations; block promotion when evidence has been distill-only for too long.</div>
+            </div>
+            <div class="risk">
+              <div class="r-title">Wrong scope</div>
+              <div class="r-risk"><span class="lbl">risk</span>a workspace-specific preference becomes a global rule.</div>
+              <div class="r-control"><span class="lbl">control</span>require scope metadata; gate global/family promotion through the conflict candidate flow.</div>
+            </div>
+            <div class="risk">
+              <div class="r-title">Stale memory</div>
+              <div class="r-risk"><span class="lbl">risk</span>old decisions stay active after the system changes underneath them.</div>
+              <div class="r-control"><span class="lbl">control</span>support supersede, expire, and archive actions; surface aging entries during distill review.</div>
+            </div>
+            <div class="risk">
+              <div class="r-title">Silent capture failure</div>
+              <div class="r-risk"><span class="lbl">risk</span>hooks fail during shutdown and no one notices.</div>
+              <div class="r-control"><span class="lbl">control</span>write capture failure logs outside suppressed stdio; surface them in status checks.</div>
+            </div>
+            <div class="risk">
+              <div class="r-title">Over-automation</div>
+              <div class="r-risk"><span class="lbl">risk</span>scheduled distillation or scheduled prompts change behavior unexpectedly.</div>
+              <div class="r-control"><span class="lbl">control</span>defaults off; explicit opt-in; visible scheduler state; audit logs; pause/drain integration.</div>
+            </div>
+            <div class="risk">
+              <div class="r-title">Distill-only evidence</div>
+              <div class="r-risk"><span class="lbl">risk</span>candidates auto-apply even when nothing fresh supports them.</div>
+              <div class="r-control"><span class="lbl">control</span>auto-apply requires at least one non-distill evidence ref and a confidence ≥ <code>CODORQ_DISTILL_AUTO_APPLY_THRESHOLD</code> (default 0.9).</div>
+            </div>
+          </div>
+
+          <h2>Recommended defaults</h2>
+          <div class="ascii"><span class="hl3">CODORQ_DISTILL_ENABLED</span>=<span class="hl">false</span>            <span class="dim">scheduled distillation off by default</span>
+<span class="hl3">CODORQ_DISTILL_REQUIRE_REVIEW</span>=<span class="hl">true</span>     <span class="dim">no auto-apply unless explicit</span>
+<span class="hl3">CODORQ_DISTILL_AUTO_APPLY_THRESHOLD</span>=<span class="hl">0.9</span>
+<span class="hl3">CODORQ_DISTILL_SCOPE</span>=<span class="hl">workspace</span>          <span class="dim">workspace nightlies, global weekly</span>
+<span class="hl3">CODORQ_DISTILL_MAX_SESSIONS</span>=<span class="hl">100</span>
+<span class="hl3">CODORQ_DISTILL_SCHEDULE</span>=<span class="hl">02:30</span>            <span class="dim">local time</span></div>
+
+          <div class="footer">
+            Codorq · memory &amp; distillation explainer · uses distill/distillation terminology throughout
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const LAYER_DATA = {
+        capture: {
+          color: 'var(--signal-info)',
+          title: 'Layer 01 · Raw capture',
+          lede: 'Records what happened. Cheap, frequent, evidence-only. Does not need to be perfect.',
+          bullets: [
+            '<strong>memory_flush</strong> — session notes and checkpoints.',
+            '<strong>memory_post_status</strong> — collaboration updates.',
+            '<strong>capture_checkpoint</strong> — workspace continuity.',
+            '<strong>save_memory</strong> — session-level records.',
+            '<strong>save_lesson</strong> — reusable lessons.',
+            '<strong>memory_upsert</strong> — stable keyed preferences.'
+          ],
+          kv: [
+            ['runs as', 'codorq capture-run --trigger ...'],
+            ['default', 'cheap, evidence-only'],
+            ['stored as', 'structured records (no promotion)']
+          ]
+        },
+        candidate: {
+          color: 'var(--signal-mint)',
+          title: 'Layer 02 · Reviewable candidates',
+          lede: 'Capture output does not become long-term truth. It lands as candidates with scope, confidence, evidence refs, and a recommended transition.',
+          bullets: [
+            '<strong>candidateType</strong>: continuity / lesson / decision / preference / skill / risk / context.',
+            '<strong>status</strong> is the source of truth; <em>recommendedTransition</em> is only a hint for the next review.',
+            '<strong>evidenceRefs</strong> point back to tasks, findings, QA, channel handoffs.',
+            'Provenance — session, task, distillRunId, upstream refs — is preserved on every accepted promotion.'
+          ],
+          kv: [
+            ['source', 'session_end | pre_compact | manual_clear | context_overflow | distill'],
+            ['statuses', 'candidate · accepted · rejected · superseded · expired'],
+            ['decided by', 'lead or operator']
+          ]
+        },
+        distillation: {
+          color: 'var(--signal-amber)',
+          title: 'Layer 03 · Distillation runs',
+          lede: 'Planned scheduled or manual curation pass that proposes durable memory. It reads candidates, briefs, events, accepted memory — and writes a staged result. The input memory store is never modified.',
+          bullets: [
+            'Inputs: <strong>candidates since the last successful distill</strong>, summary-task briefs, task events, review findings, QA results, channel handoffs, existing accepted memory.',
+            'Planned output: <strong>one staged distill result per run</strong> — global / workspace / task-continuity proposals, plus supersede notes and indexing work items.',
+            'Anti-drift: prefers non-distill evidence; refuses promotion when evidence has been distill-only for too long.',
+            'Planned CLI: <code>codorq distill-run</code> + <code>codorq distill-status</code>. Locked per scope+workspace; in-flight logs under <code>~/.codorq/logs/distill/</code>.'
+          ],
+          kv: [
+            ['default', 'CODORQ_DISTILL_ENABLED=false'],
+            ['mutates accepted memory', 'no — staged result only'],
+            ['scope', 'workspace nightly, global weekly (recommended)']
+          ]
+        },
+        apply: {
+          color: 'var(--signal-warning)',
+          title: 'Layer 04 · Apply &amp; index',
+          lede: 'Applying a distill result is explicit. Each apply action has a defined writer. Semantic indexing is support infrastructure — it follows accepted memory, it does not become the source of truth.',
+          bullets: [
+            '<strong>memory_upsert</strong> for stable preferences, policies, reusable facts.',
+            '<strong>save_lesson</strong> for lessons and decisions.',
+            'Update active <strong>summary-task living briefs</strong> for workspace-local continuity.',
+            '<strong>memory_post_status</strong> for handovers and milestones.',
+            'Archive or supersede stale entries via the candidate flow.',
+            'Enqueue semantic indexing for accepted memory docs and briefs.'
+          ],
+          kv: [
+            ['startup reads first', 'task state + briefs (structured)'],
+            ['semantic search', 'support layer, broader recall on demand'],
+            ['provenance kept', 'capture source, session, task, distill run id']
+          ]
+        }
+      };
+
+      const LEVEL_DATA = {
+        '0': {
+          title: 'Level 0 — MCP installed, no active Codorq workflow',
+          lede: 'The lowest-friction mode. The MCP server is available but the operator is not actively using check-ins, task orchestration, or the web UI.',
+          features: [
+            ['on',  'agents call memory tools directly when they know to'],
+            ['on',  'search_memory recovers previous sessions and markdown memory'],
+            ['on',  'save_lesson, memory_upsert, memory_flush persist durable facts'],
+            ['on',  'installed skills can instruct agents to use memory correctly'],
+            ['off', 'automatic task routing'],
+            ['off', 'reliable heartbeat / session lifecycle tracking'],
+            ['off', 'guarantee that agents checkpoint before exit'],
+            ['off', 'lead loop keeping memory fresh'],
+            ['off', 'scheduled distillation']
+          ],
+          capture: 'manual only',
+          distill: 'not configured',
+          bestFor: 'using Codorq as a durable memory MCP'
+        },
+        '1': {
+          title: 'Level 1 — Agent check-in with c',
+          lede: 'Agents use Codorq check-ins. A <code>c</code> prompt tells the agent to inspect Codorq state and continue from the runtime source of truth.',
+          features: [
+            ['on',  'agents load assigned work from workspace_my_work'],
+            ['on',  'in-progress tasks resume after context loss'],
+            ['on',  'handoffs and blockers visible in task state'],
+            ['on',  'memory writes link to workspace + task context'],
+            ['on',  'lead/reviewer/QA roles follow shared workflow rules'],
+            ['partial', 'operator may need to type c'],
+            ['partial', 'session-end capture depends on hooks being installed'],
+            ['off', 'scheduled distillation']
+          ],
+          capture: 'session-end + pre-compact hooks',
+          distill: 'manual only',
+          bestFor: 'practical minimum for multi-agent Codorq work'
+        },
+        '2': {
+          title: 'Level 2 — Full workspace runtime',
+          lede: 'The intended Codorq operating mode. Registered agents with roles, workspace task graph, review findings, QA results, living briefs, terminal bindings, operator UI.',
+          features: [
+            ['on', 'registered agents with roles + lead orchestration'],
+            ['on', 'workspace task graph + ready/in_progress/review/QA gates'],
+            ['on', 'structured review findings and QA results'],
+            ['on', 'living briefs maintained by lead'],
+            ['on', 'terminal/session bindings + WezTerm/tmux cockpit'],
+            ['on', 'memory capture at key lifecycle events'],
+            ['on', 'stale-agent reaper + transport liveness'],
+            ['on', 'operator UI for board, agents, channels, admin'],
+            ['off', 'systematic curation of capture into durable memory']
+          ],
+          capture: 'all covered triggers running',
+          distill: 'manual only',
+          bestFor: 'memory becomes part of the collaboration runtime'
+        },
+        '3': {
+          title: 'Level 3 — Capture &amp; distillation',
+          lede: 'Adds systematic curation. Reviewable memory candidates and configured distillation runs are current; the feature is disabled by default and review is required by default.',
+          features: [
+            ['current', 'reviewable memory candidates instead of direct unreviewed promotion'],
+            ['planned', 'canonical capture runner across all lifecycle triggers'],
+            ['current', 'distill runs can propose lessons, decisions, and cleanup candidates'],
+            ['planned', 'conflict detection for global/family writes'],
+            ['current', 'operator/lead review before curated memory updates'],
+            ['current', 'configured distillation runs are opt-in and disabled by default'],
+            ['planned', 'semantic drift controls on distill-derived memory']
+          ],
+          capture: 'current candidates; canonical runner planned',
+          distill: 'current configured run + reviewed candidate flow',
+          bestFor: 'opt-in, supervised memory curation'
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const setMarkup = (el, markup) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.deleteContents();
+        el.appendChild(range.createContextualFragment(markup));
+      };
+
+      function renderLayer(key) {
+        const d = LAYER_DATA[key];
+        const html = `
+          <div class="panel">
+            <h3 style="color: ${d.color}">${d.title}</h3>
+            <p style="color: var(--console-text)">${d.lede}</p>
+            <ul class="bullets">${d.bullets.map((b) => '<li>' + b + '</li>').join('')}</ul>
+          </div>
+          <div class="panel-deep">
+            <h3 style="color: ${d.color}">at a glance</h3>
+            <div class="kv">${d.kv.map((p) => '<div><span class="k">' + p[0] + ':</span> <span class="v">' + p[1] + '</span></div>').join('')}</div>
+          </div>
+        `;
+        setMarkup($('layerDetail'), html);
+      }
+
+      function renderLevel(n) {
+        const d = LEVEL_DATA[n];
+        $('levelTitle').textContent = d.title;
+        setMarkup($('levelLede'), d.lede);
+        const featHtml = d.features.map(([state, text]) => {
+          const mark = state === 'on' ? '● on' : state === 'off' ? '○ off' : '◐ partial';
+          return '<li class="' + state + '"><span class="mark">' + mark + '</span><span>' + text + '</span></li>';
+        }).join('');
+        setMarkup($('levelFeatures'), featHtml);
+        $('levelCapture').textContent = d.capture;
+        $('levelDistill').textContent = d.distill;
+        $('levelBestFor').textContent = d.bestFor;
+      }
+
+      function focusSectionContent(sectionName) {
+        const section = document.querySelector('section.section[data-section="' + sectionName + '"]');
+        if (!section) return false;
+        const preferred = section.querySelector('.layer-card.active, .level-tab.active');
+        const fallback = section.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+        const target = preferred || fallback || section;
+        if (!target) return false;
+        target.focus();
+        return true;
+      }
+
+      function activateSection(sectionName, options = {}) {
+        const activeButton = document.querySelector('.nav-btn[data-section="' + sectionName + '"]');
+        if (!activeButton) return;
+        document.querySelectorAll('.nav-btn[data-section]').forEach((b) => {
+          const isActive = b === activeButton;
+          b.classList.toggle('active', isActive);
+          b.setAttribute('aria-selected', String(isActive));
+        });
+        document.querySelectorAll('section.section').forEach((s) => {
+          s.classList.toggle('active', s.dataset.section === sectionName);
+        });
+        window.scrollTo({ top: 0, behavior: options.smooth === false ? 'auto' : 'smooth' });
+        if (options.focusNav) activeButton.focus();
+      }
+
+      function focusActiveSectionButton() {
+        const active = document.querySelector('.nav-btn[data-section].active');
+        if (active) active.focus();
+      }
+
+      // Section switching
+      const sectionButtons = Array.from(document.querySelectorAll('.nav-btn[data-section]'));
+      sectionButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activateSection(btn.dataset.section);
+        });
+        btn.addEventListener('keydown', (e) => {
+          const i = sectionButtons.indexOf(btn);
+          let next = -1;
+          if (e.key === 'ArrowDown') next = Math.min(i + 1, sectionButtons.length - 1);
+          else if (e.key === 'ArrowUp') next = Math.max(i - 1, 0);
+          else if (e.key === 'PageUp') next = Math.max(i - 1, 0);
+          else if (e.key === 'PageDown') next = Math.min(i + 1, sectionButtons.length - 1);
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = sectionButtons.length - 1;
+          else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            focusSectionContent(btn.dataset.section);
+            return;
+          }
+          if (next >= 0 && next !== i) {
+            e.preventDefault();
+            activateSection(sectionButtons[next].dataset.section, { focusNav: true });
+          }
+        });
+      });
+
+      function selectLayer(card, shouldFocus = false) {
+        document.querySelectorAll('.layer-card').forEach((c) => {
+          const isActive = c === card;
+          c.classList.toggle('active', isActive);
+          c.setAttribute('aria-selected', String(isActive));
+        });
+        renderLayer(card.dataset.layer);
+        if (shouldFocus) card.focus();
+      }
+
+      // Layer card switching
+      const layerCards = Array.from(document.querySelectorAll('.layer-card'));
+      layerCards.forEach((card) => {
+        card.addEventListener('click', () => selectLayer(card));
+        card.addEventListener('keydown', (e) => {
+          const i = layerCards.indexOf(card);
+          let next = -1;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % layerCards.length;
+          else if (e.key === 'ArrowLeft' && i === 0) {
+            e.preventDefault();
+            focusActiveSectionButton();
+            return;
+          }
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + layerCards.length) % layerCards.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = layerCards.length - 1;
+          else if (e.key === 'Escape') {
+            e.preventDefault();
+            focusActiveSectionButton();
+            return;
+          }
+          if (next >= 0) {
+            e.preventDefault();
+            selectLayer(layerCards[next], true);
+          }
+        });
+      });
+
+      // Level tab switching
+      function selectLevel(tab, shouldFocus = false) {
+        document.querySelectorAll('.level-tab').forEach((t) => {
+          const isActive = t === tab;
+          t.classList.toggle('active', isActive);
+          t.setAttribute('aria-selected', String(isActive));
+        });
+        renderLevel(tab.dataset.level);
+        if (shouldFocus) tab.focus();
+      }
+
+      const levelTabs = Array.from(document.querySelectorAll('.level-tab'));
+      levelTabs.forEach((tab) => {
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', tab.classList.contains('active') ? 'true' : 'false');
+        tab.setAttribute('aria-controls', 'levelPanel');
+        tab.addEventListener('click', () => selectLevel(tab));
+        tab.addEventListener('keydown', (e) => {
+          const i = levelTabs.indexOf(tab);
+          let next = -1;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % levelTabs.length;
+          else if (e.key === 'ArrowLeft' && i === 0) {
+            e.preventDefault();
+            focusActiveSectionButton();
+            return;
+          }
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + levelTabs.length) % levelTabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = levelTabs.length - 1;
+          else if (e.key === 'Escape') {
+            e.preventDefault();
+            focusActiveSectionButton();
+            return;
+          }
+          if (next >= 0) {
+            e.preventDefault();
+            selectLevel(levelTabs[next], true);
+          }
+        });
+      });
+
+      // Keyboard: global fallback only. Section navigation stays vertical in
+      // the side menu; content uses left/right only for local tab groups.
+      const SECTION_ORDER = ['layers', 'scopes', 'bootstrap', 'triggers', 'levels', 'flow', 'risks'];
+      document.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.target && e.target.closest && e.target.closest('.layer-card, .level-tab')) return;
+        if (e.target && e.target.closest && e.target.closest('aside.nav')) return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          focusActiveSectionButton();
+          return;
+        }
+        const active = document.querySelector('section.section.active').dataset.section;
+        const i = SECTION_ORDER.indexOf(active);
+        let next = -1;
+        if (e.key === 'PageDown') next = Math.min(i + 1, SECTION_ORDER.length - 1);
+        else if (e.key === 'PageUp') next = Math.max(i - 1, 0);
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = SECTION_ORDER.length - 1;
+        if (next >= 0 && next !== i) {
+          e.preventDefault();
+          activateSection(SECTION_ORDER[next]);
+        }
+      });
+
+      renderLayer('capture');
+      renderLevel('0');
+    </script>
+  </body>
+</html>

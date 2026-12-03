@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Codorq</title>
+  <style>
+    svg { color: #167353 }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #7ef1cc }
+    }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="16" cy="16" r="14" />
+    <path d="M7 20h18 M8.5 20c3-6.5 12-6.5 15 0 M12.5 20v-5 M16 20v-7 M19.5 20v-5" />
+  </g>
+</svg>

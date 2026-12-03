@@ -1,0 +1,16 @@
+  ┃   * Applied on every write, so a legacy record is compacted the first time it is
+  ┃  touched.
+  ┃  …
+  ┃
+  ┃  Click to e
+  ┃               Go limit reached                                   esc
+
+     ▣  Build ·   5 hour usage limit reached. It will reset in 1 hour
+                  49 minutes. To continue using this model now, enable
+  ┃               usage from your available balance
+  ┃
+  ┃               https://opencode.ai/workspace/wrk_REDACTED
+  ┃  Build · GL
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀                                                            ▀▀▀▀▀▀▀▀▀▀▀▀▀
+   ⬝5■hour⬝usag     don't show again                     open settings     inue usin... (c
+    expand) [re

@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codorq — Product Presentation</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d1412;
+        --stage: #111a18;
+        --panel: #16211e;
+        --panel-2: #1b2825;
+        --ink: #eef4f1;
+        --muted: #9bada6;
+        --dim: #6f827b;
+        --line: #26332f;
+        --accent: #35c7a5;
+        --accent-2: #e0a33f;
+        --danger: #e0715f;
+        --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        overflow: hidden;
+      }
+
+      /* Fixed 1280x720 stage, scaled to fit any viewport. Guarantees no
+         clipping at 1920x1080 and on laptop viewports alike. */
+      #viewport {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+
+      #stage {
+        width: 1280px;
+        height: 720px;
+        position: relative;
+        transform-origin: center center;
+        background: var(--stage);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      section.slide {
+        position: absolute;
+        inset: 0;
+        padding: 56px 64px 64px;
+        display: none;
+        flex-direction: column;
+      }
+
+      section.slide.active { display: flex; }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+
+      h1 {
+        margin: 0 0 18px;
+        font-size: 4.4rem;
+        line-height: 1.0;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+      }
+
+      h2 {
+        margin: 0 0 6px;
+        font-size: 2.15rem;
+        line-height: 1.12;
+        letter-spacing: -0.01em;
+        font-weight: 750;
+      }
+
+      .lede {
+        color: var(--muted);
+        font-size: 1.02rem;
+        line-height: 1.5;
+        max-width: 78ch;
+        margin: 0 0 26px;
+      }
+
+      .body { flex: 1; min-height: 0; }
+
+      .grid { display: grid; gap: 14px; }
+      .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 16px 18px;
+      }
+
+      .card h3 {
+        margin: 0 0 7px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.86rem;
+        line-height: 1.45;
+      }
+
+      .card .k {
+        display: block;
+        font-family: var(--mono);
+        font-size: 0.73rem;
+        color: var(--accent);
+        margin-bottom: 6px;
+        letter-spacing: 0.02em;
+      }
+
+      ul.clean { margin: 0; padding: 0; list-style: none; }
+      ul.clean li {
+        position: relative;
+        padding-left: 18px;
+        margin-bottom: 11px;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      ul.clean li::before {
+        content: '';
+        position: absolute;
+        left: 0; top: 0.55em;
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      ul.clean li strong { color: var(--ink); font-weight: 650; }
+
+      code, .mono { font-family: var(--mono); font-size: 0.82em; }
+      code {
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 1px 5px;
+        color: #b9e8da;
+      }
+
+      table.matrix {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.83rem;
+      }
+      table.matrix th, table.matrix td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      table.matrix th {
+        color: var(--dim);
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-weight: 700;
+      }
+      table.matrix td { color: var(--muted); }
+      table.matrix td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+
+      .pill {
+        display: inline-block;
+        font-size: 0.66rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid;
+      }
+      .pill.now { color: var(--accent); border-color: #245c4e; background: #12312a; }
+      .pill.opt { color: var(--accent-2); border-color: #5c4820; background: #2b2312; }
+      .pill.plan { color: var(--dim); border-color: var(--line); background: var(--panel-2); }
+
+      .flow {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .flow .step {
+        flex: 1 1 0;
+        min-width: 128px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 13px;
+      }
+      .flow .step .n {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--accent);
+        display: block;
+        margin-bottom: 5px;
+      }
+      .flow .step b { display: block; font-size: 0.84rem; margin-bottom: 4px; font-weight: 650; }
+      .flow .step span.d { color: var(--muted); font-size: 0.76rem; line-height: 1.4; }
+
+      .planes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; height: 100%; }
+      .plane {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--accent);
+        border-radius: 9px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+      }
+      .plane:nth-child(2) { border-top-color: var(--accent-2); }
+      .plane:nth-child(3) { border-top-color: #6e8fd8; }
+      .plane h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 750; }
+      .plane .sub { color: var(--dim); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 12px; }
+
+      .stat { display: flex; gap: 30px; margin-top: 6px; }
+      .stat div b { display: block; font-size: 2.3rem; font-weight: 800; line-height: 1; color: var(--accent); }
+      .stat div span { color: var(--muted); font-size: 0.78rem; }
+
+      footer.bar {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        border-top: 1px solid var(--line);
+        background: #0f1816;
+        font-size: 0.68rem;
+        color: var(--dim);
+        letter-spacing: 0.05em;
+      }
+      footer.bar .dots { display: flex; gap: 5px; }
+      footer.bar .dot {
+        width: 6px; height: 6px; border-radius: 50%;
+        background: var(--line);
+        cursor: pointer;
+        border: 0; padding: 0;
+      }
+      footer.bar .dot.on { background: var(--accent); }
+      footer.bar .mono { color: var(--muted); }
+
+      .title-slide { display: flex; flex-direction: column; justify-content: center; }
+      .title-slide .meta {
+        display: flex; gap: 34px; margin-top: 30px;
+        border-top: 1px solid var(--line);
+        padding-top: 22px;
+      }
+      .title-slide .meta div span { display: block; color: var(--dim); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 5px; }
+      .title-slide .meta div b { font-weight: 600; font-size: 0.92rem; }
+
+      .note {
+        margin-top: 14px;
+        font-size: 0.78rem;
+        color: var(--dim);
+        border-left: 2px solid var(--line);
+        padding-left: 12px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+    <div id="viewport">
+      <div id="stage">
+
+        <section class="slide active">
+          <div class="body title-slide">
+            <div class="eyebrow">Open-source product presentation</div>
+            <h1>Codorq</h1>
+            <p class="lede" style="font-size:1.15rem;max-width:70ch">
+              A local-first coordination runtime for coding agents and the human who runs them.
+              It sits above each agent tool's own runtime and keeps the work durable, routable,
+              reviewable and resumable.
+            </p>
+            <div class="meta">
+              <div><span>Agent families</span><b>Codex · Claude · Antigravity · OpenCode</b></div>
+              <div><span>Interfaces</span><b>MCP runtime · CLI · local web cockpit</b></div>
+              <div><span>Storage</span><b>Postgres (SQLite for local smoke)</b></div>
+              <div><span>Snapshot</span><b>2026-08-30 · main@1225865</b></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">The problem</div>
+          <h2>Agent work is real work that lives in a scrollback buffer</h2>
+          <p class="lede">Every capable coding agent already has a runtime. None of them has a shared one.</p>
+          <div class="body">
+            <div class="grid g2">
+              <div class="card">
+                <span class="k">what breaks</span>
+                <h3>State dies with the terminal</h3>
+                <p>Decisions, blockers, review outcomes and "who is doing what" exist only in chat history. A restart, a compaction or a closed tab erases them.</p>
+              </div>
+              <div class="card">
+                <span class="k">what breaks</span>
+                <h3>No shared view across tools</h3>
+                <p>Two agents from two vendors working the same repository cannot see each other's tasks, findings or claims. The human becomes the message bus.</p>
+              </div>
+              <div class="card">
+                <span class="k">what breaks</span>
+                <h3>Quality is asserted, not evidenced</h3>
+                <p>"Tests pass" is prose. There is no structured record of what was reviewed, what QA actually ran, or which commit it ran against.</p>
+              </div>
+              <div class="card">
+                <span class="k">what breaks</span>
+                <h3>Continuity is manual</h3>
+                <p>Context limits force compaction. Whatever the agent did not deliberately write down before that point is unrecoverable.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">What Codorq is</div>
+          <h2>A coordination layer above each tool's agent runtime</h2>
+          <p class="lede">
+            Codorq does not replace Claude Code, Codex, Antigravity or OpenCode, and it does not run the model.
+            Each tool keeps its own loop, its own context and its own execution. Codorq owns what is shared between them.
+          </p>
+          <div class="body">
+            <div class="grid g3">
+              <div class="card">
+                <h3>Each tool keeps</h3>
+                <p>Its prompt loop, its context window, its file edits, its own tool calls, its own compaction strategy.</p>
+              </div>
+              <div class="card">
+                <h3>Codorq owns</h3>
+                <p>Identity and presence, the task graph, stage routing, review findings, QA evidence, memory, channels, terminal bindings.</p>
+              </div>
+              <div class="card">
+                <h3>The operator gets</h3>
+                <p>One board, one roster, one audit trail — independent of which vendor's agent happened to do the work.</p>
+              </div>
+            </div>
+            <div class="note">
+              The contract is MCP. Any agent tool that can speak MCP can join a workspace; nothing about the
+              coordination model is specific to one vendor.
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Orchestration surface</div>
+          <h2>One workspace, many agent tools</h2>
+          <p class="lede">Families are first-class in the runtime, not a configuration afterthought.</p>
+          <div class="body">
+            <table class="matrix">
+              <thead>
+                <tr><th>Family</th><th>Role in the runtime</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>claude</td><td>Terminal-backed execution agent; skill-driven Codorq protocol; hook-bound session identity.</td><td><span class="pill now">Supported</span></td></tr>
+                <tr><td>codex</td><td>Terminal-backed execution agent with its own launcher and prompt-injection path.</td><td><span class="pill now">Supported</span></td></tr>
+                <tr><td>antigravity</td><td>Execution agent family with dedicated guidance and launch handling.</td><td><span class="pill now">Supported</span></td></tr>
+                <tr><td>opencode</td><td>Execution agent family; the native TUI is the default terminal mode.</td><td><span class="pill now">Supported</span></td></tr>
+                <tr><td>human</td><td>The operator as a real participant: claims, approvals, review and QA are attributable.</td><td><span class="pill now">Supported</span></td></tr>
+                <tr><td>system</td><td>Runtime-authored events — lead transitions, recovery, scheduler actions.</td><td><span class="pill now">Supported</span></td></tr>
+              </tbody>
+            </table>
+            <div class="note">
+              Source of truth for this list is <code>src/shared-agent-families.ts</code>; the four execution
+              families are exported separately from <code>human</code> and <code>system</code>.
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Architecture</div>
+          <h2>Three planes</h2>
+          <div class="body">
+            <div class="planes">
+              <div class="plane">
+                <h3>Control plane</h3>
+                <div class="sub">MCP runtime</div>
+                <ul class="clean">
+                  <li><strong>85 MCP tools</strong> covering workspaces, agents, tasks, releases, findings, QA, memory, channels and approvals.</li>
+                  <li>Validates every status transition against an explicit table — invalid moves are refused, not logged.</li>
+                  <li>Persists an audit event per mutation and applies response budgets so payloads stay context-cheap.</li>
+                </ul>
+              </div>
+              <div class="plane">
+                <h3>Execution plane</h3>
+                <div class="sub">Agents and terminals</div>
+                <ul class="clean">
+                  <li>Agent instances register, heartbeat, claim work and route it forward with evidence.</li>
+                  <li>Terminal control plane binds agents to tmux panes and WezTerm tabs for liveness and delivery.</li>
+                  <li>Per-agent git worktrees keep parallel work from colliding on shared hot files.</li>
+                </ul>
+              </div>
+              <div class="plane">
+                <h3>Operator plane</h3>
+                <div class="sub">Local web cockpit</div>
+                <ul class="clean">
+                  <li>Live board of what is claimed, blocked, in review and waiting on a human.</li>
+                  <li>Inspect, route, unblock, approve, launch and focus agents from one browser tab.</li>
+                  <li>Channels are attention transport; the durable answer always comes from the control plane.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Participants</div>
+          <h2>Operator, lead, agents</h2>
+          <p class="lede">Three levels of authority, deliberately separated so nobody has to be the message bus.</p>
+          <div class="body">
+            <div class="grid g3" style="margin-bottom:16px">
+              <div class="card">
+                <span class="k">human</span>
+                <h3>Operator</h3>
+                <p>Sets goals, priorities, the workspace team and its roles. Matches agent capability to task complexity to balance quality, token use and cost, and keeps final merge and release decisions.</p>
+              </div>
+              <div class="card">
+                <span class="k">role: lead</span>
+                <h3>Lead</h3>
+                <p>Drives the board: routes work by role, unblocks, sweeps stale tasks, requests review and QA. One lead per workspace, with recorded transitions.</p>
+              </div>
+              <div class="card">
+                <span class="k">7 execution roles</span>
+                <h3>Agents</h3>
+                <p>Claim work matching their roles, produce evidence, and hand off through explicit stages.</p>
+              </div>
+            </div>
+            <table class="matrix">
+              <thead><tr><th>Role</th><th>Responsibility</th></tr></thead>
+              <tbody>
+                <tr><td>lead</td><td>Coordination, routing, unblocking, merge decisions.</td></tr>
+                <tr><td>reviewer</td><td>Reviews against acceptance criteria and test plan; produces structured findings.</td></tr>
+                <tr><td>qa</td><td>Verifies against the test plan and records evidence-backed QA results.</td></tr>
+                <tr><td>dev · backend_dev · frontend_dev · docs_dev · maintenance_dev</td><td>Implementation roles used for routing, so work reaches an agent that can actually do it.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Durable work</div>
+          <h2>A persistent task graph, not a to-do list</h2>
+          <div class="body">
+            <div class="grid g2" style="margin-bottom:16px">
+              <div class="card">
+                <span class="k">hierarchy</span>
+                <h3>Summary tasks over executable tasks</h3>
+                <p>A summary task carries the goal and its living brief. Executable children carry acceptance criteria, a test plan, complexity and required roles. Every child knows its parent and its summary.</p>
+              </div>
+              <div class="card">
+                <span class="k">dependencies</span>
+                <h3>Explicit predecessors</h3>
+                <p>Dependencies are edges, not comments. The runtime can answer what is genuinely ready, what is on the critical path, and what a given task unblocks.</p>
+              </div>
+              <div class="card">
+                <span class="k">bounded metadata</span>
+                <h3>A metadata contract</h3>
+                <p>Only contracted keys stay on the task row — evidence, handoff, implementation notes, review instructions. Anything else is archived into history rather than silently bloating the record the next reader sees.</p>
+              </div>
+              <div class="card">
+                <span class="k">survives everything</span>
+                <h3>Restart-proof</h3>
+                <p>The graph outlives sessions, compaction, agent expiry and tool switches. A new agent reads the record, not the scrollback.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Lifecycle</div>
+          <h2>Twelve statuses, one enforced transition table</h2>
+          <p class="lede">Stages are not labels. The runtime refuses transitions that are not in the table.</p>
+          <div class="body">
+            <div class="flow" style="margin-bottom:14px">
+              <div class="step"><span class="n">01</span><b>draft</b><span class="d">Captured, not yet executable.</span></div>
+              <div class="step"><span class="n">02</span><b>ready</b><span class="d">Implementation backlog. Claimable by role.</span></div>
+              <div class="step"><span class="n">03</span><b>in_progress</b><span class="d">Claimed by one agent, actively worked.</span></div>
+              <div class="step"><span class="n">04</span><b>ready_for_review</b><span class="d">Handed off with evidence.</span></div>
+              <div class="step"><span class="n">05</span><b>review_in_progress</b><span class="d">A reviewer owns it.</span></div>
+            </div>
+            <div class="flow" style="margin-bottom:14px">
+              <div class="step"><span class="n">06</span><b>changes_required</b><span class="d">Findings block it; returns through in_progress.</span></div>
+              <div class="step"><span class="n">07</span><b>ready_for_qa</b><span class="d">Review passed.</span></div>
+              <div class="step"><span class="n">08</span><b>qa_in_progress</b><span class="d">QA owns it.</span></div>
+              <div class="step"><span class="n">09</span><b>qa_failed</b><span class="d">Evidence contradicts the claim.</span></div>
+              <div class="step"><span class="n">10</span><b>tested</b><span class="d">QA passed; awaiting serial integration.</span></div>
+              <div class="step"><span class="n">11</span><b>done</b><span class="d">Terminal. Lead-closed with a delivery receipt.</span></div>
+            </div>
+            <div class="grid g2">
+              <div class="card"><h3>blocked</h3><p>An explicit state with a reason, reachable from ready, in_progress, changes_required and qa_failed — so a stall is visible instead of silent.</p></div>
+              <div class="card"><h3>cancelled</h3><p>Terminal. Reachable from every non-terminal status, so abandoned work leaves the board honestly.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Routing</div>
+          <h2>Work finds an agent; an agent does not hunt for work</h2>
+          <div class="body">
+            <div class="grid g2" style="margin-bottom:16px">
+              <div class="card">
+                <span class="k">by role, not by name</span>
+                <h3>Role routing</h3>
+                <p>A task declares the roles it needs. Any eligible agent can claim it. Pinning a concrete agent id is avoided on purpose — rosters churn, and a pin to a dead agent silently blocks the work.</p>
+              </div>
+              <div class="card">
+                <span class="k">stage-aware</span>
+                <h3>Stage routing</h3>
+                <p>Review-bound work goes to <code>ready_for_review</code>, QA-bound work to <code>ready_for_qa</code>. Generic <code>ready</code> is implementation backlog only, so a handoff cannot be mistaken for new work.</p>
+              </div>
+              <div class="card">
+                <span class="k">separation of duties</span>
+                <h3>SoD by default</h3>
+                <p>The agent that implemented a task does not review or QA it. Enforcement is per agent identity, not per vendor family.</p>
+              </div>
+              <div class="card">
+                <span class="k">liveness</span>
+                <h3>Claim discipline</h3>
+                <p><code>in_progress</code> is not a reservation: a claim must be followed by real work evidence, and silent claims surface as stale for the lead to recover.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Modes</div>
+          <h2>Team mode and solo mode</h2>
+          <p class="lede">The same workflow, with the separation-of-duties gate either enforced or deliberately relaxed.</p>
+          <div class="body">
+            <div class="grid g2" style="margin-bottom:16px">
+              <div class="card" style="border-left:3px solid var(--accent)">
+                <span class="k">default</span>
+                <h3>Team mode</h3>
+                <p>Multiple agents share the workspace. Implementation, review and QA must be done by different agent identities. Findings and QA results come from someone other than the author, which is the point of having them.</p>
+              </div>
+              <div class="card" style="border-left:3px solid var(--accent-2)">
+                <span class="k">per-task opt-in</span>
+                <h3>Solo mode</h3>
+                <p>One agent carries a task through every stage. Set on the task via a workflow mode of <code>solo</code>, which relaxes the SoD gate while keeping the stages, the findings and the evidence trail intact.</p>
+              </div>
+            </div>
+            <div class="grid g2">
+              <div class="card">
+                <h3>Why keep the stages in solo mode</h3>
+                <p>The value of review and QA is not only a second pair of eyes — it is a forced change of altitude and a durable record. A solo agent that must file findings against its own work still catches more than one that just declares completion.</p>
+              </div>
+              <div class="card">
+                <h3>Honest boundary</h3>
+                <p>Solo is a per-task routing flag, not a workspace-wide switch. There is no global "solo workspace" toggle in the runtime today.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Memory</div>
+          <h2>Ten scopes, and a wall between captured and accepted</h2>
+          <div class="body">
+            <div class="grid g4" style="margin-bottom:14px">
+              <div class="card"><span class="k">who</span><h3>global · preferences</h3><p>Operator-wide rules and preferences that outlive any one project.</p></div>
+              <div class="card"><span class="k">where</span><h3>workspace · repo · family</h3><p>Truth scoped to a workspace, a repository, or one agent family's quirks.</p></div>
+              <div class="card"><span class="k">what</span><h3>task · session · collaboration</h3><p>Active execution state, handovers and status for work in flight.</p></div>
+              <div class="card"><span class="k">learned</span><h3>lessons · insights</h3><p>Decisions, recurring failure patterns and things that must not be relearned.</p></div>
+            </div>
+            <div class="grid g2">
+              <div class="card">
+                <h3>Capture is not acceptance</h3>
+                <p>Raw capture and curated memory are separate. Candidates can be created, listed and updated, and an operator promotes them into accepted memory. Every entry carries provenance, so a claim can be traced to where it came from.</p>
+              </div>
+              <div class="card">
+                <h3>Scope decides visibility</h3>
+                <p>Scope is not a tag — it determines what an agent reads at bootstrap and what a workspace deletion takes with it. A preference written at the wrong scope is either invisible or contagious.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Memory</div>
+          <h2>Distillation is real, off by default, and review-gated</h2>
+          <p class="lede">The honest version of the "memory that improves itself" claim.</p>
+          <div class="body">
+            <div class="grid g3" style="margin-bottom:16px">
+              <div class="card">
+                <span class="k">CODORQ_DISTILL_ENABLED</span>
+                <h3>Off unless enabled <span class="pill opt">Opt-in</span></h3>
+                <p>The distillation scheduler is disabled by default. Nothing runs against your memory unless an operator turns it on explicitly.</p>
+              </div>
+              <div class="card">
+                <span class="k">CODORQ_DISTILL_REQUIRE_REVIEW</span>
+                <h3>Review required by default</h3>
+                <p>Even when enabled, distilled output defaults to producing candidates for human review rather than writing accepted memory directly.</p>
+              </div>
+              <div class="card">
+                <span class="k">schedule · scope · families</span>
+                <h3>Bounded run</h3>
+                <p>Runs on a configured schedule, at a configured scope, over a bounded number of sessions, for the agent families you name.</p>
+              </div>
+            </div>
+            <div class="note">
+              What is <em>not</em> claimed: automatic contradiction resolution and unattended auto-apply into curated
+              memory are not how this is meant to be run. The design point is a reviewable pipeline, not an oracle.
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Continuity</div>
+          <h2>Sessions end. The work does not.</h2>
+          <div class="body">
+            <div class="flow" style="margin-bottom:16px">
+              <div class="step"><span class="n">register</span><b>Identity</b><span class="d">An agent instance binds to a session and a terminal pane.</span></div>
+              <div class="step"><span class="n">heartbeat</span><b>Presence</b><span class="d">Liveness is observed, not assumed.</span></div>
+              <div class="step"><span class="n">stale</span><b>Detection</b><span class="d">A silent claim is surfaced instead of rotting.</span></div>
+              <div class="step"><span class="n">expiry</span><b>Release</b><span class="d">Presence lapses; the work stays on the board.</span></div>
+              <div class="step"><span class="n">reclaim</span><b>Recovery</b><span class="d">A returning session adopts its bound identity rather than minting a duplicate.</span></div>
+            </div>
+            <div class="grid g2">
+              <div class="card">
+                <span class="k">before compaction</span>
+                <h3>Checkpoint, then compact</h3>
+                <p>An agent nearing its context limit writes a structured checkpoint — active task, status, touched files, next steps, open questions — which is re-injected after compaction. Compaction is lossy; unwritten reasoning is simply gone.</p>
+              </div>
+              <div class="card">
+                <span class="k">across agents</span>
+                <h3>Handover is a record, not a message</h3>
+                <p>The next agent — possibly from another vendor, days later — reads task evidence, findings, QA results and memory. Nothing important depends on a terminal that is still open.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Quality</div>
+          <h2>Review and QA produce records, not opinions</h2>
+          <div class="body">
+            <div class="grid g2" style="margin-bottom:16px">
+              <div class="card">
+                <span class="k">review findings</span>
+                <h3>Structured, addressable, tracked</h3>
+                <p>A finding has a severity, a category, a status and a task. Work returns as <code>changes_required</code> because specific findings block it — and those findings stay open until someone resolves them.</p>
+              </div>
+              <div class="card">
+                <span class="k">qa results</span>
+                <h3>Evidence, or it did not happen</h3>
+                <p>QA records what was actually run, against which commit, with what outcome. "Green gates" asserted in prose is exactly the failure mode this replaces.</p>
+              </div>
+            </div>
+            <div class="grid g3">
+              <div class="card"><h3>Completion means the record</h3><p>A task is complete when the durable record carries the branch, the commit, the files and the checks — not when the code was written.</p></div>
+              <div class="card"><h3>done ≠ merged</h3><p>Codorq <code>done</code> is a workflow state. Merging to git is a separate, human-owned action, and the distinction is deliberate.</p></div>
+              <div class="card"><h3>Rare protected exceptions</h3><p>Routine permission prompts remain inside each agent tool. Codorq records an explicit approval only for the uncommon protected actions that need a durable authorization trail.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Operator UI</div>
+          <h2>The local cockpit</h2>
+          <p class="lede">One browser tab that answers "what is happening right now, and what needs me".</p>
+          <div class="body">
+            <table class="matrix">
+              <thead><tr><th>Group</th><th>Tabs</th><th>What it answers</th></tr></thead>
+              <tbody>
+                <tr><td>Cockpit</td><td>Home</td><td>The single attention view: what is blocked, claimed, awaiting review or waiting on a human.</td></tr>
+                <tr><td>Work</td><td>Workspaces · Tasks · Review / QA · Memory</td><td>The durable state — the graph, the findings, the QA evidence, the curated memory.</td></tr>
+                <tr><td>Agents</td><td>Roster</td><td>Who is live, which family, which roles, which pane, and what each one is on.</td></tr>
+                <tr><td>Observability</td><td>Live timeline · Logs · Executions · Channels</td><td>What actually happened, in order, with the raw runtime detail underneath.</td></tr>
+                <tr><td>Admin</td><td>Admin</td><td>Runtime configuration and operator-only controls.</td></tr>
+              </tbody>
+            </table>
+            <div class="note">
+              The cockpit reads the same control plane the agents write to. It is a window onto the runtime,
+              never a second source of truth.
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Deployment reality</div>
+          <h2>What you need, and what degrades gracefully</h2>
+          <div class="body">
+            <table class="matrix" style="margin-bottom:14px">
+              <thead><tr><th>Environment</th><th>What works</th></tr></thead>
+              <tbody>
+                <tr><td>Core MCP only</td><td>Full durable runtime: tasks, memory, channels, review, QA, cockpit. No pane control or prompt delivery. tmux is not required.</td></tr>
+                <tr><td>Terminal, no tmux</td><td>Core runtime plus tab-title sync in WezTerm-compatible terminals.</td></tr>
+                <tr><td>tmux, no WezTerm</td><td>Pane layout and binding, attach/detach, pane titles, pane-level prompt delivery.</td></tr>
+                <tr><td>tmux + WezTerm</td><td>Full integration: GUI window launch, focus, tab titles, per-pane agent identity.</td></tr>
+              </tbody>
+            </table>
+            <div class="grid g2">
+              <div class="card"><h3>Storage</h3><p>Postgres is the runtime for serious multi-agent work. SQLite is for smoke tests and local single-agent use, not shared contention.</p></div>
+              <div class="card"><h3>Prerequisites</h3><p>Preflight checks the binaries and configuration it depends on. It reports what is missing; it does not install operating-system prerequisites for you.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">Boundaries</div>
+          <h2>What is true today, and what is not</h2>
+          <p class="lede">The claims worth making are the ones that survive being checked.</p>
+          <div class="body">
+            <table class="matrix">
+              <thead><tr><th>Capability</th><th>State</th><th>Detail</th></tr></thead>
+              <tbody>
+                <tr><td>Durable coordination</td><td><span class="pill now">Current</span></td><td>Workspaces, agents, task graph, findings, QA, memory, channels, audit events.</td></tr>
+                <tr><td>Multi-family orchestration</td><td><span class="pill now">Current</span></td><td>Four execution families plus human and system participants in one workspace.</td></tr>
+                <tr><td>Terminal control plane</td><td><span class="pill now">Current</span></td><td>tmux and WezTerm binding, liveness, prompt delivery; degrades cleanly without either.</td></tr>
+                <tr><td>Operator cockpit</td><td><span class="pill now">Current</span></td><td>Five groups, eleven tabs, reading the same control plane the agents write to.</td></tr>
+                <tr><td>Solo mode</td><td><span class="pill opt">Per task</span></td><td>A task-level routing flag that relaxes separation of duties. No workspace-wide switch.</td></tr>
+                <tr><td>Memory distillation</td><td><span class="pill opt">Opt-in</span></td><td>Implemented, disabled by default, review-gated by default, bounded by schedule and scope.</td></tr>
+                <tr><td>Semantic memory search</td><td><span class="pill opt">Opt-in</span></td><td>Requires provider configuration and a backfill; off by default.</td></tr>
+                <tr><td>Unattended auto-apply of distilled memory</td><td><span class="pill plan">Not claimed</span></td><td>Automatic contradiction resolution without human review is not the intended operating model.</td></tr>
+                <tr><td>Hosted / multi-tenant runtime</td><td><span class="pill plan">Not current</span></td><td>Codorq is local-first by design. There is no hosted control plane.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="slide">
+          <div class="eyebrow">In one line</div>
+          <h2>Codorq is the shared source of truth for agent work</h2>
+          <div class="body">
+            <p class="lede" style="font-size:1.1rem;max-width:74ch">
+              Each agent tool keeps its own runtime. Codorq keeps the part that has to be shared, has to be
+              trusted, and has to still be there tomorrow.
+            </p>
+            <div class="stat" style="margin:26px 0 30px">
+              <div><b>85</b><span>MCP tools in the control plane (source f3d17c6a, 2026-11-18)</span></div>
+              <div><b>13</b><span>enforced workflow statuses</span></div>
+              <div><b>10</b><span>memory scopes</span></div>
+              <div><b>4</b><span>execution agent families</span></div>
+            </div>
+            <div class="grid g3">
+              <div class="card"><h3>Visible</h3><p>Who is live, what is claimed, what is blocked, what needs a human.</p></div>
+              <div class="card"><h3>Reviewable</h3><p>Findings and QA evidence attached to the work, not asserted in chat.</p></div>
+              <div class="card"><h3>Resumable</h3><p>Survives restarts, compaction, agent expiry and switching tools.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="bar">
+          <span class="mono">Codorq product presentation</span>
+          <span class="dots" id="dots"></span>
+          <span class="mono" id="counter">1 / 18</span>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      const slides = Array.from(document.querySelectorAll('.slide'))
+      const dotsEl = document.getElementById('dots')
+      const counter = document.getElementById('counter')
+      let index = 0
+
+      slides.forEach((_, i) => {
+        const b = document.createElement('button')
+        b.className = 'dot'
+        b.type = 'button'
+        b.setAttribute('aria-label', 'Slide ' + (i + 1))
+        b.addEventListener('click', () => show(i))
+        dotsEl.appendChild(b)
+      })
+      const dots = Array.from(dotsEl.children)
+
+      function show(next) {
+        index = Math.max(0, Math.min(slides.length - 1, next))
+        slides.forEach((s, i) => s.classList.toggle('active', i === index))
+        dots.forEach((d, i) => d.classList.toggle('on', i === index))
+        counter.textContent = (index + 1) + ' / ' + slides.length
+        if (location.hash !== '#' + (index + 1)) {
+          history.replaceState(null, '', '#' + (index + 1))
+        }
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(index + 1) }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(index - 1) }
+        else if (e.key === 'Home') { e.preventDefault(); show(0) }
+        else if (e.key === 'End') { e.preventDefault(); show(slides.length - 1) }
+      })
+
+      const stage = document.getElementById('stage')
+      function fit() {
+        const pad = 24
+        const scale = Math.min(
+          (window.innerWidth - pad) / 1280,
+          (window.innerHeight - pad) / 720
+        )
+        stage.style.transform = 'scale(' + scale + ')'
+      }
+      window.addEventListener('resize', fit)
+
+      const fromHash = parseInt((location.hash || '').slice(1), 10)
+      show(Number.isFinite(fromHash) && fromHash > 0 ? fromHash - 1 : 0)
+      fit()
+    </script>
+  </body>
+</html>

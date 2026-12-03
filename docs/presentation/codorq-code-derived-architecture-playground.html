@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Codorq — Code-Derived Architecture Playground</title>
+<meta name="viewport" content="width=1280" />
+<style>
+  :root{
+    --bg:#071719;
+    --bg-2:#0a1f22;
+    --panel:#0d262a;
+    --panel-2:#0f2e33;
+    --line:#1d4147;
+    --mint:#7ef1cc;
+    --mint-dim:#46a487;
+    --blue:#64c9ff;
+    --blue-dim:#3a7fa3;
+    --amber:#ffad48;
+    --amber-dim:#a96f24;
+    --rose:#ff7a8a;
+    --text:#dff3ef;
+    --text-dim:#8aa9a7;
+    --text-mute:#5e7d7c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif}
+  a{color:var(--mint);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mint)}
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+  aside{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:var(--bg-2);padding:22px 18px;overflow-y:auto}
+  aside h1{font-size:14px;margin:0 0 4px;color:var(--mint);letter-spacing:.04em;text-transform:uppercase}
+  aside .sub{font-size:11px;color:var(--text-mute);margin-bottom:18px}
+  aside nav{display:flex;flex-direction:column;gap:2px}
+  aside nav a{display:block;padding:7px 10px;border-radius:6px;font-size:13px;color:var(--text-dim);border-left:2px solid transparent}
+  aside nav a:hover{background:var(--panel);color:var(--text);text-decoration:none}
+  aside nav a.active{background:var(--panel-2);color:var(--mint);border-left-color:var(--mint)}
+  aside .footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--text-mute)}
+  aside .footer kbd{background:var(--panel);border:1px solid var(--line);padding:1px 5px;border-radius:3px;color:var(--text-dim)}
+  main{padding:46px 56px 80px;max-width:1100px}
+  section{padding-top:48px;margin-bottom:24px;scroll-margin-top:20px}
+  section:first-child{padding-top:0}
+  section h2{font-size:26px;margin:0 0 6px;color:var(--mint);letter-spacing:.01em}
+  section .lead{font-size:14.5px;color:var(--text-dim);margin:0 0 22px;max-width:780px}
+  .hero{padding:24px 28px;background:linear-gradient(135deg,var(--panel) 0%,var(--bg-2) 100%);border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
+  .hero h2{margin-top:0}
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--text-dim)}
+  .pill b{color:var(--mint);font-weight:600}
+  .grid{display:grid;gap:14px}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:14px;color:var(--blue);letter-spacing:.02em}
+  .card .meta{font-size:11px;color:var(--text-mute);margin-bottom:8px}
+  .card p{margin:6px 0 0;color:var(--text-dim);font-size:13px}
+  .card ul{margin:8px 0 0;padding-left:18px;color:var(--text-dim);font-size:12.5px}
+  .card ul li{margin-bottom:3px}
+  .card .ref{display:block;font:11px ui-monospace,Menlo,monospace;color:var(--mint-dim);margin-top:8px;word-break:break-all}
+
+  .planes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:8px}
+  .plane{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .plane .cap{font-size:11px;color:var(--amber);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .plane h3{margin:0 0 6px;font-size:15px;color:var(--mint)}
+  .plane p{margin:0;font-size:12.5px;color:var(--text-dim)}
+
+  .layer-stack{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+  .layer{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .layer-head{display:grid;grid-template-columns:36px 1fr 120px 30px;gap:14px;align-items:center;padding:12px 16px;cursor:pointer;user-select:none}
+  .layer-head:hover{background:var(--panel-2)}
+  .layer-head .num{font:13px ui-monospace,Menlo,monospace;color:var(--amber)}
+  .layer-head .title{font-size:14px;color:var(--text)}
+  .layer-head .domain{font-size:11px;color:var(--text-mute);text-align:right;letter-spacing:.06em;text-transform:uppercase}
+  .layer-head .chev{color:var(--text-mute);transition:transform .15s}
+  .layer.open .layer-head .chev{transform:rotate(90deg);color:var(--mint)}
+  .layer-body{display:none;padding:0 16px 14px;border-top:1px dashed var(--line);background:var(--bg-2)}
+  .layer.open .layer-body{display:block}
+  .layer-body .blurb{font-size:12.5px;color:var(--text-dim);margin:10px 0 10px}
+  .module{font:12px ui-monospace,Menlo,monospace;padding:5px 8px;border-radius:4px;background:var(--panel);margin:3px 0;color:var(--text-dim);border-left:2px solid var(--mint-dim)}
+  .module b{color:var(--mint);font-weight:600}
+  .module span.note{color:var(--text-mute);margin-left:6px}
+
+  .tool-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .tool-controls input{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px 12px;font:13px inherit;min-width:240px;outline:none}
+  .tool-controls input:focus{border-color:var(--mint)}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--text-dim);cursor:pointer;user-select:none}
+  .chip:hover{border-color:var(--mint-dim);color:var(--text)}
+  .chip.active{background:var(--panel-2);border-color:var(--mint);color:var(--mint)}
+  .chip .count{color:var(--text-mute);font-size:11px}
+  .chip.active .count{color:var(--mint-dim)}
+  .tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+  .tool{background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--blue-dim);border-radius:5px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .tool .name{font:12px ui-monospace,Menlo,monospace;color:var(--text)}
+  .tool .domain{font-size:10px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.06em}
+  .tool[data-domain="workspace"]{border-left-color:#7ef1cc}
+  .tool[data-domain="task"]{border-left-color:#64c9ff}
+  .tool[data-domain="review"]{border-left-color:#ffad48}
+  .tool[data-domain="qa"]{border-left-color:#ff7a8a}
+  .tool[data-domain="agent"]{border-left-color:#c794f0}
+  .tool[data-domain="memory"]{border-left-color:#88e088}
+  .tool[data-domain="channel"]{border-left-color:#ff9bdf}
+  .tool[data-domain="session"]{border-left-color:#9bb8ff}
+  .tool[data-domain="workflow"]{border-left-color:#ffdf6b}
+  .empty{padding:20px;text-align:center;color:var(--text-mute);font-size:12px}
+
+  .lifecycle{margin-top:14px}
+  .lc-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .lc-node{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-size:12px;cursor:pointer;user-select:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}
+  .lc-node:hover{border-color:var(--mint-dim)}
+  .lc-node.active{background:var(--panel-2);border-color:var(--mint);color:var(--mint)}
+  .lc-node .label{font:12px ui-monospace,Menlo,monospace}
+  .lc-node .tag{font-size:10px;color:var(--text-mute);text-transform:uppercase}
+  .lc-node[data-kind="terminal"]{opacity:.7}
+  .lc-detail{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--mint);border-radius:6px;padding:14px 18px}
+  .lc-detail h4{margin:0 0 4px;font:13px ui-monospace,Menlo,monospace;color:var(--mint)}
+  .lc-detail p{margin:6px 0 8px;font-size:13px;color:var(--text-dim)}
+  .lc-detail .next{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .lc-detail .next .pill{cursor:pointer;font-size:11.5px;background:var(--bg-2)}
+  .lc-detail .next .pill:hover{border-color:var(--mint);color:var(--mint)}
+
+  .matrix{display:grid;grid-template-columns:160px repeat(6,1fr);gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:12px}
+  .matrix > div{padding:8px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+  .matrix > div:last-child,.matrix > div:nth-child(7n){border-right:none}
+  .matrix .h{background:var(--panel-2);color:var(--mint);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .matrix .r{background:var(--panel);color:var(--text-dim);font:12px ui-monospace,Menlo,monospace}
+  .matrix .y{color:var(--mint);text-align:center}
+  .matrix .n{color:var(--text-mute);text-align:center}
+
+  .ref-list{font:11.5px ui-monospace,Menlo,monospace;color:var(--text-dim);background:var(--bg-2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:10px}
+  .ref-list b{color:var(--mint)}
+  .ref-list .line{padding:2px 0}
+
+  .callout{padding:14px 18px;border-left:3px solid var(--amber);background:var(--panel-2);border-radius:0 6px 6px 0;margin-top:14px;font-size:13px;color:var(--text-dim)}
+  .callout b{color:var(--amber)}
+
+  .footer-meta{margin-top:48px;padding-top:24px;border-top:1px solid var(--line);font-size:11.5px;color:var(--text-mute)}
+</style>
+</head>
+<body>
+    <a href="codorq-overview.html" style="position:fixed;top:10px;right:12px;z-index:9999;font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c6b5b;background:#fffdf8;border:1px solid #d7d0c3;border-radius:999px;padding:6px 11px;">&#8592; Overview</a>
+
+<div class="layout">
+  <aside>
+    <h1>Codorq</h1>
+    <div class="sub">Code-derived architecture &middot; playground</div>
+    <nav id="nav">
+      <a href="#planes" data-target="planes">Four planes</a>
+      <a href="#layers" data-target="layers">Layer explorer</a>
+      <a href="#mcp" data-target="mcp">MCP surface</a>
+      <a href="#lifecycle" data-target="lifecycle">Task lifecycle</a>
+      <a href="#review" data-target="review">Review &amp; QA</a>
+      <a href="#memory" data-target="memory">Memory subsystem</a>
+      <a href="#channels" data-target="channels">Channels &amp; SSE</a>
+      <a href="#terminal" data-target="terminal">Terminal control</a>
+      <a href="#storage" data-target="storage">Storage</a>
+    </nav>
+    <div class="footer">
+      <div>Keys: <kbd>↑</kbd>/<kbd>↓</kbd> in menu, <kbd>j</kbd>/<kbd>k</kbd> anywhere</div>
+      <div style="margin-top:6px">Sourced from <code>src/</code>, <code>web/src/</code></div>
+    </div>
+  </aside>
+
+  <main>
+    <section id="planes">
+      <div class="hero">
+        <h2>Codorq is a coordination runtime, derived from its own source tree</h2>
+        <p class="lead">Codorq is the shared coordination layer around coding agents: it gives them durable roles, tasks, review gates, QA evidence, memory, terminal sessions, and a live operator cockpit. This view was refreshed against the TypeScript codebase on 2026-08-30 at <code>main@1225865</code>; modules, tools and lifecycle states come from <code>src/</code> and <code>web/src/</code>.</p>
+        <div class="pill-row">
+          <span class="pill"><b>coordination</b> runtime</span>
+          <span class="pill"><b id="stat-tools">85</b> MCP tools</span>
+          <span class="pill"><b id="stat-tables">44</b> SQLite tables</span>
+          <span class="pill"><b id="stat-statuses">12</b> task statuses</span>
+          <span class="pill"><b id="stat-roles">8</b> agent roles</span>
+          <span class="pill"><b id="stat-families">4</b> execution families</span>
+          <span class="pill"><b id="stat-layers">9</b> runtime layers</span>
+        </div>
+      </div>
+
+      <div class="planes">
+        <div class="plane">
+          <div class="cap">Plane 1</div>
+          <h3>Coordination</h3>
+          <p>Workspaces, agents, leads, channels. The "who is doing what, with whom" plane.</p>
+        </div>
+        <div class="plane">
+          <div class="cap">Plane 2</div>
+          <h3>Delivery</h3>
+          <p>Tasks, dependencies, summary-task workflow, review findings, QA results.</p>
+        </div>
+        <div class="plane">
+          <div class="cap">Plane 3</div>
+          <h3>Knowledge</h3>
+          <p>Memory scopes, files, snapshots, sensitivity, distillation runs.</p>
+        </div>
+        <div class="plane">
+          <div class="cap">Plane 4</div>
+          <h3>Execution</h3>
+          <p>Sessions, tmux orchestrator, WezTerm controller, launchers, watchdog.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="layers">
+      <h2>Layer explorer</h2>
+      <p class="lead">Each layer is a thin slice through <code>src/</code>. Click a row to reveal the actual modules and a one-line note about what they do.</p>
+      <div class="layer-stack" id="layer-stack"></div>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP surface</h2>
+      <p class="lead">Codorq exposes its runtime to agents through a Model Context Protocol server (<code>src/mcp/server.ts</code>). The tool list below documents 60 entries from the 2026-08-30 snapshot. The default MCP manifest at <code>f3d17c6a</code> has 85 tools. Filter or search the documented entries.</p>
+
+      <div class="tool-controls">
+        <input id="tool-search" type="text" placeholder="search tool name..." />
+        <div id="domain-chips"></div>
+      </div>
+      <div class="tool-grid" id="tool-grid"></div>
+      <div id="tool-empty" class="empty" style="display:none">No tools match this filter.</div>
+    </section>
+
+    <section id="lifecycle">
+      <h2>Task lifecycle</h2>
+      <p class="lead">The delivery state machine has 12 statuses. Click any status to see what transitions out of it. Edges come straight from <code>TASK_STATUS_TRANSITIONS</code> in <code>src/tasks/status.ts</code>.</p>
+
+      <div class="lifecycle">
+        <div class="lc-row" id="lc-row"></div>
+        <div class="lc-detail" id="lc-detail">
+          <h4 id="lc-name">draft</h4>
+          <p id="lc-note"></p>
+          <div>Next allowed transitions:</div>
+          <div class="next" id="lc-next"></div>
+        </div>
+      </div>
+
+      <div class="callout"><b>Gate.</b> <code>draft → ready</code> requires acceptance criteria, a test plan, and role or agent ownership; the runtime rejects ready transitions that miss those.</div>
+    </section>
+
+    <section id="review">
+      <h2>Review &amp; QA</h2>
+      <p class="lead">Reviews and QA are first-class records, not chat. Findings and QA results have their own tables, MCP tools, and status transitions.</p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Reviewer flow</h3>
+          <div class="meta">in_progress → ready_for_review → review_in_progress → {changes_required, ready_for_qa}</div>
+          <ul>
+            <li>Findings via <code>review_finding_create</code> with severity, location, evidence.</li>
+            <li>Updates via <code>review_finding_update</code> for resolution and follow-ups.</li>
+            <li>List with <code>review_finding_list</code>, scoped by task or status.</li>
+          </ul>
+          <span class="ref">src/core/findings.ts &middot; src/mcp/server.ts (review tools) &middot; web/src/ReviewTab.tsx</span>
+        </div>
+        <div class="card">
+          <h3>QA flow</h3>
+          <div class="meta">ready_for_qa → qa_in_progress → {qa_failed, done}</div>
+          <ul>
+            <li><code>qa_result_add</code> records the outcome, executed checks, failing checks, and notes.</li>
+            <li><code>qa_result_list</code> surfaces history for a task.</li>
+            <li>QA may bounce work back to <code>in_progress</code> via <code>qa_failed</code>.</li>
+          </ul>
+          <span class="ref">src/core/findings.ts &middot; src/db/schema.ts (qa_results) &middot; web/src/ReviewTab.tsx</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="memory">
+      <h2>Memory subsystem</h2>
+      <p class="lead">Memory is structured, scoped, and distillable. Files live under named scopes with sensitivity tags; capture and review-gated distillation turn raw evidence into proposed durable knowledge.</p>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3>Scopes &amp; files</h3>
+          <ul>
+            <li>Named scopes for workspaces, agents, teams.</li>
+            <li>Files are sensitivity-tagged (<code>public</code>, <code>private</code>, <code>confidential</code>).</li>
+            <li>Policy engine gates read/write by role.</li>
+          </ul>
+          <span class="ref">src/memory/scopes.ts &middot; src/memory/files.ts &middot; src/memory/policy.ts</span>
+        </div>
+        <div class="card">
+          <h3>Snapshots &amp; watcher</h3>
+          <ul>
+            <li>Snapshot table preserves point-in-time content.</li>
+            <li>Watcher emits memory events into the bus.</li>
+            <li>Sensitivity rules block accidental cross-scope leaks.</li>
+          </ul>
+          <span class="ref">src/memory/snapshots.ts &middot; src/memory/watcher.ts &middot; src/memory/sensitivity.ts</span>
+        </div>
+        <div class="card">
+          <h3>Distillation</h3>
+          <ul>
+            <li>Captured evidence produces reviewable candidates.</li>
+            <li>Accepted candidates are applied with provenance and can be indexed.</li>
+            <li>Scheduling is opt-in; review is required by default.</li>
+          </ul>
+          <span class="ref">src/execution/visible-distill.ts &middot; src/execution/tokenize-distill-command.ts &middot; src/db/schema.ts (dream_runs)</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="channels">
+      <h2>Channels &amp; SSE</h2>
+      <p class="lead">Channels are transport, not durable state. The web cockpit streams live activity through Server-Sent Events; durable narrative lands in tasks, findings, and memory.</p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Transport</h3>
+          <ul>
+            <li>Unix-socket channel server for local fan-out.</li>
+            <li>MCP <code>channel_post</code> is the agent-side entrypoint.</li>
+            <li>Attention routing surfaces leads' messages in briefs.</li>
+          </ul>
+          <span class="ref">src/web/routes/attention.ts &middot; src/core/attention.ts &middot; src/mcp/server.ts</span>
+        </div>
+        <div class="card">
+          <h3>Live cockpit</h3>
+          <ul>
+            <li>Vanilla <code>node:http</code> server backs the cockpit.</li>
+            <li>SSE pushes presence, task, finding, and channel events.</li>
+            <li>React tabs subscribe to one stream per concern.</li>
+          </ul>
+          <span class="ref">src/web/server.ts &middot; src/web/sse.ts &middot; web/src/LiveTab.tsx &middot; web/src/CockpitTab.tsx</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="terminal">
+      <h2>Terminal control plane</h2>
+      <p class="lead">A tmux orchestrator owns each agent's terminal, with a WezTerm controller for window management and a session watchdog that reclaims dead identities into warm-restart slots.</p>
+      <div class="grid grid-3">
+        <div class="card">
+          <h3>Tmux orchestrator</h3>
+          <p>Builds commands per family launcher and pins each agent to a known pane.</p>
+          <span class="ref">src/terminal/tmux-orchestrator.ts &middot; src/terminal/command-builder.ts</span>
+        </div>
+        <div class="card">
+          <h3>WezTerm controller</h3>
+          <p>Names tabs by display slot and role (e.g. <code>claude-1 reviewer</code>) using the WezTerm CLI.</p>
+          <span class="ref">src/terminal/wezterm-controller.ts &middot; scripts/agent-tab-title.mjs</span>
+        </div>
+        <div class="card">
+          <h3>Session watchdog</h3>
+          <p>Detects stale agents, recycles logical slots, and preserves warm-restart chains.</p>
+          <span class="ref">src/terminal/session-watchdog.ts &middot; src/core/agent-liveness.ts &middot; src/core/agent-reclaim.ts</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="storage">
+      <h2>Storage</h2>
+      <p class="lead">Codorq is dual-backed: SQLite remains useful for lightweight local and test setups, while Postgres is the preferred runtime backend for multi-agent work after SQLite contention and recovery limits became visible. Both expose the same domain model.</p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>SQLite (tests and smoke)</h3>
+          <ul>
+            <li><code>better-sqlite3</code> on Node 22.x.</li>
+            <li>44 tables across coordination, delivery, memory, terminal.</li>
+            <li>Single file under the workspace data dir.</li>
+          </ul>
+          <span class="ref">src/db/schema.ts &middot; src/db/runtime_columns.ts &middot; src/db/capability.ts</span>
+        </div>
+        <div class="card">
+          <h3>Postgres (runtime)</h3>
+          <ul>
+            <li>Preferred backend for concurrent multi-agent runtime work.</li>
+            <li>Migration path from SQLite via dedicated script.</li>
+            <li>Adapter layer hides backend choice from services.</li>
+          </ul>
+          <span class="ref">src/db/postgres_schema.ts &middot; src/db/migrate_sqlite_to_postgres.ts &middot; src/db/adapters/</span>
+        </div>
+      </div>
+
+      <div class="callout"><b>Where the source of truth lives.</b> Tasks &middot; findings &middot; QA results &middot; memory docs &middot; agent instances &middot; sessions &middot; terminal bindings &middot; channels &middot; dream runs. Terminal chat and SSE traffic are <i>never</i> authoritative.</div>
+    </section>
+
+    <div class="footer-meta">
+      Refreshed from the Codorq repository on 2026-08-30 at <code>main@1225865</code>. File references describe that source snapshot; dated snapshots live under <code>docs/presentation/archive/</code>. The MCP tool count comes from <code>f3d17c6a</code> (2026-11-18). The SQLite table count comes from <code>076fd031</code> (2026-11-12). The other diagrams retain the 2026-08-30 snapshot.
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict'
+
+  // -------- DATA --------
+  const LAYERS = [
+    {key:'cli', domain:'entry', title:'CLI & entrypoints', blurb:'Operator-facing commands that boot the runtime, attach to a workspace, or drive maintenance.', modules:[
+      ['src/index.ts','top-level CLI dispatch'],
+      ['src/agents.ts','AGENT_ROLES, AGENT_FAMILIES'],
+      ['src/shared-agent-families.ts','family enum + helpers'],
+      ['src/shared-task-kinds.ts','task kind catalogue']
+    ]},
+    {key:'core', domain:'domain', title:'Core domain services', blurb:'The heart of Codorq. Workspace, agent, task, review, memory orchestration.', modules:[
+      ['src/core/service.ts','MemoryService, the central facade'],
+      ['src/core/capability-router.ts','routes work by family + role + cost'],
+      ['src/core/findings.ts','review findings + QA results'],
+      ['src/core/attention.ts','channel attention + briefs'],
+      ['src/core/agent-liveness.ts','heartbeat & active-set tracking'],
+      ['src/core/agent-reclaim.ts','warm-restart slot reuse'],
+      ['src/core/lead-state.ts','lead lock / stale / clean exit'],
+      ['src/core/event-bus.ts','in-process pub/sub']
+    ]},
+    {key:'tasks', domain:'delivery', title:'Task & delivery', blurb:'Status transitions, dependency graph, priority, summary-task workflow.', modules:[
+      ['src/tasks/status.ts','12 statuses + TASK_STATUS_TRANSITIONS'],
+      ['src/tasks/priority.ts','comparable priority ordering'],
+      ['src/tasks/delivery.ts','summary-task workflow gates'],
+      ['src/tasks/adapters.ts','task-list resolution helpers'],
+      ['src/db/adapters/','sqlite + postgres storage adapters']
+    ]},
+    {key:'mcp', domain:'protocol', title:'MCP server', blurb:'60 documented entries from the 2026-08-30 snapshot. The default manifest at f3d17c6a has 85 tools. Zod-validated input.', modules:[
+      ['src/mcp/server.ts','tool registry & dispatch (~4k lines)'],
+      ['src/mcp/response-budget.ts','keeps tool replies inside agent context budgets']
+    ]},
+    {key:'web', domain:'ui', title:'Web cockpit', blurb:'Local-only cockpit. Vanilla node:http backend, React + SSE frontend.', modules:[
+      ['src/web/server.ts','HTTP + SSE server (~3.5k lines)'],
+      ['src/web/sse.ts','event stream plumbing'],
+      ['src/web/routes/agent-actions.ts','agent control endpoints'],
+      ['src/web/routes/workspace-launch.ts','workspace bootstrap endpoint'],
+      ['src/web/routes/attention.ts','channel attention endpoint'],
+      ['src/web/routes/idle_report.ts','idle/standby reporting'],
+      ['web/src/','React tabs: Live, Cockpit, Tasks, Review, Memory, Agents, Workspaces, Channels, Executions, Logs, Admin']
+    ]},
+    {key:'memory', domain:'knowledge', title:'Memory subsystem', blurb:'Scopes, files, snapshots, sensitivity, watcher events, distillation.', modules:[
+      ['src/memory/scopes.ts','scope definitions'],
+      ['src/memory/files.ts','memory file CRUD'],
+      ['src/memory/snapshots.ts','point-in-time copies'],
+      ['src/memory/sensitivity.ts','sensitivity policy'],
+      ['src/memory/policy.ts','read/write policy engine'],
+      ['src/memory/watcher.ts','fs / event watcher'],
+      ['src/memory/events.ts','memory event shapes']
+    ]},
+    {key:'execution', domain:'runtime', title:'Execution & launchers', blurb:'How agents are actually started, supervised, and connected to the runtime.', modules:[
+      ['src/execution/scheduler.ts','schedules execution sessions'],
+      ['src/execution/session-controller.ts','session lifecycle owner'],
+      ['src/execution/preflight.ts','pre-launch checks'],
+      ['src/execution/repository.sqlite.ts','sqlite-backed execution repo'],
+      ['src/execution/repository.postgres.ts','postgres-backed execution repo'],
+      ['src/execution/launchers/claude.ts','Claude launcher'],
+      ['src/execution/launchers/codex.ts','Codex launcher'],
+      ['src/execution/launchers/antigravity.ts','Antigravity launcher'],
+      ['src/execution/launchers/opencode.ts','OpenCode launcher'],
+      ['src/execution/visible-distill.ts','memory distillation entrypoint']
+    ]},
+    {key:'terminal', domain:'runtime', title:'Terminal control', blurb:'Tmux orchestrator + WezTerm controller + session watchdog.', modules:[
+      ['src/terminal/tmux-orchestrator.ts','panes per agent'],
+      ['src/terminal/wezterm-controller.ts','tab/window titles via CLI'],
+      ['src/terminal/command-builder.ts','launcher command synthesis'],
+      ['src/terminal/session-watchdog.ts','stale-session detection'],
+      ['src/terminal/layout.ts','panel layout helpers']
+    ]},
+    {key:'db', domain:'storage', title:'Storage', blurb:'SQLite lightweight/test mode + Postgres runtime parity, both behind the same adapter contract.', modules:[
+      ['src/db/schema.ts','sqlite schema (44 tables)'],
+      ['src/db/postgres_schema.ts','postgres schema parity'],
+      ['src/db/adapter.ts','backend selection'],
+      ['src/db/adapters/','backend-specific implementations'],
+      ['src/db/runtime_columns.ts','runtime-derived columns'],
+      ['src/db/capability.ts','capability registry'],
+      ['src/db/migrate_sqlite_to_postgres.ts','one-way migration']
+    ]}
+  ]
+
+  const TOOLS = [
+    // workspace (12)
+    ['workspace_bootstrap','workspace'],['workspace_brief_get','workspace'],['workspace_my_work','workspace'],
+    ['workspace_list','workspace'],['workspace_upsert','workspace'],['workspace_set_status','workspace'],
+    ['workspace_claim_lead','workspace'],['workspace_clear_lead','workspace'],['workspace_lead_transitions','workspace'],
+    ['workspace_consistency_check','workspace'],['workspace_idle_report','workspace'],['workspace_resolve_by_path','workspace'],
+    // agent (7)
+    ['agent_register','agent'],['agent_unregister','agent'],['agent_update','agent'],
+    ['agent_brief_get','agent'],['role_brief_get','agent'],
+    ['agent_capacity_report','agent'],['agent_capacity_clear','agent'],
+    // task (10)
+    ['task_create','task'],['task_update','task'],['task_get','task'],['task_list_by_status','task'],
+    ['task_list_upsert','task'],['task_graph','task'],['task_dep_add','task'],['task_dep_remove','task'],
+    ['task_ready','task'],['task_activity_ping','task'],
+    // review (4)
+    ['review_finding_create','review'],['review_finding_update','review'],['review_finding_list','review'],
+    ['pr_review_start','review'],
+    // qa (2)
+    ['qa_result_add','qa'],['qa_result_list','qa'],
+    // memory (11)
+    ['memory_upsert','memory'],['memory_get','memory'],['memory_flush','memory'],['memory_consistency_check','memory'],
+    ['memory_post_status','memory'],['save_memory','memory'],['save_lesson','memory'],
+    ['search_memory','memory'],['get_context','memory'],['forget','memory'],['capture_checkpoint','memory'],
+    // channel (1)
+    ['channel_post','channel'],
+    // session (5)
+    ['identity_adopt','session'],['session_start','session'],['session_attach','session'],['session_heartbeat','session'],['session_plan_attach','session'],
+    // workflow (8)
+    ['summary_workflow_start','workflow'],['summary_workflow_approve','workflow'],['summary_workflow_release','workflow'],
+    ['summary_task_brief_get','workflow'],['summary_task_brief_update','workflow'],
+    ['approval_create','workflow'],['approval_list_pending','workflow'],['approval_resolve','workflow']
+  ]
+
+  const DOMAIN_LABELS = {
+    workspace:'Workspace',task:'Task',review:'Review',qa:'QA',
+    agent:'Agent',memory:'Memory',channel:'Channel',session:'Session',workflow:'Workflow'
+  }
+
+  const TRANSITIONS = {
+    draft:['ready','cancelled'],
+    ready:['in_progress','blocked','cancelled'],
+    in_progress:['blocked','ready_for_review','cancelled'],
+    blocked:['ready','cancelled'],
+    ready_for_review:['review_in_progress','cancelled'],
+    review_in_progress:['changes_required','ready_for_qa','cancelled'],
+    changes_required:['in_progress','blocked','cancelled'],
+    ready_for_qa:['qa_in_progress','qa_failed','cancelled'],
+    qa_in_progress:['qa_failed','done','cancelled'],
+    qa_failed:['in_progress','blocked','cancelled'],
+    done:[],
+    cancelled:[]
+  }
+
+  const STATUS_NOTES = {
+    draft:'Created but not executable. Missing AC, test plan, or owner.',
+    ready:'Has AC + test plan + owner. Eligible for in_progress.',
+    in_progress:'A worker is actively producing change. Exits to review or blocked.',
+    blocked:'Owner reports an external dependency. Returns to ready once cleared.',
+    ready_for_review:'Worker handed off. Awaiting a reviewer pickup.',
+    review_in_progress:'Reviewer is producing findings.',
+    changes_required:'Reviewer routed back to worker with structured findings.',
+    ready_for_qa:'Reviewer cleared changes. QA can pick up.',
+    qa_in_progress:'QA is running verification with evidence.',
+    qa_failed:'QA found defects. Routed back to worker.',
+    done:'Terminal success state. No further transitions.',
+    cancelled:'Terminal cancellation. Used for obsolete or duplicated work.'
+  }
+
+  // -------- HELPERS --------
+  function el(tag, opts){
+    const node = document.createElement(tag)
+    if(!opts) return node
+    if(opts.cls) node.className = opts.cls
+    if(opts.text != null) node.textContent = String(opts.text)
+    if(opts.attrs){
+      for(const k in opts.attrs){
+        if(Object.prototype.hasOwnProperty.call(opts.attrs,k)){
+          node.setAttribute(k, opts.attrs[k])
+        }
+      }
+    }
+    return node
+  }
+
+  function clear(node){ while(node.firstChild) node.removeChild(node.firstChild) }
+
+  // -------- LAYER EXPLORER --------
+  function renderLayers(){
+    const root = document.getElementById('layer-stack')
+    LAYERS.forEach(function(layer, idx){
+      const wrap = el('div',{cls:'layer',attrs:{'data-key':layer.key}})
+      const head = el('div',{cls:'layer-head'})
+      head.appendChild(el('div',{cls:'num',text:String(idx+1).padStart(2,'0')}))
+      head.appendChild(el('div',{cls:'title',text:layer.title}))
+      head.appendChild(el('div',{cls:'domain',text:layer.domain}))
+      head.appendChild(el('div',{cls:'chev',text:'›'}))
+      const body = el('div',{cls:'layer-body'})
+      body.appendChild(el('div',{cls:'blurb',text:layer.blurb}))
+      layer.modules.forEach(function(m){
+        const row = el('div',{cls:'module'})
+        row.appendChild(el('b',{text:m[0]}))
+        row.appendChild(el('span',{cls:'note',text:' · '+m[1]}))
+        body.appendChild(row)
+      })
+      head.addEventListener('click',function(){ wrap.classList.toggle('open') })
+      wrap.appendChild(head)
+      wrap.appendChild(body)
+      root.appendChild(wrap)
+    })
+    // open the core layer by default
+    const core = root.querySelector('.layer[data-key="core"]')
+    if(core) core.classList.add('open')
+  }
+
+  // -------- MCP PLAYGROUND --------
+  let activeDomain = 'all'
+  let activeQuery = ''
+
+  function renderChips(){
+    const root = document.getElementById('domain-chips')
+    const domains = ['all'].concat(Object.keys(DOMAIN_LABELS))
+    domains.forEach(function(d){
+      const chip = el('div',{cls:'chip'+(d===activeDomain?' active':''),attrs:{'data-domain':d}})
+      const label = d==='all'?'All':DOMAIN_LABELS[d]
+      const count = d==='all'?TOOLS.length:TOOLS.filter(function(t){return t[1]===d}).length
+      chip.appendChild(el('span',{text:label}))
+      chip.appendChild(el('span',{cls:'count',text:String(count)}))
+      chip.addEventListener('click',function(){
+        activeDomain = d
+        Array.prototype.forEach.call(root.children,function(c){
+          c.classList.toggle('active', c.getAttribute('data-domain')===d)
+        })
+        renderTools()
+      })
+      root.appendChild(chip)
+    })
+  }
+
+  function renderTools(){
+    const grid = document.getElementById('tool-grid')
+    const empty = document.getElementById('tool-empty')
+    clear(grid)
+    const q = activeQuery.toLowerCase()
+    let matched = 0
+    TOOLS.forEach(function(t){
+      const name = t[0]
+      const domain = t[1]
+      if(activeDomain !== 'all' && domain !== activeDomain) return
+      if(q && name.indexOf(q) === -1) return
+      matched++
+      const node = el('div',{cls:'tool',attrs:{'data-domain':domain}})
+      node.appendChild(el('span',{cls:'name',text:name}))
+      node.appendChild(el('span',{cls:'domain',text:DOMAIN_LABELS[domain]}))
+      grid.appendChild(node)
+    })
+    empty.style.display = matched === 0 ? 'block' : 'none'
+  }
+
+  function wireSearch(){
+    const input = document.getElementById('tool-search')
+    input.addEventListener('input',function(){
+      activeQuery = input.value.trim()
+      renderTools()
+    })
+  }
+
+  // -------- LIFECYCLE STEPPER --------
+  let activeStatus = 'draft'
+
+  function renderLifecycle(){
+    const row = document.getElementById('lc-row')
+    Object.keys(TRANSITIONS).forEach(function(status){
+      const node = el('div',{cls:'lc-node'+(status===activeStatus?' active':''),attrs:{'data-status':status}})
+      node.appendChild(el('div',{cls:'label',text:status}))
+      const nextCount = TRANSITIONS[status].length
+      node.appendChild(el('div',{cls:'tag',text: nextCount===0 ? 'terminal' : (nextCount+' next')}))
+      if(nextCount===0) node.setAttribute('data-kind','terminal')
+      node.addEventListener('click',function(){ selectStatus(status) })
+      row.appendChild(node)
+    })
+    selectStatus(activeStatus)
+  }
+
+  function selectStatus(status){
+    activeStatus = status
+    const row = document.getElementById('lc-row')
+    Array.prototype.forEach.call(row.children,function(c){
+      c.classList.toggle('active', c.getAttribute('data-status')===status)
+    })
+    document.getElementById('lc-name').textContent = status
+    document.getElementById('lc-note').textContent = STATUS_NOTES[status] || ''
+    const nextRoot = document.getElementById('lc-next')
+    clear(nextRoot)
+    const nexts = TRANSITIONS[status]
+    if(nexts.length === 0){
+      nextRoot.appendChild(el('span',{cls:'pill',text:'(terminal — no outgoing transitions)'}))
+    } else {
+      nexts.forEach(function(n){
+        const pill = el('span',{cls:'pill',text:n})
+        pill.addEventListener('click',function(){ selectStatus(n) })
+        nextRoot.appendChild(pill)
+      })
+    }
+  }
+
+  // -------- SCROLL-SPY + KEYBOARD NAV --------
+  function wireScrollSpy(){
+    const links = Array.prototype.slice.call(document.querySelectorAll('#nav a'))
+    const sections = links.map(function(a){ return document.getElementById(a.getAttribute('data-target')) })
+    function activeIndexFromScroll(offset){
+      const y = window.scrollY + offset
+      let activeIdx = 0
+      for(let i=0;i<sections.length;i++){
+        if(sections[i] && sections[i].offsetTop <= y) activeIdx = i
+      }
+      return activeIdx
+    }
+    function goToSection(index, focusNav){
+      const nextIndex = Math.max(0, Math.min(sections.length - 1, index))
+      const target = sections[nextIndex]
+      if(!target) return
+      if(focusNav && links[nextIndex]) links[nextIndex].focus()
+      window.scrollTo({top: target.offsetTop - 20, behavior: 'smooth'})
+      links.forEach(function(a,i){ a.classList.toggle('active', i===nextIndex) })
+    }
+    function onScroll(){
+      const activeIdx = activeIndexFromScroll(120)
+      links.forEach(function(a,i){ a.classList.toggle('active', i===activeIdx) })
+    }
+    window.addEventListener('scroll', onScroll, {passive:true})
+    onScroll()
+
+    const nav = document.getElementById('nav')
+    nav.addEventListener('keydown',function(e){
+      if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return
+      e.preventDefault()
+      const focusedIdx = links.indexOf(document.activeElement)
+      const currentIdx = focusedIdx >= 0 ? focusedIdx : activeIndexFromScroll(80)
+      if(e.key === 'Home') return goToSection(0, true)
+      if(e.key === 'End') return goToSection(sections.length - 1, true)
+      goToSection(currentIdx + (e.key === 'ArrowDown' ? 1 : -1), true)
+    })
+
+    document.addEventListener('keydown',function(e){
+      if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return
+      if(e.key !== 'j' && e.key !== 'k') return
+      e.preventDefault()
+      const dir = e.key === 'j' ? 1 : -1
+      goToSection(activeIndexFromScroll(80) + dir, false)
+    })
+  }
+
+  // -------- BOOT --------
+  document.addEventListener('DOMContentLoaded',function(){
+    renderLayers()
+    renderChips()
+    renderTools()
+    wireSearch()
+    renderLifecycle()
+    wireScrollSpy()
+  })
+})()
+</script>
+</body>
+</html>

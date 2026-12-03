@@ -1,0 +1,31 @@
+{
+  "taskId": "64cbeaad-1457-438a-8ad7-096acc742dde",
+  "clientVersion": "Antigravity CLI1.3.3",
+  "clientBinarySha256": "96dd362d5583c60485f5277fa64e43dd64c3ff02a2bf109fd683b99777da370d",
+  "model": "Gemini3.8FlashMedium",
+  "terminalDimensions": {
+    "columns": 130,
+    "rows": 45
+  },
+  "isolatedSocket": "cq38864cb",
+  "clientPid": 83318,
+  "backgroundPid": 85683,
+  "activeCapturedAt": "2026-10-11T14:24:23.141561Z",
+  "completedAt": "2026-10-11T14:25:45.859Z",
+  "completedCapturedAt": "2026-10-11T14:25:53.244231Z",
+  "redaction": "Only account email in header; all command/composer/footer rows unchanged.",
+  "frames": [
+    {
+      "sourceFrame": "native-035.txt",
+      "fixture": "active.txt",
+      "rawSha256": "467ee3c7ba4f4dc0c0eaf2fe4d25ff12a8383db0e1906c426387d08131e5394e",
+      "fixtureSha256": "35ce38dbbd74015a90e039f25d1fc68624a8a3be2608feff231707e22efd30b5"
+    },
+    {
+      "sourceFrame": "native-119.txt",
+      "fixture": "completed.txt",
+      "rawSha256": "42ce4a7cec0968f546f6d8a5e95b6f8a089722c9f586bed491b5f1b9191d0719",
+      "fixtureSha256": "20b46ec739480c0d06a4accf08c71162ce49a49c0da30becd4064e357fbf6e2a"
+    }
+  ]
+}

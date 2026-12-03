@@ -1,0 +1,12 @@
+  ┃  Click to expand
+  ┃
+     → Read ~/.codorq/worktrees/codorq-runtime/opencode-codorq-runtime-8-ec20f76a/src/
+       core/task-execution-tracking.ts [limit=175, offset=200]
+     ⠙ Thinking
+     ▣  Build · GLM-5.3
+  ┃
+  ┃
+  ┃
+  ┃  Build · GLM-5.3 OpenCode Go
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+   ⬝⬝⬝⬝⬝■■■  esc interrupt                         170.4K (17%) · $2.26  ctrl+p commands

@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codorq Overview</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f4ee;
+        --ink: #141b18;
+        --muted: #5c6761;
+        --line: #d7d0c3;
+        --surface: #fffdf8;
+        --accent: #0c6b5b;
+        --accent-2: #8a4b0f;
+        --soft: #e9eee8;
+        --code: #ebe6dc;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+
+      .shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 42px 28px 64px;
+      }
+
+      header {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+        gap: 32px;
+        align-items: end;
+        padding-bottom: 30px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 8px 0 14px;
+        font-size: clamp(2.4rem, 6vw, 5.3rem);
+        line-height: 0.98;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        margin: 0 0 10px;
+        font-size: 1.35rem;
+        letter-spacing: 0;
+      }
+
+      h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        letter-spacing: 0;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover { text-decoration: underline; }
+
+      .lede {
+        max-width: 760px;
+        font-size: 1.16rem;
+        color: #34413b;
+      }
+
+      .facts {
+        display: grid;
+        gap: 10px;
+      }
+
+      .fact {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+
+      .fact strong {
+        display: block;
+        color: var(--ink);
+        font-size: 0.92rem;
+      }
+
+      .fact span {
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 34px;
+        margin-top: 32px;
+      }
+
+      nav {
+        position: sticky;
+        top: 22px;
+        align-self: start;
+        display: grid;
+        gap: 8px;
+      }
+
+      nav a {
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 10px 12px;
+        color: var(--ink);
+        font-size: 0.92rem;
+      }
+
+      nav a:first-child {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+        background: #eef5f1;
+        font-weight: 750;
+      }
+
+      section {
+        margin-bottom: 34px;
+      }
+
+      .summary {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 8px;
+        padding: 24px;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 20px;
+      }
+
+      .point {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+      }
+
+      .cards {
+        display: grid;
+        gap: 12px;
+      }
+
+      .card {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 8px;
+        padding: 15px 16px;
+      }
+
+      .order {
+        color: var(--accent-2);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.82rem;
+      }
+
+      .kind {
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .open {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 11px;
+        color: var(--accent);
+        background: var(--soft);
+        white-space: nowrap;
+        font-weight: 700;
+        font-size: 0.86rem;
+      }
+
+      code {
+        background: var(--code);
+        border-radius: 4px;
+        padding: 1px 4px;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        margin-top: 28px;
+        padding-top: 16px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 860px) {
+        header, main, .summary-grid {
+          grid-template-columns: 1fr;
+        }
+
+        nav {
+          position: static;
+        }
+
+        .card {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+
+        .open {
+          width: max-content;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <div>
+          <div class="eyebrow">Open-source documentation · local-first coordination runtime</div>
+          <h1>Codorq</h1>
+          <p class="lede">Codorq coordinates coding agents and a human operator in one durable runtime: shared memory, task execution, review findings, QA evidence, channel attention, terminal visibility, and a browser cockpit.</p>
+        </div>
+        <div class="facts" aria-label="Core facts">
+          <div class="fact"><strong>Execution families</strong><span>Codex, Claude, Antigravity, and OpenCode; human and system actors remain distinct participants.</span></div>
+          <div class="fact"><strong>Primary interface</strong><span>MCP-backed runtime plus a local operator UI.</span></div>
+          <div class="fact"><strong>Runtime goal</strong><span>Keep multi-agent work visible, reviewable, recoverable, and resumable.</span></div>
+          <div class="fact"><strong>Current snapshot</strong><span>Repository state on 2026-08-30 at <code>main@1225865</code>.</span></div>
+        </div>
+      </header>
+
+      <main>
+        <nav aria-label="Presentation order">
+          <a href="#overview">00 Basic Overview</a>
+          <a href="#capabilities">01 Core Capability & Release Matrix</a>
+          <a href="#materials">Presentation Materials</a>
+          <a href="#documents">Linked Documents</a>
+        </nav>
+
+        <div>
+          <section id="overview" class="summary">
+            <h2>What Codorq Is</h2>
+            <p>Codorq is not just a memory server. It is the control plane around agent work: who is live, what each agent is doing, what is blocked, what passed review and QA, and what should survive across restarts, compaction, and handoffs.</p>
+            <div class="summary-grid">
+              <div class="point">
+                <h3>Durable coordination</h3>
+                <p>Workspaces, agents, summary tasks, executable tasks, findings, QA results, memory, and channel handoffs are persisted instead of being left only in terminal chat.</p>
+              </div>
+              <div class="point">
+                <h3>Human-visible orchestration</h3>
+                <p>The browser cockpit exposes the operational state so an operator can inspect, unblock, route, pause, resume, and understand multi-agent execution.</p>
+              </div>
+              <div class="point">
+                <h3>Memory that can improve</h3>
+                <p>Codorq separates raw capture from accepted memory. Distillation is implemented, disabled by default, and review-gated by default so it proposes rather than silently rewrites curated memory.</p>
+              </div>
+              <div class="point">
+                <h3>Terminal-aware agent work</h3>
+                <p>tmux bindings, pane labels, liveness, and session recovery make terminal-backed agents easier to supervise during real parallel work.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="capabilities" class="summary" style="margin-top: 24px;">
+            <h2>Core Capability & Release Matrix</h2>
+            <p>To ensure alignment between claims and the actual runtime behavior, please note our current vs. planned release capabilities:</p>
+            <div class="summary-grid" style="grid-template-columns: 1fr; gap: 20px; margin-top: 20px;">
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>1. What Codorq is Today</h3>
+                <p>A local-first collaboration runtime/control plane for coding agents and a human operator, featuring durable tasks, review findings, QA evidence, memory, channels, and a web cockpit.</p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>2. Setup Path</h3>
+                <p>Node.js and Postgres are required for serious multi-agent work; SQLite is suitable only for smoke and local tests. Preflight checks binaries and configurations but does not install OS prerequisites.</p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>3. Operator Workflow</h3>
+                <p>Inspect attention and workspace state from the cockpit, route tasks (Implementation -> Review -> QA) based on structured findings and QA results, and treat channels as attention transport rather than the primary source of truth.</p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>4. Terminal Support Matrix</h3>
+                <p>
+                  <strong>No-terminal/Core MCP Mode:</strong> Core MCP runtime is fully active. Tasks, memory, channels, review, and QA are available. No pane control, prompt injection, or title repair. tmux is not mandatory.<br>
+                  <strong>Terminal without tmux:</strong> Core runtime plus WezTerm tab-title sync when running in WezTerm/Ghostty with <code>WEZTERM_PANE</code>.<br>
+                  <strong>tmux without WezTerm:</strong> Pane layout, pane binding, attach/detach, pane titles, and pane-level prompt delivery.<br>
+                  <strong>tmux with WezTerm:</strong> Full cockpit integration with GUI window launch, focus, and tab titles.
+                </p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>5. Memory Story & Release Caveats</h3>
+                <p>
+                  Codorq provides explicit memory tools, capture/checkpoint paths, and searchable context today.
+                  Semantic search is optional/off by default (requires provider config & backfill).
+                  Distillation is implemented but disabled by default and review-gated by default. Automatic contradiction resolution is not claimed.
+                </p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>6. Demo Narrative</h3>
+                <p>Lifecycle demo: register agents, bind terminal sessions, claim a task, produce review findings, record QA, and use memory/checkpoints for continuity.</p>
+              </div>
+              <div class="point" style="border-top: 1px solid var(--line); padding-top: 12px;">
+                <h3>7. Known UX Polish</h3>
+                <p>Replacing blocking browser confirmations with inline confirmations, collapsing raw launch/prompt blocks, adding reduced-motion handling, and keeping memory descriptions aligned with <code>MEMORY_STATUS.md</code>.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="materials">
+            <h2>Presentation Materials</h2>
+            <div class="cards">
+              <a class="card" href="codorq-product-presentation.html">
+                <span class="order">00 Canonical</span>
+                <span><strong>Product presentation</strong><br><span class="kind">The public deck that explains Codorq end to end: orchestration across agent tools, roles, task graph, routing, team and solo modes, memory, continuity, review and QA, operator UI, and current boundaries. Start here.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-technical-architecture-quality-overview.html">
+                <span class="order">01 Deep dive</span>
+                <span><strong>Technical architecture and quality overview</strong><br><span class="kind">System shape, validation loop, and the metrics/LOC snapshot behind the canonical deck.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-evolution-timeline.html">
+                <span class="order">02 Story</span>
+                <span><strong>Evolution timeline</strong><br><span class="kind">How Codorq moved from memory MCP toward a multi-agent runtime.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-memory-distillation-explainer.html">
+                <span class="order">03 Memory</span>
+                <span><strong>Memory distillation explainer</strong><br><span class="kind">Scopes, raw capture, accepted memory, distillation, and operating levels.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-agent-lifecycle-explainer.html">
+                <span class="order">04 Runtime</span>
+                <span><strong>Agent lifecycle explainer</strong><br><span class="kind">Registration, heartbeat, stale detection, expiry, reclaim, and recovery.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-compact-resume-session-example.html">
+                <span class="order">05 Continuity</span>
+                <span><strong>Compact / resume continuity example</strong><br><span class="kind">A concrete session example showing how terminal incidents become durable context.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-code-derived-architecture-playground.html">
+                <span class="order">06 Deep dive</span>
+                <span><strong>Code-derived architecture playground</strong><br><span class="kind">Interactive deeper look at planes, layers, MCP surface, storage, channels, and terminal control.</span></span>
+                <span class="open">Open</span>
+              </a>
+            </div>
+          </section>
+
+          <section id="documents">
+            <h2>Linked Documents</h2>
+            <div class="cards">
+              <a class="card" href="../memory/MEMORY_SYSTEM_GUIDE.md">
+                <span class="order">Doc</span>
+                <span><strong>Memory system guide</strong><br><span class="kind">Canonical memory behavior and scope reference.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="../memory/MEMORY_SCOPE_CONTRACT.md">
+                <span class="order">Doc</span>
+                <span><strong>Memory scope contract</strong><br><span class="kind">Bootstrap order, conflict rules, and what belongs in each scope.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="../memory/MEMORY_DISTILLATION_PLAN.md">
+                <span class="order">Doc</span>
+                <span><strong>Memory distillation plan</strong><br><span class="kind">Capture, distill, apply, and index pipeline.</span></span>
+                <span class="open">Open</span>
+              </a>
+              <a class="card" href="codorq-compact-resume-session-example.md">
+                <span class="order">Notes</span>
+                <span><strong>Compact / resume source notes</strong><br><span class="kind">Plain Markdown notes behind the continuity example.</span></span>
+                <span class="open">Open</span>
+              </a>
+            </div>
+          </section>
+
+          <footer>
+            Open <code>codorq-overview.html</code> first when sharing the flat presentation bundle.
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>
