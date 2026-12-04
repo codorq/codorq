@@ -69,4 +69,4 @@ Tomaž Kolmanič presented an early version of Codorq at OTS 2026 in Maribor. Th
 
 ## Contact
 
-Codorq is built and maintained by Tomaž Kolmanič. If you’re exploring Codorq for your team or would like to discuss a partnership, [get in touch on LinkedIn](https://www.linkedin.com/in/tomazkolmanic/).
+Codorq is built and maintained by Tomaž Kolmanič. If you’re exploring Codorq for your team or would like to discuss a partnership, email [hello@codorq.dev](mailto:hello@codorq.dev) or [get in touch on LinkedIn](https://www.linkedin.com/in/tomazkolmanic/).

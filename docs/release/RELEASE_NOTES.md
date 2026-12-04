@@ -1,7 +1,7 @@
 # Release notes: 1.0.0
 
-Version 1.0.0 is the first public source release of Codorq, planned for 4 December 2026
-(Europe/Ljubljana). It is distributed as source. Its baseline summary is in
+Codorq 1.0.0 was published on 4 December 2026 (Europe/Ljubljana) as the first public
+source release. It is distributed as source. Its baseline summary is in
 [CHANGELOG.md](../../CHANGELOG.md), and verified agent CLI versions and active
 [known issues](../../SUPPORT.md#known-issues) are tracked in [Support](../../SUPPORT.md).
 

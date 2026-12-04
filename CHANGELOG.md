@@ -2,7 +2,7 @@
 
 ## [1.0.0] - 2026-12-04
 
-First public source release of Codorq, planned for 4 December 2026 (Europe/Ljubljana). This entry describes the 1.0.0 baseline. Earlier internal packages are recorded separately.
+Codorq 1.0.0 was published on 4 December 2026 (Europe/Ljubljana) as the first public source release. This entry describes the 1.0.0 baseline. Earlier internal packages are recorded separately.
 
 ### Baseline summary
 
