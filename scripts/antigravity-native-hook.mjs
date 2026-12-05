@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { dirname, join, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -208,7 +208,16 @@ export function runNativeAntigravityHook(payload, mode, {
     receipt.stages.every(stage => stage.ok) ? (inbox.stdout ? 'inbox_injected' : 'turn_complete') : 'turn_stage_failed')
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+// Agy may start the hook through a symlinked install path (macOS /var is /private/var). Node gives
+// import.meta.url the resolved path while argv[1] keeps the alias, so compare real paths too.
+/** @param {string | undefined} [entryPath] @param {string} [moduleUrl] */
+export function isDirectHookInvocation(entryPath = process.argv[1], moduleUrl = import.meta.url) {
+  if (!entryPath) return false
+  if (pathToFileURL(entryPath).href === moduleUrl) return true
+  try { return realpathSync(entryPath) === realpathSync(fileURLToPath(moduleUrl)) } catch { return false }
+}
+
+if (isDirectHookInvocation()) {
   let input = ''
   for await (const chunk of process.stdin) input += chunk
   let payload

@@ -12,7 +12,7 @@ A shared task graph shows what’s ready, what can run in parallel, and what dep
 
 *At 0:47 in the Shipments demo, QA is checking the date logic while development continues on the dashboard interface.*
 
-Use Codex, Claude Code, or Antigravity with your existing accounts.
+Use Codex, Claude Code, Antigravity, or experimental OpenCode support with your existing agent setup.
 
 In the Shipments demo, a lead starts with one brief for a dashboard that flags late shipments. Two agents build in parallel, then a reviewer and a QA agent check the result.
 
