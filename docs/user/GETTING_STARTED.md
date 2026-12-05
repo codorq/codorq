@@ -304,13 +304,7 @@ url = "http://127.0.0.1:8787/mcp"
 
 Antigravity is the active Google-family execution path for Codorq. The CLI binary is `agy`, while the client still stores MCP configuration under `~/.gemini/config/mcp_config.json` and Codorq skill templates under `~/.gemini/antigravity/skills`. Do not configure a separate `gemini` family for normal Codorq launch or preflight flows.
 
-### Optional MCP tool profiles
-
-Keep the default `/mcp` endpoint for normal work and first-time agent registration. It uses the `legacy-full` profile. A smaller profile reduces the number of tool descriptions and input schemas the client receives. The context savings depend on how the client handles those definitions.
-
-To try the experimental `core` profile with an existing agent on a narrow workflow, point that client's Codorq MCP server at `http://127.0.0.1:8787/mcp?profile=core`, using your runtime's host and port. `core` omits tools such as `agent_register`, `search_memory`, and `task_create`. An omitted tool is unavailable for that session. You can check the profile and tool list with `codorq_capabilities` in the experimental session. See the [tool reference](TOOLS_REFERENCE.md#codorq_capabilities).
-
-The profile is fixed when the MCP session opens. To use the full tool set, set the Codorq server URL back to `http://127.0.0.1:8787/mcp` and open a fresh MCP session. If the client keeps its existing MCP session, start a new client process with the full endpoint. The Codorq runtime can serve both profiles at the same time, so you can also keep a separate client on the full endpoint.
+See [MCP tool profiles in Quick Start](QUICK_START.md#choose-an-mcp-tool-profile) for the default full catalogue and targeted trials with a smaller tool list.
 
 ## Skills
 

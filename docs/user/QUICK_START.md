@@ -84,6 +84,52 @@ Claude Code needs your approval for a server from a `.mcp.json` file: right afte
 no longer shows `codorq` as pending. An unattended start (`claude -p`) does not ask; to make it
 independent of client defaults, add `"enabledMcpjsonServers": ["codorq"]` to `~/.claude/settings.json` first.
 
+### Choose an MCP tool profile
+
+The standard setup connects to `http://127.0.0.1:8787/mcp` and lists the full tool catalogue
+(`legacy-full`). The profile is selected when the coding client opens its MCP connection.
+
+Use the full catalogue for the complete onboarding walkthrough below. The smaller
+`core` profile is an opt-in option for targeted experiments. In public 1.0, it lists
+26 tool definitions instead of 84. Each definition includes a name, description and
+input schema. Sending fewer definitions can leave the model more room for project
+context. Actual token savings depend on how the client loads and exposes MCP tools.
+
+| To use | HTTP client URL | Stdio server arguments |
+| --- | --- | --- |
+| Full workflow and compatibility | `http://127.0.0.1:8787/mcp?profile=legacy-full` | `mcp --profile legacy-full` |
+| Targeted trial of the smaller tool list | `http://127.0.0.1:8787/mcp?profile=core` | `mcp --profile core` |
+
+If you use `agent-setup`, pass the chosen HTTP URL with `--mcp-url`. You can also edit
+the existing Codorq entry in the client configuration. Reconnect or start a fresh MCP
+session after changing profiles.
+
+For a one-off Codex trial, run each command from the project directory in a separate
+agent pane. The override applies only to that launch of Codex.
+
+```bash
+# Smaller tool list for a targeted trial
+codex --no-daemon -c 'mcp_servers.codorq.url="http://127.0.0.1:8787/mcp?profile=core"'
+
+# Full catalogue for an agent that needs the complete workflow
+codex --no-daemon -c 'mcp_servers.codorq.url="http://127.0.0.1:8787/mcp?profile=legacy-full"'
+```
+
+Both agents can use the same Codorq runtime. Use the full catalogue for initial
+registration and the onboarding walkthrough. If you want to test the smaller list
+with an already registered agent, end its current Codex process and resume the same
+conversation with the override on `codex resume`. The two launches above set their
+MCP profiles independently.
+
+The agent normally sees the tools listed for its current connection. In a named profile,
+`codorq_capabilities` lists profile names and the tools advertised by the current one.
+First registration, shared memory search and lead planning use tools outside today's
+`core` list. For directed experiments, the
+[profile catalogue](PUBLIC_PRODUCT_CONTRACT.md#3-apis-tool-profiles-and-configuration-stability)
+shows which groups add those tools. A complete workflow with a smaller catalogue is a
+future release goal, subject to installed-client verification. Profiles leave Codorq's
+permission and role checks in force.
+
 ### Check Preflight before launching
 
 In the cockpit, choose the top-level **Work** section, open its **Plans** tab, then
