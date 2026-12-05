@@ -6,9 +6,9 @@
 - Set the runtime, Cockpit, package and root lock version to 1.0.1 for the hotfix source release.
 - Documented the optional MCP tool profiles in Quick Start and Getting Started, and marked OpenCode as experimental in the README.
 
-## [1.0.1] - Unreleased
+## [1.0.1] - 2026-12-05
 
-Codorq 1.0.1 is a source hotfix on top of 1.0.0. It contains the Antigravity native hook fix and the documentation updates listed under 2026-12-05. The release date is added when the source is published.
+Codorq 1.0.1 is a source hotfix on top of 1.0.0. It contains the Antigravity native hook fix and the documentation updates listed under 2026-12-05.
 
 ## [1.0.0] - 2026-12-04
 
