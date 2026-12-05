@@ -91,7 +91,7 @@ The standard setup connects to `http://127.0.0.1:8787/mcp` and lists the full to
 
 Use the full catalogue for the complete onboarding walkthrough below. The smaller
 `core` profile is an opt-in option for targeted experiments. In public 1.0, it lists
-26 tool definitions instead of 84. Each definition includes a name, description and
+26 tool definitions instead of 85. Each definition includes a name, description and
 input schema. Sending fewer definitions can leave the model more room for project
 context. Actual token savings depend on how the client loads and exposes MCP tools.
 
@@ -124,11 +124,10 @@ MCP profiles independently.
 The agent normally sees the tools listed for its current connection. In a named profile,
 `codorq_capabilities` lists profile names and the tools advertised by the current one.
 First registration, shared memory search and lead planning use tools outside today's
-`core` list. For directed experiments, the
-[profile catalogue](PUBLIC_PRODUCT_CONTRACT.md#3-apis-tool-profiles-and-configuration-stability)
-shows which groups add those tools. A complete workflow with a smaller catalogue is a
-future release goal, subject to installed-client verification. Profiles leave Codorq's
-permission and role checks in force.
+`core` list. For directed experiments, section 3 of `docs/user/PUBLIC_PRODUCT_CONTRACT.md`
+in the source repository lists the profile groups that add those tools. A complete
+workflow with a smaller catalogue is a future release goal, subject to installed-client
+verification. Profiles leave Codorq's permission and role checks in force.
 
 ### Check Preflight before launching
 

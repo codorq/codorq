@@ -4,10 +4,11 @@
 
 - Fixed the Antigravity native hook doing nothing when agy starts it through a symlinked install path, such as a checkout under macOS `/var` (which resolves to `/private/var`). The hook now also compares resolved paths, so it runs from either path; importing it still runs nothing.
 - Set the runtime, Cockpit, package and root lock version to 1.0.1 for the hotfix source release.
+- Documented the optional MCP tool profiles in Quick Start and Getting Started, and marked OpenCode as experimental in the README.
 
 ## [1.0.1] - Unreleased
 
-Codorq 1.0.1 is a source hotfix on top of 1.0.0. It contains only the Antigravity native hook fix listed under 2026-12-05. The release date is added when the source is published.
+Codorq 1.0.1 is a source hotfix on top of 1.0.0. It contains the Antigravity native hook fix and the documentation updates listed under 2026-12-05. The release date is added when the source is published.
 
 ## [1.0.0] - 2026-12-04
 
