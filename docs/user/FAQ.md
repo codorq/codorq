@@ -12,7 +12,9 @@ This FAQ describes the **Codorq 1.0.1 source release**.
 
 ### What is Codorq?
 
-Codorq is an Apache-2.0 coordination runtime for coding agents. It gives the agents you already run a shared task graph, searchable memory, and a record of what was implemented, reviewed, and tested. A single human operator sets the goal and handles decisions and approvals. A lead agent can plan tasks and coordinate workers across sessions and CLI families. [Architecture](../architecture/ARCHITECTURE.md)
+Codorq is an Apache-2.0 runtime that automates the software development loop across the coding agents you already run. You set the goal and a lead agent can turn it into executable tasks. With automatic wakes enabled, Codorq checks which tasks are ready, routes them by role and availability, and wakes the agents that can act. Independent tasks can run in parallel.
+
+When an implementation is ready for review, the runtime can wake an eligible reviewer. Passing review opens the QA stage, and failed checks return work for rework. The lead coordinates blockers and delivery, while the shared task graph and memory carry the decisions and evidence across handoffs. You step in for decisions or approvals that need you and review the result. [Architecture](../architecture/ARCHITECTURE.md) · [Automatic worker and lead wakes](USER_MANUAL.md#automatic-worker-and-lead-wakes) · [Task completion and delivery](TASK_COMPLETION_AND_DELIVERY.md)
 
 ### How do I try it?
 
