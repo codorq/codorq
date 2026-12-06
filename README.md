@@ -61,6 +61,7 @@ Codorq supports **localhost use only** — reverse-proxy, public-network, shared
 ## Documentation
 
 - Project website and 90-second demo: https://codorq.dev
+- [FAQ](docs/user/FAQ.md)
 - [Quick Start](docs/user/QUICK_START.md) ([offline HTML](docs/user/QUICK_START.html)) · [Getting Started](docs/user/GETTING_STARTED.md) · [Configuration](docs/user/CONFIGURATION.md)
 - [Tools Reference](docs/user/TOOLS_REFERENCE.md) ([recovery CLI](docs/user/TOOLS_REFERENCE.md#recovery-cli-discovery-and-ancestry-refusals)) · [User Manual](docs/user/USER_MANUAL.md) · [Memory Status](docs/user/MEMORY_STATUS.md)
 - [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Support & Known Issues](SUPPORT.md#known-issues) · [Changelog](CHANGELOG.md) · [License](LICENSE)

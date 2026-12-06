@@ -10,6 +10,8 @@
 
 Codorq 1.0.1 is a source hotfix on top of 1.0.0. It contains the Antigravity native hook fix and the documentation updates listed under 2026-12-05.
 
+A [public FAQ](docs/user/FAQ.md) was added on 2026-12-06 to document installation, agent workflows, and the 1.0.1 deployment boundary.
+
 ## [1.0.0] - 2026-12-04
 
 Codorq 1.0.0 was published on 4 December 2026 (Europe/Ljubljana) as the first public source release. This entry describes the 1.0.0 baseline. Earlier internal packages are recorded separately.
