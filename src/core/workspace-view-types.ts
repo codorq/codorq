@@ -1,5 +1,6 @@
 import type { taskReleaseScope } from './release-scope.js'
 import type { buildIntegrationQueue, releaseRunway } from './integration-queue.js'
+import type { LeadReleaseProgress } from './lead-release-progress.js'
 import type { AgentRole } from '../agents.js'
 import type { TaskKind } from '../shared-task-kinds.js'
 import type { TaskStatus } from '../tasks/status.js'
@@ -246,6 +247,8 @@ export interface WorkspaceMyWorkLeadView {
   unexpectedAgentLoss?: { unresolvedCount: number; incidents: AgentLossReadIncident[] }
   currentSummaryScope?: ReturnType<typeof taskReleaseScope>
   deliveryInvariant?: string
+  /** Release-first reconciliation: active release stages, idle fleet and one next action with its owner. */
+  releaseProgress?: LeadReleaseProgress
   integrationQueue?: ReturnType<typeof buildIntegrationQueue>
   releaseRunway?: ReturnType<typeof releaseRunway>
   liveAgents: WorkspaceMyWorkLeadAgentItem[]
@@ -325,6 +328,7 @@ export interface WorkspaceMyWorkResponse {
     sequence: number
     type: string
     taskId?: string
+    agentId?: string
     actorAgentId?: string
     createdAt: string
     payload?: Record<string, unknown>

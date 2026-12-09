@@ -3,7 +3,7 @@ import { refreshCodexModelFromPane } from './core/codex-model-observation.js'
 import { resolveTerminalEvidence } from './core/terminal-evidence.js'
 import { cleanupConversationAttachmentFiles, conversationAttachmentSourceRoots } from './core/conversation-attachments.js'
 import { deliverLargePayload, payloadCacheDir } from './mcp/response-budget.js'
-import { DEFAULT_CONVERSATION_RETENTION, createCodexRolloutReader, createCodexRolloutSummarizer, createTranscriptReader, type ConversationMessage } from './core/conversation-log.js'
+import { DEFAULT_CONVERSATION_RETENTION, antigravityTranscriptConversationId, createAntigravityStepReader, createCodexRolloutReader, createCodexRolloutSummarizer, createTranscriptReader, type ConversationMessage } from './core/conversation-log.js'
 import { DEFAULT_CAPTURE_WINDOW_BYTES, checkpointPath, readAppendedLines, readCheckpoint, writeCheckpoint } from './core/conversation-tail.js'
 import { conversationCaptureDataDir, readConversationCaptureSetting } from './core/conversation-capture-setting.js'
 import { pruneConversationMessagesAsync, recordConversationCaptureConfiguredAsync, recordConversationCaptureStateAsync, recordConversationMessagesAsync, recordConversationTruncationMarkersAsync } from './core/conversation-store.js'
@@ -3116,9 +3116,10 @@ program
   .option('--agent-id <id>', 'Logical agent instance id (required unless --codex-thread resolves it)')
   .option('--codex-thread <threadId>', 'Codex only: attribute the rollout to the live identity whose runtime session is this thread')
   .option('--claude-session <sessionId>', 'Claude native Stop session; resolve the existing identity from this process and its bound client')
+  .option('--antigravity-conversation <conversationId>', 'Antigravity only: the native conversation the transcript path must belong to')
   .option('--project <path>', 'Native hook project path, checked against the existing bound workspace')
   .requiredOption('--transcript <path>', 'Path to the agent transcript or Codex rollout (JSONL)')
-  .option('--format <shape>', 'Transcript shape: claude (default) or codex', 'claude')
+  .option('--format <shape>', 'Transcript shape: claude (default), codex or antigravity', 'claude')
   .option('--stats-only', 'Print counts about what WOULD be captured and store nothing. No message text is read out, so a transcript owner can validate the extractor without disclosing its content.')
   .option('--tail-bytes <n>', 'With --stats-only, sample only the last n bytes instead of scanning the whole transcript')
   .option('--window-bytes <n>', `Maximum bytes to ingest in one pass (default ${DEFAULT_CAPTURE_WINDOW_BYTES}). The rest is picked up by the next capture.`)
@@ -3222,31 +3223,53 @@ program
         agentId = identity.agentId
         workspaceId = identity.workspaceId
       }
+      // An Antigravity transcript is bound to its native conversation by its fixed path; a path from
+      // another conversation or layout is never read on this identity's behalf.
+      if ((opts.format === 'antigravity') !== Boolean(opts.antigravityConversation)) throw new Error('--format antigravity requires --antigravity-conversation')
+      if (opts.antigravityConversation && antigravityTranscriptConversationId(opts.transcript) !== opts.antigravityConversation) {
+        console.log(JSON.stringify({ ok: false, status: 'source_identity_mismatch', reason: 'capture_source_session_mismatch' }))
+        return
+      }
       if (!workspaceId || !agentId) throw new Error('--workspace and --agent-id are required unless --codex-thread resolves them')
       if (!(await service.getWorkspaceByIdAsync(workspaceId))) throw new Error('Conversation workspace is unavailable in this namespace')
 
-      const reader = opts.format === 'codex'
-        ? createCodexRolloutReader(readCodexRolloutThreadId(opts.transcript))
-        : createTranscriptReader()
-      const messages: ConversationMessage[] = []
-      const truncationPositions: number[] = []
       const deps = { getAdapter: () => service.getAdapter(), dataDir: config.dataDir, namespace: config.namespace, attachmentSourceRoots: conversationAttachmentSourceRoots(opts.transcript) }
       const statePath = checkpointPath(config.dataDir, {
         workspaceId: workspaceId,
         agentId: agentId,
         transcriptPath: opts.transcript
       })
+      const initialCheckpoint = readCheckpoint(statePath)
+      const initialWakeState = {
+        pendingGenericWake: initialCheckpoint?.pendingGenericWake,
+        pendingGenericWakeSessionId: initialCheckpoint?.pendingGenericWakeSessionId
+      }
+      const reader = opts.format === 'codex'
+        ? createCodexRolloutReader(readCodexRolloutThreadId(opts.transcript), initialWakeState)
+        : opts.format === 'antigravity'
+          ? createAntigravityStepReader(opts.antigravityConversation, initialWakeState)
+          : createTranscriptReader(initialWakeState)
+      const messages: ConversationMessage[] = []
+      const truncationPositions: number[] = []
       phase('read')
       const pass = readAppendedLines({
         path: opts.transcript,
-        checkpoint: readCheckpoint(statePath),
+        checkpoint: initialCheckpoint,
         windowBytes,
+        onRestart: () => reader.resetWakeState?.(),
         onLine: (line, position) => {
           const message = reader.push(line, position)
           if (message) messages.push(message)
         },
-        onSkippedOversizedRecord: (position) => truncationPositions.push(position)
+        onSkippedOversizedRecord: (position) => {
+          truncationPositions.push(position)
+          reader.resetWakeState?.()
+        }
       })
+      if (reader.pendingGenericWake && reader.pendingGenericWakeSessionId) {
+        pass.checkpoint.pendingGenericWake = true
+        pass.checkpoint.pendingGenericWakeSessionId = reader.pendingGenericWakeSessionId
+      }
 
       if (opts.claudeSession && messages.some(message => message.sessionId !== opts.claudeSession)) {
         console.log(JSON.stringify({ ok: false, status: 'source_identity_mismatch', reason: 'capture_source_session_mismatch' }))

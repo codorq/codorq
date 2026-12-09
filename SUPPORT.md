@@ -25,7 +25,7 @@ Provider CLI updates can affect integrations; compatibility notes are updated wi
 
 ## Known Issues
 
-- **Deferred automatic `/compact` in Codex and Claude Code** (*planned target: 1.0.1*, no promised release date):
+- **Deferred automatic `/compact` in Codex and Claude Code** (*not fixed in 1.0.2*, no promised release date):
   - **Symptom:** When opt-in `automatic` context lifecycle mode is enabled, an automatic `/compact` cycle in Codex or Claude Code can remain deferred (for example when pre-write freshness, busy-pane, or operator-draft guards defer terminal delivery, or when a cycle awaits operator action).
   - **Checkpoint persistence:** Your agent's structured checkpoint remains persisted in Codorq durable state and is not lost.
   - **Workaround:** In **Cockpit → Admin → Context policy → Open lifecycle cycles**, confirm the matching `/compact` cycle has a written checkpoint and is `ready`. If checkpoint evidence is missing, use the cycle’s recovery action first. Once the cycle is ready and its bound pane is idle with an empty prompt, run `/compact` there. Verify the reset before marking the cycle complete.

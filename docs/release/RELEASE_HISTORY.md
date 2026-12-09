@@ -3,11 +3,42 @@
 Codorq 1.0.0 is the first public source release. Earlier versions were internal packages.
 Operators upgrading an existing installation should follow the [backup and recovery guide](../user/BACKUP_AND_RESTORE.md).
 
+## Public source release — 1.0.2
+
+- **Version:** `1.0.2` in the runtime, Cockpit, package metadata and root lock metadata.
+- **Release status:** Released as public source on 9 December 2026. The date is given in Europe/Ljubljana time.
+- **Archive status:** No release archive is built; 1.0.2 is distributed as source.
+
+### What's new since 1.0.1
+
+Version 1.0.2 is a source hotfix. Idle lead supervision no longer wakes the lead when nothing
+changed, Conversation hides standalone no-change replies to the automatic lead wake, every lead
+check-in opens with release progress, Antigravity conversations are captured from the native
+transcript, and the FAQ, updated for 1.0.2, ships in the source distribution.
+[CHANGELOG.md](../../CHANGELOG.md) lists each change.
+
+### Compatibility boundary
+
+Version 1.0.2 changes no database schema. Isolated upgrades from public 1.0.0 and 1.0.1 applied
+no new migration and left the schema identical to a fresh installation. Use the installation and
+upgrade guidance shipped with that source, and back up the PostgreSQL database before upgrading an
+existing installation.
+
+## Public source release — 1.0.1
+
+- **Version:** `1.0.1` in the runtime, Cockpit, package metadata and root lock metadata.
+- **Release status:** Released as public source on 5 December 2026.
+- **Archive status:** No release archive is built; 1.0.1 is distributed as source.
+
+### Compatibility boundary
+
+Version 1.0.1 is a source hotfix on top of 1.0.0 with the Antigravity native hook fix and
+documentation updates. Use the installation and upgrade guidance shipped with that source.
+
 ## Public source release — 1.0.0
 
 - **Version:** `1.0.0` in the runtime, Cockpit, package metadata and root lock metadata.
-- **Release status:** Release candidate. The release date is added when the source is published.
-- **Planned publication:** 4 December 2026 (Europe/Ljubljana).
+- **Release status:** Released as public source on 4 December 2026 (Europe/Ljubljana).
 - **Archive status:** No release archive is built; 1.0.0 is distributed as source.
 
 ### Compatibility boundary

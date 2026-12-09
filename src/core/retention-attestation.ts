@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const RETENTION_ATTESTATION_REQUEST = 'shared_source_retention_v1'
 export const SHARED_SOURCE_CUSTODY_MODE = 'shared_serial_composition'
+export const CROSS_OWNER_CUSTODY_MODE = 'cross_owner_custodian_v1'
 
 const identifier = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$/)
 export const retentionObjectId = z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)
@@ -73,6 +74,36 @@ export function readSharedRetentionObservation(value: unknown) {
   const parsed = observationSchema.safeParse(value)
   return parsed.success ? parsed.data : null
 }
+
+const crossOwnerArtifactSchema = z.object({
+  path: z.string().min(1).max(1024),
+  sha256: retentionDigest
+}).strict()
+
+const crossOwnerCleanupSchema = z.object({
+  state: z.literal('retained'),
+  custodyMode: z.literal(CROSS_OWNER_CUSTODY_MODE),
+  worktreePath: z.string().min(1).max(4096),
+  sourceCommit: retentionObjectId,
+  sourceBranch: z.string().min(1).max(512),
+  ownerAgentId: identifier,
+  originalOwnerAgentId: identifier,
+  approvedBy: identifier,
+  reason: z.string().min(1).max(2048),
+  nextAction: z.string().min(1).max(2048),
+  custodianEvidence: z.object({
+    basis: z.literal('independent_physical_custody'),
+    artifacts: z.array(crossOwnerArtifactSchema).min(1).max(8),
+    recordedAt: retentionTimestamp
+  }).strict()
+}).strict()
+
+export function readCrossOwnerRetention(value: unknown) {
+  const parsed = crossOwnerCleanupSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+
+export type CrossOwnerRetentionCleanup = z.infer<typeof crossOwnerCleanupSchema>
 
 export type RetentionAttestationPayload = z.infer<typeof payloadSchema>
 export type RetentionAttestationPending = z.infer<typeof pendingSchema>

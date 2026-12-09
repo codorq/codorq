@@ -514,7 +514,10 @@ next call returns a delta instead of a snapshot:
   appears in neither place has left that queue; clear it from local state.
 - `changesSinceLastCheck` lists the ordered ledger events behind the delta (`sequence`, `type`
   such as `tasks.update`, `taskId`, the task `status`, `createdAt`). Removals and status
-  transitions are visible here even when the row is no longer in any queue.
+  transitions are visible here even when the row is no longer in any queue. Agent rows
+  (`agent_instances.insert`, `agent_instances.update`) carry the `agentId` they belong to: one
+  registration normally records an insert followed by an update (the session binding), so several
+  panes registering at the same moment show as distinct ids, not as a duplicate of the caller.
 - `noChange: true` means nothing moved. `assignedToMe` and `myInProgress` are still sent whole on
   every response, so a caller that lost its local state still sees what it must act on.
 - `moreChanges: true` means the event page was cut at 100 events: that response is a complete
@@ -543,6 +546,8 @@ snapshot unless they pass a cursor explicitly, because their pull queues (`ready
 what they claim from. Acknowledgement is never inferred: only an explicit `acknowledgeCursor`
 advances the durable position. The ledger keeps seven days of events; every baseline prunes
 older rows.
+
+`leadView.releaseProgress` reconciles every active release (up to three, by rank) for the lead before its own queue. Each release row gives `leafTotal` and `leafDone` (summary containers and cancelled tasks are not leaves), `stalled` (open leaves and nothing in `in_progress`, `review_in_progress` or `qa_in_progress`), stage `counts` with up to three `taskIds` each (`tested`, `rework`, `review`, `qa`, `readyClaimable`, `notOpted` for ready work outside the release execution policy, `blocked`, `operatorHeld`, `draft`, `active`), and one `next` action with `kind`, `taskId`, `owner` and `reason`. The next action follows delivery order: tested work first (`deliver_tested` with the integration queue blocker or gate, or `close_non_git`), then rework, review, QA, claimable ready work, selective opt-in, blockers, drafts and operator gates. When the scheduler refused every candidate for separation of duties or role, the owner is the lead. The block also lists the idle fleet (`idleAgents`, `idleAgentTotal`, `idleByRole`). Compact detail carries it as `leadDelivery.releaseFirst` with `idleAgents` and `idleByRole`, placed before `assignedToMe`, and the quiet receipt headline names a stalled release and its next action. It is a projection: it claims, routes and releases nothing, and every existing guard still decides.
 
 `leadView.strandedPanes[]` reports lost fleet capacity: a pane that is present in tmux and still running an agent CLI while the identity bound to it has expired. Each item names the pane coordinates, the agent id, and what is running there. Recovery starts with an in-pane `identity-proof-mint` and `identity_adopt`; only an `identity_continuity_unrecoverable` result permits exactly one replacement registration. A pane sitting at a shell prompt is a dead agent, not a stranded one, and never appears here.
 
@@ -1063,6 +1068,8 @@ For a `tested` Git task whose top-level `metadata.worktreePath` is missing (for 
 
 The same tool rebinds a recorded `metadata.worktreePath` once, when the QA-accepted candidate was committed in a different worktree than the recorded binding. This is typical when a second agent fixes a review or QA finding in its own worktree. The server takes the accepted commit, branch and owner from the task, not from the caller. It validates `evidence.worktreePath` with the same layout, Git-registration, `HEAD` and branch checks. It refuses with `SOURCE_WORKTREE_RECOVERY_SOURCE_NOT_MOVED` while the recorded worktree still checks out the accepted commit on the accepted branch. It refuses with `SOURCE_WORKTREE_RECOVERY_ALREADY_BOUND` when both paths name the same directory. On success it records `sourceWorktreeRecovery` with `state: "rebound"`, the previous `originalWorktreePath`, the reason and the acting lead, and emits a `source_worktree_rebound` event. Retained cleanup then validates against the rebound path.
 
+When rebinding a stale recorded `metadata.worktreePath` to a standalone clone (whose `--git-common-dir` is its own `.git` rather than the workspace repository), the verified current workspace lead may pass `allowStandaloneClone: true`. Missing-path recovery still refuses standalone clones. With `allowStandaloneClone: true` on a rebind, the server additionally verifies standalone `.git` registration (non-symlink), shared commit-root/shallow-boundary identity in the workspace repository, full commit and tree match (including `evidence.tree` when recorded), and records `standaloneClone: true` and `observedTree` in `sourceWorktreeRecovery` and audit events.
+
 ### `task_update`
 
 Update title, status, priority, complexity, ownership, tags, or metadata.
@@ -1401,7 +1408,7 @@ Delete one saved session and its messages.
 
 ### `memory_get`
 
-Read a markdown memory file or line range.
+Read a markdown memory file or line range. `path` is relative to the data directory, for example `memory/preferences/<file>.md`, `MEMORY.md` or `daily.md`. Absolute paths and `#<block>` suffixes are refused. To find a keyed entry, use `search_memory` (see `memory_upsert`).
 
 ### `identity_adopt`
 
@@ -1852,6 +1859,20 @@ Use when:
 
 When an append-stream write uses a compatibility scope such as `preferences`, `lessons`, `insights`, `repo`, `session`, or `collaboration` with `projectPath`, Codorq stores it under `memory/<scope>/<base64url(projectPath)>.md` and indexes `projectPath` for workspace-isolated search. The runtime can derive `projectPath` from a saved `sessionId` or `sourceRef.kind="workspace"` when available. Omit `projectPath` only for intentionally cross-workspace global context.
 
+**Handoff reference.** An append-stream write returns `{ "ok": true, "path": "<absolute file path>" }` and no entry id. That `path` names the markdown file shared by every entry of the same scope and project. It does not identify your entry, and `memory_get` refuses it because it is absolute. To hand an entry over, pass its `key` together with the `scope` and `projectPath` you wrote with, and the `topic` if you set one. The reader can retrieve it in two ways.
+
+- **`search_memory`.** This is a full-text search, not a key lookup:
+
+  ```json
+  { "query": "review.handoff-format", "scope": "preferences", "projectPath": "/path/to/project" }
+  ```
+
+  - Other entries can match too: entries under a key that starts with the same words, and entries whose note mentions the key.
+  - Take the result whose `key` equals the handed-over key and whose `archived` is `false`. It carries the newest value written under that key; older values of the key are never returned.
+  - Its `snippet` holds the entry's `- note:` line, and its `path` has the form `memory/<scope>/<file>.md#<block>`.
+  - Search keeps only the newest result per `memoryType` and `topic`. A newer entry with the same type and topic, written under another key, therefore hides the handed-over entry from search.
+- **`memory_get` on the file.** Pass `memory/<scope>/<base64url(projectPath)>.md`, which is the returned `path` made relative to the data directory, or the part of a search `path` before `#`. The newest value of the key is the last block whose meta line has the whole field `key=<key>`: meta fields are separated by ` | `, so the field ends at ` |` or at the end of the line, and `key=<key>-format` belongs to another key. This works even when search hides the entry.
+
 Optional curated bootstrap write:
 - Set `curated=true` to target the hard-budgeted curated bootstrap layer instead of the append stream.
 - Use `scope=global` for `memory/curated/global.md`; any other scope targets the workspace curated index and requires `projectPath`.
@@ -2003,6 +2024,10 @@ Shared retention requires a Git executable that supports `--no-lazy-fetch`. If t
 
 An older QA PASS without a recorded candidate commit qualifies only for the exact preserved historical shared-composition task, QA and commit bindings admitted by this workflow. The prior review, acceptance and QA exception remain recorded. A declined, expired, altered or unbound attestation, changed artifact, divergent repository or unknown custody mode refuses the shared receipt. Retaining the repository and accepted history grants no cleanup authority.
 
+### Cross-owner retained-source custody
+
+When a QA-accepted source clone physically resides under a different agent's worktree layout than the recorded revision implementer (while preserving original implementer, reviewer, QA, and accepted source identities intact), the current transport-bound active workspace lead may record `deliveryReceipt.cleanup.custodyMode: "cross_owner_custodian_v1"` while the task stays `tested` (before closing `done`). Alongside the standard retained fields (`worktreePath`, `sourceCommit`, `sourceBranch`, `ownerAgentId` set to the physical custodian owning the directory layout, `approvedBy`, `reason`, `nextAction`), `cleanup` must include `originalOwnerAgentId` matching the recorded source owner (and differing from `ownerAgentId`) and `custodianEvidence`: `{ basis: "independent_physical_custody", artifacts: [{ path, sha256 }], recordedAt }`. Every artifact path must resolve to a non-symlink regular file inside the workspace or legacy root whose SHA-256 matches `sha256`. Default retained-source validation without `custodyMode: "cross_owner_custodian_v1"` continues to reject owner/layout mismatches.
+
 ### PR review pass
 
 1. `pr_review_start` with `workspaceId`, `prUrl`, `actorAgentId` (and optional `reviewerCount`, branch/range/ticket metadata)
@@ -2087,6 +2112,8 @@ Codex compact directives use a bounded checkpoint nudge with the exact contextLi
 Automatic Codex context relief supports `/compact` only after a written checkpoint acknowledges the exact lifecycle cycle, session and pane. At a verified completed-contribution boundary, automatic Codex workers use compact at `boundaryClearPct`; leads use `leadSoftPct` / `hardPct`, and OpenCode uses `softPct` / `hardPct` for compact. With unfinished contributions or incomplete task visibility, ordinary compact is deferred below `waitingCompactPct` (default 80%, Claude 50%); at or above it compact is requested even below `softPct`, subject to the other guards. The hard-threshold decision path remains separate. Advisory mode never drives a command. Codex `/clear` starts a fresh chat and stays unsupported for automatic execution until guarded identity continuity exists. Fresh policy, calibrated usage and recipient evidence are rechecked before writing. Busy panes, drafts and native dialogs still refuse delivery. A prewrite refusal may retry the same cycle; any attempted write is one-use and awaits explicit native compaction evidence, even when submission is uncertain. Existing manual cycles require explicit disposition; changing policy never reuses their checkpoint acknowledgement. Source support does not establish installed-client acceptance.
 
 Native Claude Stop conversation capture verifies the hook process against the existing live client, stable binding and workspace before storing turns. A resumed native session can retain the original runtime identity when its client session flag and transcript metadata agree; missing or conflicting process evidence refuses capture without registering, rebinding or refreshing a heartbeat. Stop keeps the bounded capture attached until verification completes (default five seconds); timeout remains best effort. Sanitized `conversation_capture` receipts distinguish start, stored, refused and timed-out outcomes using scope hashes and completed-pass counts, without transcript prose, paths or proof tokens. Capture uses the existing workspace without global startup sweeps, mirror refresh or private-state migration. Fixed `lastPhase` codes and `phaseDurationsMs` identify startup, identity, read, store, checkpoint, retention and completion. When `progressKnown` is false, the interrupted pass may already have read or written data: zero counters are not proof of zero work. `completedPasses` and its counts cover only successful child replies; a retry replays from the last stored checkpoint and deduplicates already committed messages. A “Not recording” state means no verified capture reached the view; inspect the lead’s Stop hook and session attribution, then complete a normal lead turn. Installed-hook configuration alone is not evidence that capture ran, and source tests do not establish installed/native acceptance.
+
+Native Antigravity conversation capture reads the camelCase `transcriptPath` that the native hook receives, and only when it is that conversation's own `brain/<conversationId>/.system_generated/logs/transcript.jsonl`. Any other path refuses with `capture_source_session_mismatch`; a payload without the field records `transcript_missing`. Antigravity writes one native step per line, not Claude-shaped entries. The operator row is the `<USER_REQUEST>` text of an explicit `USER_INPUT` step, and the agent row is the `content` of a `PLANNER_RESPONSE`. Metadata blocks, tool calls, thinking, tool output and system steps are never stored, and the same exact-wake no-change filter applies within the conversation. Attribution stays with the process-owned identity that presence recorded for the conversation. Source tests do not establish installed-client acceptance.
 
 Routine Codex wakes recheck the native idle, empty composer immediately before pasting and the intact owned prompt before Enter. A wrapped Working status or current interrupt footer remains busy. Concatenated routine wake text is refused without clearing or submitting it; matching a runtime marker does not grant ownership. Late Enter-only recovery still requires the same binding, session and native process plus unchanged input and current work eligibility.
 

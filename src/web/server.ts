@@ -1151,18 +1151,7 @@ async function handleApi(input: {
       message.content = display.content
       message.attachments = display.attachments
     }
-    // Capture can store a message without a display name, or with the raw id in its place. Name
-    // the sender from its agent record, only when that record belongs to this workspace.
-    const names = new Map<string, string | undefined>()
-    for (const message of page.messages) {
-      if (message.role !== 'agent' || (message.displayName && message.displayName !== message.agentId)) continue
-      if (!names.has(message.agentId)) {
-        const agent = await service.getAgentInstanceByIdAsync(message.agentId)
-        names.set(message.agentId, agent?.workspaceId === workspaceId ? agent.displayName : undefined)
-      }
-      const name = names.get(message.agentId)
-      if (name) message.displayName = name
-    }
+    await overlayConversationMessageSenders(service, workspaceId, page.messages)
     // Stored capture state cannot know the operator turned capture off; without this overlay a
     // workspace captured earlier would keep reading as recording.
     const captureSetting = readConversationCaptureSetting(config.dataDir)
@@ -4759,7 +4748,7 @@ type SessionSummaryRow = {
 }
 type SessionMessageRow = { content: string; timestamp: string }
 
-async function readWorkspaceTerminalSessions(
+export async function readWorkspaceTerminalSessions(
   adapter: StorageAdapter,
   _config: ReturnType<typeof loadConfig>,
   _namespace: string,
@@ -4853,6 +4842,13 @@ async function readWorkspaceTerminalSessions(
     const roleText = roles.join(', ') || 'dev'
     const cwd = workspace.primaryPath || workspace.paths[0] || '.'
     const metadata = parseJsonObject(agent.metadataJson) || undefined
+    const logicalName = readOptionalString(metadata?.logicalDisplayName) || agent.displayName
+    const operatorLabel = resolveOperatorCallsign({
+      family: agent.family,
+      workspaceId: workspace.id,
+      logicalName,
+      metadata
+    })
     const activityState = readAgentActivityState(metadata)
     const workspaceMetadata = (workspace as { metadata?: Record<string, unknown> }).metadata
     const capacityMap = workspaceMetadata?.capacitySuppressions
@@ -4866,7 +4862,7 @@ async function readWorkspaceTerminalSessions(
 
     results.push({
       agentId: agent.id,
-      displayName: agent.displayName,
+      displayName: operatorLabel,
       family: agent.family,
       model: readOptionalString(metadata?.model),
       roles,
@@ -6037,4 +6033,26 @@ function serveQuickStartArtifact(res: ServerResponse, pathname: string): void {
     ? 'text/html; charset=utf-8'
     : 'text/markdown; charset=utf-8')
   res.end(readFileSync(artifactPath))
+}
+
+export async function overlayConversationMessageSenders(
+  service: Pick<MemoryService, 'getAgentInstanceByIdAsync'>,
+  workspaceId: string,
+  messages: Array<{ role: string; agentId: string; displayName?: string | null }>
+): Promise<void> {
+  // Capture can store a message without a display name, or with the raw id / internal logical name
+  // in its place. Name the sender from its agent record, only when that record belongs to this workspace.
+  const agentsById = new Map<string, { displayName: string; logicalName: string } | null>()
+  for (const message of messages) {
+    if (message.role !== 'agent') continue
+    if (!agentsById.has(message.agentId)) {
+      const agent = await service.getAgentInstanceByIdAsync(message.agentId)
+      agentsById.set(message.agentId, agent?.workspaceId === workspaceId ? agent : null)
+    }
+    const agent = agentsById.get(message.agentId)
+    if (!agent?.displayName) continue
+    if (!message.displayName || message.displayName === message.agentId || message.displayName === agent.logicalName) {
+      message.displayName = agent.displayName
+    }
+  }
 }

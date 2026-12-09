@@ -166,7 +166,7 @@ export function AgentInspectorPanel({
       <header className="side-panel-head">
         <div className="header-main">
           <h3>Agent Details</h3>
-          <span className="muted">{agent.id}</span>
+          <span className="muted" title={agent.id}>{agent.displayName || agent.id}</span>
         </div>
         <button className="btn-close" onClick={onClose}>✕</button>
       </header>

@@ -1164,3 +1164,171 @@ test('recovery refuses contradictory evidence paths in both orders, CAS drift, i
     inconsistent.dispose()
   }
 })
+
+test('recoverMissingSourceWorktreeAsync rebinds a stale legacy path to a verified standalone clone of the workspace repo and rejects foreign/missing/corrupt clones (165bc1d0)', async () => {
+  // 1. Positive case: stale legacy worktreePath -> standalone clone of the same repo owned by rework contributor.
+  const f = createRecoveryFixture()
+  try {
+    const newOwner = 'rework-standalone'
+    const standaloneClone = join(f.repo, '.worktrees', newOwner, f.taskId, 'source')
+    mkdirSync(join(standaloneClone, '..'), { recursive: true })
+    f.git(f.repo, 'clone', '-q', '--no-hardlinks', f.repo, standaloneClone)
+    f.git(standaloneClone, 'checkout', '-q', '-b', 'feat/standalone-rebind')
+    writeFileSync(join(standaloneClone, 'rework.txt'), 'standalone fix\n')
+    f.git(standaloneClone, 'add', 'rework.txt')
+    f.git(standaloneClone, 'commit', '-q', '-m', 'standalone accepted fix')
+    const acceptedCommit = f.git(standaloneClone, 'rev-parse', 'HEAD')
+    const acceptedTree = f.git(standaloneClone, 'rev-parse', 'HEAD^{tree}')
+
+    // Move stale original binding off the accepted candidate.
+    f.git(f.source, 'checkout', '-q', '--detach', f.commit)
+
+    f.task.metadata.worktreePath = f.source
+    f.task.metadata.implementerAgentId = f.owner
+    f.task.metadata.lastImplementerAgentId = newOwner
+    f.task.metadata.openFindingVerification = { commit: acceptedCommit, implementerAgentId: newOwner, findingGeneration: '1', submittedAt: new Date().toISOString() }
+    f.task.metadata.reviewedCandidate = { commit: acceptedCommit, branch: 'feat/standalone-rebind' }
+    f.task.metadata.acceptedCandidate = { commit: acceptedCommit, branch: 'feat/standalone-rebind', qaResultId: 'qa-pass' }
+    f.task.metadata.evidence = { commit: acceptedCommit, branch: 'feat/standalone-rebind', tree: acceptedTree, worktreePath: standaloneClone }
+    f.db.prepare('UPDATE tasks SET metadata_json = ? WHERE id = ?').run(JSON.stringify(f.task.metadata), f.taskId)
+    f.qaResult.candidateCommit = acceptedCommit
+
+    // Without allowStandaloneClone, standalone rebind stays refused.
+    await assert.rejects(
+      recoverMissingSourceWorktreeAsync(f.deps, {
+        taskId: f.taskId,
+        workspaceId: 'ws',
+        expectedVersion: f.task.updatedAt,
+        reason: 'Default rebind without standalone opt-in must refuse'
+      }),
+      /does not match workspace common Git dir/
+    )
+
+    const res = await recoverMissingSourceWorktreeAsync(f.deps, {
+      taskId: f.taskId,
+      workspaceId: 'ws',
+      expectedVersion: f.task.updatedAt,
+      reason: 'Rebind stale legacy path to verified standalone clone',
+      allowStandaloneClone: true
+    })
+    assert.equal(res.worktreePath, standaloneClone)
+    assert.equal(res.sourceWorktreeRecovery.state, 'rebound')
+    assert.equal(res.sourceWorktreeRecovery.originalWorktreePath, f.source)
+    assert.equal(res.sourceWorktreeRecovery.standaloneClone, true)
+    assert.equal(res.sourceWorktreeRecovery.observedTree, acceptedTree)
+    assert.equal(res.sourceWorktreeRecovery.sourceOwnerAgentId, newOwner)
+  } finally {
+    f.dispose()
+  }
+
+  // 2. Negative case: missing worktreePath (not a stale rebind) still refuses standalone clones even with allowStandaloneClone.
+  const missingPrev = createRecoveryFixture()
+  try {
+    const standaloneClone = join(missingPrev.repo, '.worktrees', missingPrev.owner, `${missingPrev.taskId}-other`, 'source')
+    mkdirSync(join(standaloneClone, '..'), { recursive: true })
+    missingPrev.git(missingPrev.repo, 'clone', '-q', '--no-hardlinks', missingPrev.repo, standaloneClone)
+    missingPrev.git(standaloneClone, 'checkout', '-q', '-b', missingPrev.branch, missingPrev.commit)
+    missingPrev.task.metadata.evidence.worktreePath = standaloneClone
+    missingPrev.db.prepare('UPDATE tasks SET metadata_json = ? WHERE id = ?').run(JSON.stringify(missingPrev.task.metadata), missingPrev.taskId)
+    await assert.rejects(
+      recoverMissingSourceWorktreeAsync(missingPrev.deps, {
+        taskId: missingPrev.taskId, workspaceId: 'ws', expectedVersion: missingPrev.task.updatedAt, reason: 'Should refuse missing-path standalone', allowStandaloneClone: true
+      }),
+      /does not match workspace common Git dir/
+    )
+  } finally {
+    missingPrev.dispose()
+  }
+
+  // 3. Negative case: foreign standalone repository with different root commit is refused.
+  const foreign = createRecoveryFixture()
+  try {
+    const foreignOwner = 'foreign-owner'
+    const foreignClone = join(foreign.repo, '.worktrees', foreignOwner, foreign.taskId, 'source')
+    mkdirSync(foreignClone, { recursive: true })
+    foreign.git(foreignClone, 'init', '-q', '-b', 'feat/foreign')
+    foreign.git(foreignClone, 'commit', '-q', '--allow-empty', '-m', 'unrelated root')
+    const foreignCommit = foreign.git(foreignClone, 'rev-parse', 'HEAD')
+    foreign.git(foreign.source, 'checkout', '-q', '--detach')
+    foreign.task.metadata.worktreePath = foreign.source
+    foreign.task.metadata.lastImplementerAgentId = foreignOwner
+    foreign.task.metadata.reviewedCandidate = { commit: foreignCommit, branch: 'feat/foreign' }
+    foreign.task.metadata.acceptedCandidate = { commit: foreignCommit, branch: 'feat/foreign', qaResultId: 'qa-pass' }
+    foreign.task.metadata.evidence = { commit: foreignCommit, branch: 'feat/foreign', worktreePath: foreignClone }
+    foreign.db.prepare('UPDATE tasks SET metadata_json = ? WHERE id = ?').run(JSON.stringify(foreign.task.metadata), foreign.taskId)
+    foreign.qaResult.candidateCommit = foreignCommit
+    await assert.rejects(
+      recoverMissingSourceWorktreeAsync(foreign.deps, {
+        taskId: foreign.taskId, workspaceId: 'ws', expectedVersion: foreign.task.updatedAt, reason: 'Should refuse unrelated repo', allowStandaloneClone: true
+      }),
+      /does not share repository root identity/
+    )
+  } finally {
+    foreign.dispose()
+  }
+
+  // 4. Positive case: shallow standalone clone (--depth=1, boundary commit exists in workspace repo, different root from full history).
+  const shallow = createRecoveryFixture()
+  try {
+    const newOwner = 'rework-shallow'
+    // Add an extra commit on a branch in repo so shallow depth=1 has a non-root boundary commit.
+    shallow.git(shallow.repo, 'checkout', '-q', '-b', 'feat/shallow-rebind', shallow.commit)
+    writeFileSync(join(shallow.repo, 'base.txt'), 'base\n')
+    shallow.git(shallow.repo, 'add', 'base.txt')
+    shallow.git(shallow.repo, 'commit', '-q', '-m', 'shallow boundary')
+    writeFileSync(join(shallow.repo, 'tip.txt'), 'tip\n')
+    shallow.git(shallow.repo, 'add', 'tip.txt')
+    shallow.git(shallow.repo, 'commit', '-q', '-m', 'shallow tip')
+    const acceptedCommit = shallow.git(shallow.repo, 'rev-parse', 'HEAD')
+    const acceptedTree = shallow.git(shallow.repo, 'rev-parse', 'HEAD^{tree}')
+    shallow.git(shallow.repo, 'checkout', '-q', 'main')
+
+    const shallowClone = join(shallow.repo, '.worktrees', newOwner, shallow.taskId, 'source')
+    mkdirSync(join(shallowClone, '..'), { recursive: true })
+    shallow.git(shallow.root, 'clone', '-q', '--depth=1', '-b', 'feat/shallow-rebind', `file://${shallow.repo}`, shallowClone)
+    shallow.git(shallow.source, 'checkout', '-q', '--detach')
+
+    shallow.task.metadata.worktreePath = shallow.source
+    shallow.task.metadata.implementerAgentId = shallow.owner
+    shallow.task.metadata.lastImplementerAgentId = newOwner
+    shallow.task.metadata.openFindingVerification = { commit: acceptedCommit, implementerAgentId: newOwner, findingGeneration: '1', submittedAt: new Date().toISOString() }
+    shallow.task.metadata.reviewedCandidate = { commit: acceptedCommit, branch: 'feat/shallow-rebind' }
+    shallow.task.metadata.acceptedCandidate = { commit: acceptedCommit, branch: 'feat/shallow-rebind', qaResultId: 'qa-pass' }
+    shallow.task.metadata.evidence = { commit: acceptedCommit, branch: 'feat/shallow-rebind', tree: acceptedTree, worktreePath: shallowClone }
+    shallow.db.prepare('UPDATE tasks SET metadata_json = ? WHERE id = ?').run(JSON.stringify(shallow.task.metadata), shallow.taskId)
+    shallow.qaResult.candidateCommit = acceptedCommit
+
+    const res = await recoverMissingSourceWorktreeAsync(shallow.deps, {
+      taskId: shallow.taskId, workspaceId: 'ws', expectedVersion: shallow.task.updatedAt,
+      reason: 'Rebind stale legacy path to verified shallow standalone clone', allowStandaloneClone: true
+    })
+    assert.equal(res.worktreePath, shallowClone)
+    assert.equal(res.sourceWorktreeRecovery.standaloneClone, true)
+    assert.equal(res.sourceWorktreeRecovery.observedTree, acceptedTree)
+  } finally {
+    shallow.dispose()
+  }
+
+  // 5. Negative case: mismatched evidence.tree is refused even when commit matches.
+  const badTree = createRecoveryFixture()
+  try {
+    const newOwner = 'rework-bad-tree'
+    const standaloneClone = join(badTree.repo, '.worktrees', newOwner, badTree.taskId, 'source')
+    mkdirSync(join(standaloneClone, '..'), { recursive: true })
+    badTree.git(badTree.repo, 'clone', '-q', '--no-hardlinks', '-b', badTree.branch, badTree.repo, standaloneClone)
+    badTree.git(badTree.source, 'checkout', '-q', '--detach')
+    badTree.task.metadata.worktreePath = badTree.source
+    badTree.task.metadata.lastImplementerAgentId = newOwner
+    badTree.task.metadata.evidence = { commit: badTree.commit, branch: badTree.branch, tree: '0'.repeat(40), worktreePath: standaloneClone }
+    badTree.db.prepare('UPDATE tasks SET metadata_json = ? WHERE id = ?').run(JSON.stringify(badTree.task.metadata), badTree.taskId)
+    await assert.rejects(
+      recoverMissingSourceWorktreeAsync(badTree.deps, {
+        taskId: badTree.taskId, workspaceId: 'ws', expectedVersion: badTree.task.updatedAt,
+        reason: 'Wrong evidence.tree must refuse', allowStandaloneClone: true
+      }),
+      /does not match accepted source tree/
+    )
+  } finally {
+    badTree.dispose()
+  }
+})

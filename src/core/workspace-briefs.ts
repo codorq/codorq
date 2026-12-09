@@ -3,6 +3,7 @@ export { buildTaskDisplayRef, isExecutableDraftTask } from './task-presentation.
 import { taskReleaseScope } from './release-scope.js'
 import { extractRetentionRecord } from './worktree-disk-report.js'
 import { buildIntegrationQueue, integrationQueueReasons, releaseRunway, LEAD_DELIVERY_INVARIANT } from './integration-queue.js'
+import { buildLeadReleaseProgress } from './lead-release-progress.js'
 import { agentHoldsLanePin, agentRetainsQueuePin, listRoleReadyWorkForAgentWithCapabilities, rankAndFenceTasksForAgent, buildWorkspaceQueueContext, selectActiveSummaryTask, selectWorkspaceBriefSummary } from './brief-queue-policy.js'
 export { agentHoldsLanePin, agentRetainsQueuePin, listRoleReadyWorkForAgentWithCapabilities } from './brief-queue-policy.js'
 import { readSodException, sodExceptionFor } from './sod-exception.js'
@@ -2057,19 +2058,22 @@ export async function workspaceMyWork(deps: WorkspaceBriefsDeps,
         })
 
       const deliverySummaryTask = selectActiveSummaryTask(graph.tasks)
+      const integrationQueue = buildIntegrationQueue(graph, { nowMs, workspaceMetadata: workspace.metadata })
+      const liveAgents = liveAgentList.map((agent) => ({
+        id: agent.id,
+        displayName: agent.displayName,
+        family: agent.family,
+        roles: agent.roles,
+        assignmentCount: assignmentCountByAgent.get(agent.id) || 0
+      }))
       leadView = {
         unexpectedAgentLoss: await summarizeAgentLoss(deps, workspaceId),
         currentSummaryScope: deliverySummaryTask ? taskReleaseScope(deliverySummaryTask, graph) : undefined,
         deliveryInvariant: LEAD_DELIVERY_INVARIANT,
-        integrationQueue: buildIntegrationQueue(graph, { nowMs, workspaceMetadata: workspace.metadata }),
+        releaseProgress: buildLeadReleaseProgress(graph, { liveAgents, leadAgentId: me.id, integrationRows: integrationQueue.rows }),
+        integrationQueue,
         releaseRunway: releaseRunway(graph),
-        liveAgents: liveAgentList.map((agent) => ({
-          id: agent.id,
-          displayName: agent.displayName,
-          family: agent.family,
-          roles: agent.roles,
-          assignmentCount: assignmentCountByAgent.get(agent.id) || 0
-        })),
+        liveAgents,
         staleAssignments: sortByPriorityAsc(staleAssignments).slice(0, 25),
         staleInProgress: sortByPriorityAsc(staleInProgress).slice(0, 25),
         sessionWatchdog: sessionWatchdogResults
@@ -2220,6 +2224,9 @@ export async function workspaceMyWork(deps: WorkspaceBriefsDeps,
           sequence: Number(event.id),
           type: `${event.entityType}.${event.action}`,
           ...(event.entityType === 'tasks' && entityId ? { taskId: entityId } : {}),
+          // Without the id, concurrent first registrations of distinct panes read as anonymous
+          // agent rows that a recipient cannot tell apart from a duplicate of itself (f79f4634).
+          ...(event.entityType === 'agent_instances' && entityId ? { agentId: entityId } : {}),
           createdAt: event.createdAt instanceof Date ? event.createdAt.toISOString() : String(event.createdAt),
           ...(status ? { payload: { status } } : {})
         }

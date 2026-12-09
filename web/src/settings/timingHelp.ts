@@ -35,7 +35,7 @@ export function wakeIntervalHelp(floors: WakeFloors) {
       unit: 'seconds',
       defaultValue: floors.leadSec,
       min: floors.leadSec,
-      range: `${floors.leadSec} seconds or more. Lower values are raised to ${floors.leadSec}. After two quiet periods, a forced check bypasses semantic deduplication and no-op backoff while retaining hold, identity, pending-prompt, busy-pane, and operator-input safeguards.`,
+      range: `${floors.leadSec} seconds or more. Lower values are raised to ${floors.leadSec}. After two quiet periods, a forced check bypasses no-op backoff while retaining hold, identity, pending-prompt, busy-pane, and operator-input safeguards. No check resubmits attention the lead has already acknowledged.`,
       shorter: 'The lead receives supervision checks sooner, with more prompts when it has not checked in.',
       longer: 'The lead receives fewer routine checks, but silent inactivity takes longer to surface.',
       disable: 'Turn off “Routine lead wake delivery” to stop periodic lead wakes. Assigned P0 work still reaches the lead.',

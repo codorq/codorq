@@ -1,4 +1,5 @@
 import { spawnSync, type SpawnSyncOptionsWithStringEncoding, type SpawnSyncReturns } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -7,7 +8,8 @@ import { defaultGitRunner, record, sameCommit, verifiedRevisionImplementer, type
 import { normalizeStringArray, parseJsonObject, readStringValue } from './metadata-utils.js'
 import { isAgentOwnedTaskWorktree, resolveWorkspaceWorkRoots } from './workspace-work-roots.js'
 import {
-  historicalRetentionComposition, readSharedRetentionObservation, SHARED_SOURCE_CUSTODY_MODE, type RetentionAttestationPayload
+  CROSS_OWNER_CUSTODY_MODE, historicalRetentionComposition, readCrossOwnerRetention,
+  readSharedRetentionObservation, SHARED_SOURCE_CUSTODY_MODE, type RetentionAttestationPayload
 } from './retention-attestation.js'
 import { readSourceSodActors } from './task-stage-routing.js'
 
@@ -312,6 +314,29 @@ export function hasEvidenceOnlyRetainedCleanup(
   return cleanup?.state === 'retained' && cleanup.custodyMode === undefined && !readStringValue(sourceMetadata?.worktreePath)
 }
 
+function crossOwnerArtifactMatches(
+  artifact: { path: string; sha256: string },
+  primaryPath: string,
+  legacyBaseDir?: string
+): boolean {
+  const allowedRoots = [realpathSync(primaryPath)]
+  if (legacyBaseDir) {
+    try { allowedRoots.push(realpathSync(legacyBaseDir)) } catch { /* Optional legacy root */ }
+  }
+  const abs = isAbsolute(artifact.path) ? artifact.path : join(primaryPath, artifact.path)
+  try {
+    const stat = lstatSync(abs)
+    if (!stat.isFile() || stat.isSymbolicLink()) return false
+    const real = realpathSync(abs)
+    const insideAllowed = allowedRoots.some(root => real !== root && real.startsWith(root + sep))
+    if (!insideAllowed) return false
+    const digest = createHash('sha256').update(readFileSync(real)).digest('hex')
+    return digest === artifact.sha256
+  } catch {
+    return false
+  }
+}
+
 /** Read-only identity check. Keeping a copy needs no clean-tree, consumer scan or removal plan. */
 export function retainedSourceProblems(
   cleanup: Record<string, unknown>, context: RetainedSourceContext,
@@ -323,14 +348,24 @@ export function retainedSourceProblems(
   const accepted = record(stored?.acceptedCandidate)
   const sourceOwner = retainedSourceOwner(stored, { taskId, workspace, legacyBaseDir: context.legacyBaseDir })
   const problems: string[] = []
-  if (cleanup.custodyMode !== undefined && cleanup.custodyMode !== SHARED_SOURCE_CUSTODY_MODE) {
+  if (cleanup.custodyMode !== undefined &&
+      cleanup.custodyMode !== SHARED_SOURCE_CUSTODY_MODE &&
+      cleanup.custodyMode !== CROSS_OWNER_CUSTODY_MODE) {
     return ['unknown retained source custody mode']
   }
   const observation = cleanup.custodyMode === SHARED_SOURCE_CUSTODY_MODE ? readSharedRetentionObservation(cleanup) : null
   if (cleanup.custodyMode === SHARED_SOURCE_CUSTODY_MODE && !observation) return ['shared retention needs a complete attestation and observed Git identity']
+  const crossOwner = cleanup.custodyMode === CROSS_OWNER_CUSTODY_MODE ? readCrossOwnerRetention(cleanup) : null
+  if (cleanup.custodyMode === CROSS_OWNER_CUSTODY_MODE && !crossOwner) return ['cross-owner retention needs a complete custodian attestation and evidence artifacts']
   if (!workspace?.primaryPath || workspace.id !== stored?.workspaceId || !workspace.leadAgentId) return ['retained source needs a trusted task workspace and current lead']
   if (cleanup.approvedBy !== workspace.leadAgentId) problems.push('retained source must be approved by the current workspace lead')
-  if (!sourceOwner || cleanup.ownerAgentId !== sourceOwner) problems.push('retained source ownerAgentId must be the recorded source owner')
+  if (crossOwner) {
+    if (!sourceOwner || crossOwner.originalOwnerAgentId !== sourceOwner) problems.push('cross-owner originalOwnerAgentId must match the recorded source owner')
+    if (sourceOwner && crossOwner.ownerAgentId === sourceOwner) problems.push('cross-owner retention requires a differing physical custodian ownerAgentId')
+  } else if (!sourceOwner || cleanup.ownerAgentId !== sourceOwner) {
+    problems.push('retained source ownerAgentId must be the recorded source owner')
+  }
+  const effectiveOwner = crossOwner ? crossOwner.ownerAgentId : sourceOwner
   const sourceCommit = readStringValue(accepted?.commit)
   const sourceBranch = readStringValue(accepted?.branch)
   if (!sourceCommit || !sourceBranch || evidence?.commit !== sourceCommit || evidence?.branch !== sourceBranch ||
@@ -358,8 +393,11 @@ export function retainedSourceProblems(
     } else if ((recorded && real !== realpathSync(absolute(recorded))) || evidencePaths.some(value => realpathSync(absolute(value)) !== real)) {
       problems.push('retained source does not match the original durable task and source-evidence paths')
     }
-    if (!sourceOwner || !isOwnedSourceWorktreePath(workspace, sourceOwner, real, taskId, context.legacyBaseDir)) {
+    if (!effectiveOwner || !isOwnedSourceWorktreePath(workspace, effectiveOwner, real, taskId, context.legacyBaseDir)) {
       problems.push('retained source is outside the recorded source owner worktree layouts')
+    }
+    if (crossOwner && crossOwner.custodianEvidence.artifacts.some(artifact => !crossOwnerArtifactMatches(artifact, workspace.primaryPath!, context.legacyBaseDir))) {
+      problems.push('cross-owner custodian evidence artifact is missing, symlinked, out-of-scope, or has mismatched sha256')
     }
     if (real === realpathSync(workspace.primaryPath)) problems.push('retained source cannot be the shared workspace checkout')
     if (observation && problems.length) return problems
@@ -378,9 +416,9 @@ export function retainedSourceProblems(
     // Both standalone clones and linked worktrees qualify; neither is moved or registered here.
     const gitDir = realpathSync(probe(['rev-parse', '--absolute-git-dir']))
     const standalone = gitDir === join(real, '.git')
-    if (evidenceOnly && !standalone && !(sourceOwner && isOwnerCloneLinkedWorktree({
+    if (evidenceOnly && !standalone && !(effectiveOwner && isOwnerCloneLinkedWorktree({
       real, gitDir, probe: probeAt,
-      workspace, sourceOwner, taskId, legacyBaseDir: context.legacyBaseDir
+      workspace, sourceOwner: effectiveOwner, taskId, legacyBaseDir: context.legacyBaseDir
     }))) {
       problems.push('without the durable task path, only the original standalone clone with its own .git, or a linked worktree registered in an owner standalone clone, qualifies')
     }
@@ -422,6 +460,7 @@ export function assertRetainedCleanupWrite(input: RetainedSourceContext & {
   const { actor, workspace } = input
   if (!actor || actor.status !== 'active' || actor.workspaceId !== workspace?.id || !actor.roles.includes('lead') || actor.id !== workspace?.leadAgentId) fail('is approved or changed only by the current verified workspace lead')
   const shared = after?.custodyMode === SHARED_SOURCE_CUSTODY_MODE
+  const crossOwner = after?.custodyMode === CROSS_OWNER_CUSTODY_MODE
   if ((hasEvidenceOnlyRetainedCleanup(input.nextMetadata, input.sourceMetadata) ||
        hasEvidenceOnlyRetainedCleanup(input.sourceMetadata, input.sourceMetadata)) &&
       input.verifiedActorAgentId !== actor?.id) {
@@ -431,6 +470,11 @@ export function assertRetainedCleanupWrite(input: RetainedSourceContext & {
     if (input.verifiedActorAgentId !== actor?.id) fail('shared custody requires the transport-bound lead')
     if (after?.state === 'retained' && !shared) fail('cannot downgrade an attested shared retained source')
     if (input.nextStatus === 'done' && changed) fail('shared custody must be recorded while tested before closure')
+  }
+  if (crossOwner || before?.custodyMode === CROSS_OWNER_CUSTODY_MODE) {
+    if (input.verifiedActorAgentId !== actor?.id) fail('cross-owner custody requires the transport-bound lead')
+    if (after?.state === 'retained' && !crossOwner) fail('cannot downgrade an attested cross-owner retained source')
+    if (input.nextStatus === 'done' && changed) fail('cross-owner custody must be recorded while tested before closure')
   }
   if (after?.state !== 'retained') {
     // Discharging the follow-up requires an honest actual-retirement receipt, not an erased note.

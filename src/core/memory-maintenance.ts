@@ -98,7 +98,14 @@ export async function getMemoryStats(deps: MemoryMaintenanceDeps): Promise<Memor
     const docsByScope = db.prepare('SELECT scope, count(*) as count FROM memory_docs WHERE archived = 0 GROUP BY scope').all() as Array<{ scope: string; count: number }>
     const lessonsCount = db.prepare("SELECT count(*) as total FROM lessons WHERE status = 'active'").get() as { total: number }
     const lessonsByCategory = db.prepare("SELECT category, count(*) as count FROM lessons WHERE status = 'active' GROUP BY category").all() as Array<{ category: string; count: number }>
+    const lessonDocsCount = db.prepare("SELECT count(*) as total FROM memory_docs d WHERE d.scope = 'lessons' AND d.archived = 0 AND (d.key IS NULL OR NOT EXISTS (SELECT 1 FROM lessons l WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS d.project_path))").get() as { total: number }
+    const lessonDocsByCategory = db.prepare("SELECT COALESCE(NULLIF(d.memory_type, ''), 'lesson') as category, count(*) as count FROM memory_docs d WHERE d.scope = 'lessons' AND d.archived = 0 AND (d.key IS NULL OR NOT EXISTS (SELECT 1 FROM lessons l WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS d.project_path)) GROUP BY COALESCE(NULLIF(d.memory_type, ''), 'lesson')").all() as Array<{ category: string; count: number }>
     const topTopics = db.prepare("SELECT topic, count(*) as count FROM memory_docs WHERE topic IS NOT NULL AND topic != '' AND archived = 0 GROUP BY topic ORDER BY count DESC LIMIT 10").all() as Array<{ topic: string; count: number }>
+
+    const byCategory = Object.fromEntries(lessonsByCategory.map((row) => [row.category, row.count]))
+    for (const row of lessonDocsByCategory) {
+      byCategory[row.category] = (byCategory[row.category] || 0) + row.count
+    }
 
     return {
       docs: {
@@ -106,8 +113,8 @@ export async function getMemoryStats(deps: MemoryMaintenanceDeps): Promise<Memor
         byScope: Object.fromEntries(docsByScope.map((row) => [row.scope, row.count]))
       },
       lessons: {
-        total: lessonsCount.total,
-        byCategory: Object.fromEntries(lessonsByCategory.map((row) => [row.category, row.count]))
+        total: lessonsCount.total + lessonDocsCount.total,
+        byCategory
       },
       topTopics
     }
@@ -118,7 +125,14 @@ export async function getMemoryStats(deps: MemoryMaintenanceDeps): Promise<Memor
   const docsByScope = await pool.query('SELECT scope, count(*) as count FROM memory_docs WHERE archived = 0 GROUP BY scope')
   const lessonsCount = await pool.query("SELECT count(*) as total FROM lessons WHERE status = 'active'")
   const lessonsByCategory = await pool.query("SELECT category, count(*) as count FROM lessons WHERE status = 'active' GROUP BY category")
+  const lessonDocsCount = await pool.query("SELECT count(*) as total FROM memory_docs d WHERE d.scope = 'lessons' AND d.archived = 0 AND (d.key IS NULL OR NOT EXISTS (SELECT 1 FROM lessons l WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS NOT DISTINCT FROM d.project_path))")
+  const lessonDocsByCategory = await pool.query("SELECT COALESCE(NULLIF(d.memory_type, ''), 'lesson') as category, count(*) as count FROM memory_docs d WHERE d.scope = 'lessons' AND d.archived = 0 AND (d.key IS NULL OR NOT EXISTS (SELECT 1 FROM lessons l WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS NOT DISTINCT FROM d.project_path)) GROUP BY COALESCE(NULLIF(d.memory_type, ''), 'lesson')")
   const topTopics = await pool.query("SELECT topic, count(*) as count FROM memory_docs WHERE topic IS NOT NULL AND topic != '' AND archived = 0 GROUP BY topic ORDER BY count DESC LIMIT 10")
+
+  const byCategory = Object.fromEntries(lessonsByCategory.rows.map((row) => [row.category, parseInt(row.count, 10)]))
+  for (const row of lessonDocsByCategory.rows) {
+    byCategory[row.category] = (byCategory[row.category] || 0) + parseInt(row.count, 10)
+  }
 
   return {
     docs: {
@@ -126,8 +140,8 @@ export async function getMemoryStats(deps: MemoryMaintenanceDeps): Promise<Memor
       byScope: Object.fromEntries(docsByScope.rows.map((row) => [row.scope, parseInt(row.count, 10)]))
     },
     lessons: {
-      total: parseInt(lessonsCount.rows[0].total, 10),
-      byCategory: Object.fromEntries(lessonsByCategory.rows.map((row) => [row.category, parseInt(row.count, 10)]))
+      total: parseInt(lessonsCount.rows[0].total, 10) + parseInt(lessonDocsCount.rows[0].total, 10),
+      byCategory
     },
     topTopics: topTopics.rows.map((row) => ({ topic: row.topic, count: parseInt(row.count, 10) }))
   }

@@ -11,6 +11,7 @@ import {
   isMcpOnlyTerminalAgent
 } from '../web/src/agents/AgentRosterRow.js'
 import { ToastProvider } from '../web/src/useToast.js'
+import { AgentInspectorPanel } from '../web/src/agents/AgentInspectorPanel.js'
 import {
   buildTerminalAuditRequest,
   clampAuditLookbackMinutes,
@@ -346,4 +347,24 @@ test('roster shows verified client alive separately from stale heartbeat', () =>
   }) }))
   assert.match(markup, /client alive; heartbeat stale/)
   assert.doesNotMatch(markup, /degraded: stale binding/)
+})
+
+test('AgentInspectorPanel header renders callsign displayName with agent.id in title', () => {
+  const entry = makeAgent({
+    id: 'claude-sample-uuid-1',
+    displayName: 'cl-sample-alpha',
+    logicalName: 'claude-sample-1',
+    operatorLabel: 'cl-sample-alpha',
+    status: 'active',
+    isLive: true
+  })
+  const markup = renderToStaticMarkup(
+    createElement(ToastProvider, {
+      children: createElement(AgentInspectorPanel, {
+        agent: entry,
+        onClose: () => {}
+      })
+    })
+  )
+  assert.match(markup, /<span class="muted" title="claude-sample-uuid-1">cl-sample-alpha<\/span>/)
 })

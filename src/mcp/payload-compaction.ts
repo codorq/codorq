@@ -581,7 +581,26 @@ function compactLeadDeliveryForMcp(work: any): Record<string, unknown> | undefin
   if (typeof lead?.deliveryInvariant !== 'string') return undefined
   const queue = lead.integrationQueue
   const next = queue?.rows?.find((row: any) => row.taskId === queue.nextWaitingTaskId)
+  const progress = lead.releaseProgress
   return stripEmptyMcpFields({
+    // First on purpose: a lead acts on the active release before its own (often empty) queue.
+    releaseFirst: Array.isArray(progress?.releases) && progress.releases.length
+      ? progress.releases.slice(0, 2).map((release: any) => stripEmptyMcpFields({
+          release: clipMcpText(release.name, 30),
+          releaseId: release.releaseId,
+          done: `${release.leafDone}/${release.leafTotal}`,
+          stalled: release.stalled,
+          counts: release.counts,
+          next: stripEmptyMcpFields({
+            kind: release.next?.kind,
+            taskId: release.next?.taskId,
+            owner: release.next?.owner,
+            reason: clipMcpText(release.next?.reason, 120)
+          })
+        }))
+      : undefined,
+    idleAgents: progress ? progress.idleAgentTotal : undefined,
+    idleByRole: progress && Object.keys(progress.idleByRole ?? {}).length ? progress.idleByRole : undefined,
     invariant: clipMcpText(lead.deliveryInvariant, 220),
     acceptedTotal: queue?.total,
     activeTotal: queue?.activeTotal,
@@ -654,6 +673,7 @@ function shapeWorkspaceMyWorkForMcp(work: any, profile: MyWorkCompactProfile): R
           sequence: entry.sequence,
           type: entry.type,
           taskId: entry.taskId,
+          agentId: entry.agentId,
           status: entry.payload?.status,
           createdAt: entry.createdAt
         }))
@@ -801,6 +821,11 @@ export function describeWorkspaceMyWorkReceipt(work: any): {
   if (blocked.length > 0) parts.push(`${blocked.length} blocked`)
   if (openFindings > 0) parts.push(`${openFindings} open findings`)
   if (lossCount > 0) parts.push(`${lossCount} unresolved agent loss incident(s)`)
+  // A lead's empty personal queue must never read as "nothing to do" while a release is stalled.
+  for (const release of Array.isArray(work?.leadView?.releaseProgress?.releases) ? work.leadView.releaseProgress.releases.slice(0, 2) : []) {
+    if (!release.stalled) continue
+    parts.push(`release ${String(release.name).slice(0, 30)} stalled at ${release.leafDone}/${release.leafTotal}: next ${release.next?.kind}${release.next?.taskId ? ` ${release.next.taskId}` : ''} (owner ${release.next?.owner})`)
+  }
 
   // Bounded top rows: enough to act without a second call in the common case, capped
   // so a large board cannot reinflate the receipt it exists to keep small.

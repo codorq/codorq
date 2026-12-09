@@ -33,6 +33,10 @@ export interface TranscriptCheckpoint {
   /** End of the last *complete* line handed to the reader. */
   byteOffset: number
   updatedAt: string
+  /** True when the last processed user prompt was an automatic generic lead wake awaiting a reply. */
+  pendingGenericWake?: boolean
+  /** Native session ID that emitted the pending generic lead wake; required to correlate across resume. */
+  pendingGenericWakeSessionId?: string
 }
 
 export interface ReadAppendedLinesInput {
@@ -49,6 +53,8 @@ export interface ReadAppendedLinesInput {
    */
   tailOnly?: boolean
   onLine(line: string, position: number): void
+  /** Called before streaming lines when a checkpoint cannot be resumed (new, rotated, truncated, or tailOnly). */
+  onRestart?(): void
   /** Called once, at the record's starting byte, when a record crosses the size ceiling. */
   onSkippedOversizedRecord?(position: number): void
 }
@@ -89,6 +95,7 @@ export function readAppendedLines(input: ReadAppendedLinesInput): ReadAppendedLi
       // A file shorter than the checkpoint was truncated or replaced in place; its old offset now
       // points into unrelated bytes, so the only safe reading is to start over.
       && input.checkpoint.byteOffset <= stat.size
+    if (!resumable) input.onRestart?.()
     let start = resumable ? input.checkpoint!.byteOffset : 0
 
     // A first sight of an already-huge transcript, or an explicit sample. Backfilling gigabytes of
@@ -208,7 +215,17 @@ export function readCheckpoint(path: string): TranscriptCheckpoint | undefined {
     const parsed = JSON.parse(readFileSync(path, 'utf8'))
     if (typeof parsed?.source !== 'string' || typeof parsed?.byteOffset !== 'number') return undefined
     if (!Number.isFinite(parsed.byteOffset) || parsed.byteOffset < 0) return undefined
-    return { source: parsed.source, byteOffset: parsed.byteOffset, updatedAt: String(parsed.updatedAt ?? '') }
+    const wakeSessionId = typeof parsed.pendingGenericWakeSessionId === 'string' && parsed.pendingGenericWakeSessionId.trim()
+      ? parsed.pendingGenericWakeSessionId
+      : undefined
+    return {
+      source: parsed.source,
+      byteOffset: parsed.byteOffset,
+      updatedAt: String(parsed.updatedAt ?? ''),
+      ...(parsed.pendingGenericWake === true && wakeSessionId
+        ? { pendingGenericWake: true, pendingGenericWakeSessionId: wakeSessionId }
+        : {})
+    }
   } catch {
     // A missing or corrupt checkpoint means "start over", which is safe: the store deduplicates on
     // source id, so re-reading entries already stored inserts nothing.

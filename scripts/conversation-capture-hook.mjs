@@ -6,10 +6,10 @@
 // Claude Stop keeps this child attached within the capture budget so native ancestry is still
 // inspectable. Missing identity/transcript refuses capture with a sanitized receipt.
 //
-// Claude and Antigravity write Claude-shaped JSONL transcripts; Codex writes a rollout whose
-// response_item payloads are Responses-API items. Both shapes are parsed, by the extractor the
-// family selects - the workspace lead is often Codex, so leaving that family out left the primary
-// Operator <-> lead transcript empty (finding 0a47fab5).
+// Claude writes Claude-shaped JSONL transcripts; Codex writes a rollout whose response_item payloads
+// are Responses-API items; Antigravity writes one native step per line. Each shape is parsed by the
+// extractor the family selects - the workspace lead is often Codex, so leaving that family out left
+// the primary Operator <-> lead transcript empty (finding 0a47fab5).
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
@@ -41,7 +41,7 @@ const CODEX_THREAD_IDENTITY_REASONS = new Set([
 // Family -> transcript shape. The value is what the capture command's --format expects.
 const TRANSCRIPT_FORMATS = new Map([
   ['claude', 'claude'],
-  ['antigravity', 'claude'],
+  ['antigravity', 'antigravity'],
   ['codex', 'codex']
 ])
 
@@ -88,16 +88,23 @@ async function main() {
     : undefined
   if (family === 'codex' && payload.tmuxPaneReason === 'shared_app_server_daemon') { receipt('refused', 'shared_app_server_daemon'); return }
 
-  // Claude and Antigravity hooks report transcript_path; Codex reports rollout_path, or only its
-  // thread id, whose rollout is then located by name and verified by the capture command.
-  const transcriptPath = typeof payload.transcript_path === 'string'
-    ? payload.transcript_path
-    : typeof payload.rollout_path === 'string'
-      ? payload.rollout_path
-      : threadId
-        ? findCodexRolloutPath(threadId) ?? undefined
-        : undefined
+  // Claude hooks report transcript_path; Codex reports rollout_path, or only its thread id, whose
+  // rollout is then located by name and verified by the capture command. Antigravity payload keys
+  // are camelCase, so its native hook forwards transcriptPath with the conversation it belongs to;
+  // the capture command refuses a path outside that conversation.
+  const antigravityConversation = family === 'antigravity' && typeof payload.conversationId === 'string' && /^[A-Za-z0-9-]+$/.test(payload.conversationId)
+    ? payload.conversationId : undefined
+  const transcriptPath = family === 'antigravity'
+    ? (typeof payload.transcriptPath === 'string' ? payload.transcriptPath : undefined)
+    : typeof payload.transcript_path === 'string'
+      ? payload.transcript_path
+      : typeof payload.rollout_path === 'string'
+        ? payload.rollout_path
+        : threadId
+          ? findCodexRolloutPath(threadId) ?? undefined
+          : undefined
   if (!transcriptPath) { receipt('refused', 'transcript_missing'); return }
+  if (family === 'antigravity' && !antigravityConversation) { receipt('refused', 'conversation_missing'); return }
 
   const channelStateDir = process.env.CODORQ_CHANNEL_STATE_DIR || join(homedir(), '.codorq', 'channel-state')
   const { agentId } = resolveHookIdentity({ env: process.env, payload, family, channelStateDir })
@@ -120,6 +127,7 @@ async function main() {
     ...(agentId ? [...(workspaceId ? ['--workspace', workspaceId] : []), '--agent-id', agentId] : []),
     ...(threadId ? ['--codex-thread', threadId] : []),
     ...(nativeSessionId ? ['--claude-session', nativeSessionId, '--project', projectPath] : []),
+    ...(antigravityConversation ? ['--antigravity-conversation', antigravityConversation] : []),
     '--transcript', transcriptPath,
     '--format', format,
     '--capture-progress'

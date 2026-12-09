@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { createConfiguredMcpServer } from '../src/mcp/server.js'
+import { compactWorkspaceMyWorkForMcp } from '../src/mcp/payload-compaction.js'
 import { MemoryService } from '../src/core/service.js'
 import { createTestMemoryDb } from './support/memory-db.js'
 import { ensureMemoryFiles } from '../src/memory/files.js'
@@ -219,6 +220,32 @@ test('durable cursor replays until explicitly acknowledged', async () => {
   if (!acknowledged.ok) return
   assert.equal(acknowledged.noChange, true)
   assert.deepEqual(acknowledged.changesSinceLastCheck, [])
+})
+
+test('concurrent first registrations of distinct panes show as distinct agent ids in the change log (f79f4634)', async () => {
+  const service = await newService()
+  const workspaceId = `agent-change-ids-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  await service.upsertWorkspaceAsync({ id: workspaceId, title: 'Agent change ids', paths: ['/tmp/agent-change-ids'] })
+  const [first, second] = await Promise.all(['dev', 'reviewer'].map((role, index) =>
+    service.registerAgentInstance({ workspaceId, family: 'claude', roles: [role], sessionId: `${workspaceId}-session-${index}` })))
+  assert.notEqual(first.id, second.id)
+  await service.startRuntimeSessionAsync({ workspaceId, agentId: first.id, sessionId: `${workspaceId}-session-0` })
+
+  const logicalAgentId = (first as any).logicalName || first.id
+  const fromStart = Buffer.from(JSON.stringify({ v: 2, w: workspaceId, l: logicalAgentId, s: 0 })).toString('base64url')
+  const work = await service.workspaceMyWork(workspaceId, first.id, 10, { cursor: fromStart })
+  assert.ok(work.ok)
+  if (!work.ok) return
+  const agentRows = (work.changesSinceLastCheck ?? []).filter((event) => event.type.startsWith('agent_instances.'))
+  assert.ok(agentRows.length >= 2, 'both registrations are in the change log')
+  assert.ok(agentRows.every((event) => typeof event.agentId === 'string'), 'every agent row names its agent')
+  assert.deepEqual(new Set(agentRows.map((event) => event.agentId)), new Set([first.id, second.id]))
+
+  const compact = compactWorkspaceMyWorkForMcp(work) as any
+  const compactAgentIds = compact.changesSinceLastCheck
+    .filter((row: any) => row.type.startsWith('agent_instances.'))
+    .map((row: any) => row.agentId)
+  assert.deepEqual(new Set(compactAgentIds), new Set([first.id, second.id]), 'the compact MCP projection keeps the agent id')
 })
 
 test('Postgres durable ledger persists an acknowledged cursor across a fresh service instance', async () => {

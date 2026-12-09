@@ -314,10 +314,84 @@ export async function saveLessonAsync(deps: MemoryLessonsDeps, input: unknown): 
   return id
 }
 
+interface LessonDocRow {
+  path: string
+  projectPath: string | null
+  content: string
+  updatedAt: string
+  sensitivity: string | null
+  importance: number | null
+  key: string | null
+  supersedesId: string | null
+  memoryType: string | null
+  topic: string | null
+  confidence: number | string | null
+}
+
+function parseLessonDocConfidence(raw: number | string | null | undefined): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.min(1, Math.max(0, raw))
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim().toLowerCase()
+    if (trimmed === 'high') return 0.9
+    if (trimmed === 'medium') return 0.6
+    if (trimmed === 'low') return 0.3
+    const parsed = Number(trimmed)
+    if (trimmed !== '' && Number.isFinite(parsed)) return Math.min(1, Math.max(0, parsed))
+  }
+  return 0.5
+}
+
+function lessonDocTitle(doc: LessonDocRow): string {
+  if (doc.key && doc.key.trim()) return doc.key.trim()
+  if (doc.topic && doc.topic.trim()) return doc.topic.trim()
+  const firstLine = doc.content
+    .split('\n')
+    .map((line) => line.replace(/^#+\s*/, '').trim())
+    .find(Boolean)
+  return firstLine ? firstLine.slice(0, 120) : doc.path
+}
+
+function toLessonRecordFromDoc(doc: LessonDocRow): LessonRecord {
+  const metadata: Record<string, unknown> = {
+    scope: 'lessons',
+    path: doc.path,
+    source: 'memory_doc'
+  }
+  if (doc.topic) metadata.topic = doc.topic
+  if (doc.projectPath) metadata.projectPath = doc.projectPath
+  return {
+    id: `doc:${doc.path}`,
+    sessionId: null,
+    category: doc.memoryType || 'lesson',
+    title: lessonDocTitle(doc),
+    insight: doc.content,
+    confidence: parseLessonDocConfidence(doc.confidence),
+    importance: doc.importance ?? 0,
+    sensitivity: doc.sensitivity || 'public',
+    supersedesId: doc.supersedesId || null,
+    createdAt: doc.updatedAt,
+    updatedAt: doc.updatedAt,
+    metadata,
+    key: doc.key || undefined,
+    status: 'active',
+    generation: 0
+  }
+}
+
+function mergeLessonRecords(lessonRows: LessonRow[], docRows: LessonDocRow[], limit: number): LessonRecord[] {
+  const lessons = [
+    ...lessonRows.map(toLessonRecord),
+    ...docRows.map(toLessonRecordFromDoc)
+  ]
+  lessons.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  return lessons.slice(0, limit)
+}
+
 export async function listRecentLessonsAsync(deps: MemoryLessonsDeps, limit = 10): Promise<LessonRecord[]> {
   const adapter = deps.getAdapter()
   if (adapter.engine === 'sqlite') {
-    const rows = adapter.requireSqlite().prepare(`
+    const db = adapter.requireSqlite()
+    const rows = db.prepare(`
       SELECT id, session_id as sessionId, category, title, insight, confidence, importance, sensitivity,
              supersedes_id as supersedesId, created_at as createdAt, updated_at as updatedAt,
              metadata_json as metadataJson, key, status, dream_run_id as distillRunId,
@@ -327,7 +401,20 @@ export async function listRecentLessonsAsync(deps: MemoryLessonsDeps, limit = 10
       ORDER BY updated_at DESC
       LIMIT ?
     `).all(limit) as LessonRow[]
-    return rows.map(toLessonRecord)
+    const docRows = db.prepare(`
+      SELECT d.path, d.project_path as projectPath, d.content, d.updated_at as updatedAt,
+             d.sensitivity, d.importance, d.key, d.supersedes_id as supersedesId,
+             d.memory_type as memoryType, d.topic, d.confidence
+      FROM memory_docs d
+      WHERE d.scope = 'lessons' AND d.archived = 0
+        AND (d.key IS NULL OR NOT EXISTS (
+          SELECT 1 FROM lessons l
+          WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS d.project_path
+        ))
+      ORDER BY d.updated_at DESC
+      LIMIT ?
+    `).all(limit) as LessonDocRow[]
+    return mergeLessonRecords(rows, docRows, limit)
   } else {
     const pool = adapter.requirePostgres()
     const result = await pool.query<LessonRow>(
@@ -345,6 +432,23 @@ export async function listRecentLessonsAsync(deps: MemoryLessonsDeps, limit = 10
       `,
       [limit]
     )
-    return result.rows.map(toLessonRecord)
+    const docResult = await pool.query<LessonDocRow>(
+      `
+      SELECT d.path, d.project_path as "projectPath", d.content,
+             to_char(d.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "updatedAt",
+             d.sensitivity, d.importance, d.key, d.supersedes_id as "supersedesId",
+             d.memory_type as "memoryType", d.topic, d.confidence
+      FROM memory_docs d
+      WHERE d.scope = 'lessons' AND d.archived = 0
+        AND (d.key IS NULL OR NOT EXISTS (
+          SELECT 1 FROM lessons l
+          WHERE l.status = 'active' AND l.key = d.key AND l.project_path IS NOT DISTINCT FROM d.project_path
+        ))
+      ORDER BY d.updated_at DESC
+      LIMIT $1
+      `,
+      [limit]
+    )
+    return mergeLessonRecords(result.rows, docResult.rows, limit)
   }
 }

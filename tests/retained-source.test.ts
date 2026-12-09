@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,7 +11,7 @@ import { deliveryReceiptProblems, type GitRunner } from '../src/core/delivery-re
 import { assertRetainedCleanupWrite, retainedSourceProblems, type RetainedSourceContext } from '../src/core/retained-source.js'
 import { taskIntegrationPlan } from '../src/core/integration-plan.js'
 import { hasRecordedDeliveryProof } from '../src/core/task-metrics.js'
-import { SHARED_SOURCE_CUSTODY_MODE } from '../src/core/retention-attestation.js'
+import { CROSS_OWNER_CUSTODY_MODE, SHARED_SOURCE_CUSTODY_MODE } from '../src/core/retention-attestation.js'
 
 // All repositories and mutations are disposable fixture-local. No DB, runtime, process scan,
 // shared Git metadata, inherited hook, provider directory or production source is touched.
@@ -473,3 +474,118 @@ test('owner-clone linked worktrees refuse cross-owner hosts, broken or symlinked
     assert.ok(retainedSourceProblems({ ...cleanup, worktreePath: host }, f.context).length > 0, 'host clone itself is not the recorded source')
   })
 })
+
+test('cross-owner physical custodian retention preserves original identities and refuses default, unbound, fabricated, symlinked, or wrong-owner cases (165bc1d0)', () => withFixture(f => {
+  const custodian = 'physical-custodian'
+  const custodianClone = join(f.repo, '.worktrees', custodian, f.context.taskId, 'source')
+  mkdirSync(join(custodianClone, '..'), { recursive: true })
+  f.git(f.repo, 'clone', '-q', '--no-hardlinks', f.repo, custodianClone)
+  f.git(custodianClone, 'checkout', '-q', '-b', f.branch, f.commit)
+
+  const artifactRel = '.evidence/custodian/ARTIFACT.md'
+  const artifactAbs = join(f.repo, artifactRel)
+  mkdirSync(join(artifactAbs, '..'), { recursive: true })
+  writeFileSync(artifactAbs, 'Verified physical custodian evidence\n')
+  const artifactSha = createHash('sha256').update(readFileSync(artifactAbs)).digest('hex')
+
+  const originalMeta = structuredClone(f.metadata)
+  originalMeta.worktreePath = undefined
+  originalMeta.evidence = { commit: f.commit, branch: f.branch, worktreePath: custodianClone }
+  originalMeta.openFindingVerification = { commit: f.commit, implementerAgentId: 'source-owner', findingGeneration: '1', submittedAt: '2026-12-08T00:00:00.000Z' }
+  const ctx: RetainedSourceContext = { ...f.context, sourceMetadata: originalMeta }
+
+  // 1. Default mismatch without cross-owner attestation still fails.
+  const defaultMismatch = { ...f.cleanup, worktreePath: custodianClone }
+  assert.ok(retainedSourceProblems(defaultMismatch, ctx).some(p => p.includes('outside the recorded source owner')), 'default mismatch stays rejected')
+
+  // 2. Explicit cross-owner custodian retention passes with verified lead & disk-checked artifact.
+  const crossCleanup = {
+    state: 'retained',
+    custodyMode: CROSS_OWNER_CUSTODY_MODE,
+    worktreePath: custodianClone,
+    sourceCommit: f.commit,
+    sourceBranch: f.branch,
+    ownerAgentId: custodian,
+    originalOwnerAgentId: 'source-owner',
+    approvedBy: 'lead',
+    reason: 'Physical clone lives under custodian layout while original implementer stays source-owner',
+    nextAction: 'Retire after closeout',
+    custodianEvidence: {
+      basis: 'independent_physical_custody',
+      artifacts: [{ path: artifactRel, sha256: artifactSha }],
+      recordedAt: '2026-12-08T08:00:00.000Z'
+    }
+  }
+  assert.deepEqual(retainedSourceProblems(crossCleanup, ctx), [])
+
+  const nextMeta = structuredClone(originalMeta) as any
+  nextMeta.deliveryReceipt.cleanup = crossCleanup
+  // Unbound lead (missing verifiedActorAgentId) is refused.
+  assert.throws(
+    () => assertRetainedCleanupWrite({ ...ctx, currentStatus: 'tested', nextStatus: 'tested', nextMetadata: nextMeta, actor: f.lead }),
+    /transport-bound lead/
+  )
+  // Ordinary non-lead caller is refused.
+  assert.throws(
+    () => assertRetainedCleanupWrite({
+      ...ctx, currentStatus: 'tested', nextStatus: 'tested', nextMetadata: nextMeta,
+      actor: { id: custodian, workspaceId: 'workspace', status: 'active', roles: ['dev'] }, verifiedActorAgentId: custodian
+    }),
+    /current verified workspace lead/
+  )
+  // Verified transport-bound lead succeeds while preserving original implementer/acceptedCandidate/evidence.
+  assertRetainedCleanupWrite({
+    ...ctx, currentStatus: 'tested', nextStatus: 'tested', nextMetadata: nextMeta,
+    actor: f.lead, verifiedActorAgentId: f.lead.id
+  })
+  assert.equal(nextMeta.lastImplementerAgentId, 'source-owner')
+  assert.equal((nextMeta.acceptedCandidate as any).qaResultId, 'qa-pass')
+
+  // 3. Fabricated digest, missing/symlinked/out-of-scope artifact, wrong originalOwner, and same-owner misuse fail.
+  assert.ok(retainedSourceProblems({
+    ...crossCleanup,
+    custodianEvidence: { ...crossCleanup.custodianEvidence, artifacts: [{ path: artifactRel, sha256: '0'.repeat(64) }] }
+  }, ctx).some(p => p.includes('mismatched sha256')))
+
+  const outsideFile = join(f.root, 'outside.txt')
+  writeFileSync(outsideFile, 'outside')
+  const outsideSha = createHash('sha256').update('outside').digest('hex')
+  assert.ok(retainedSourceProblems({
+    ...crossCleanup,
+    custodianEvidence: { ...crossCleanup.custodianEvidence, artifacts: [{ path: outsideFile, sha256: outsideSha }] }
+  }, ctx).some(p => p.includes('out-of-scope')))
+
+  const symlinkArtifact = join(f.repo, '.evidence/custodian/link.md')
+  symlinkSync(artifactAbs, symlinkArtifact)
+  assert.ok(retainedSourceProblems({
+    ...crossCleanup,
+    custodianEvidence: { ...crossCleanup.custodianEvidence, artifacts: [{ path: '.evidence/custodian/link.md', sha256: artifactSha }] }
+  }, ctx).some(p => p.includes('symlinked')))
+
+  assert.ok(retainedSourceProblems({ ...crossCleanup, originalOwnerAgentId: 'wrong-owner' }, ctx).some(p => p.includes('originalOwnerAgentId')))
+  assert.ok(retainedSourceProblems({ ...crossCleanup, ownerAgentId: 'source-owner' }, ctx).some(p => p.includes('differing physical custodian')))
+
+  // Missing artifact file fails.
+  assert.ok(retainedSourceProblems({
+    ...crossCleanup,
+    custodianEvidence: { ...crossCleanup.custodianEvidence, artifacts: [{ path: '.evidence/custodian/MISSING.md', sha256: artifactSha }] }
+  }, ctx).some(p => p.includes('missing, symlinked, out-of-scope')))
+
+  // Closing done in the same write as recording cross-owner custody is refused; downgrading custodyMode is refused.
+  assert.throws(
+    () => assertRetainedCleanupWrite({
+      ...ctx, currentStatus: 'tested', nextStatus: 'done', nextMetadata: nextMeta,
+      actor: f.lead, verifiedActorAgentId: f.lead.id
+    }),
+    /while tested before closure/
+  )
+  const downgradedMeta = structuredClone(nextMeta)
+  delete downgradedMeta.deliveryReceipt.cleanup.custodyMode
+  assert.throws(
+    () => assertRetainedCleanupWrite({
+      ...ctx, sourceMetadata: nextMeta, currentStatus: 'tested', nextStatus: 'tested', nextMetadata: downgradedMeta,
+      actor: f.lead, verifiedActorAgentId: f.lead.id
+    }),
+    /cannot downgrade an attested cross-owner/
+  )
+}))

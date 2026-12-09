@@ -1,4 +1,5 @@
 import { conversationContentParts } from './conversation-image-references.js'
+import { LEAD_AUTOMATED_WAKE_PROMPT } from './lead-continuity.js'
 
 // Short-lived operational history of what an operator and an agent actually said to each other.
 //
@@ -43,8 +44,52 @@ export interface TranscriptImageReference {
  */
 const RUNTIME_INJECTED_PROMPT = /^\s*(?:codorq-(?:wake|compact|clear)\s*:|wake:auto\b)/iu
 
+const STANDALONE_NO_CHANGE_REPLIES = new Set([
+  'nothing new',
+  'nothing new to report',
+  'nothing new for lead',
+  'nothing new for the lead',
+  'no new work',
+  'no new tasks',
+  'no new updates',
+  'no updates',
+  'no change',
+  'no changes',
+  'no actionable changes',
+  'nothing actionable',
+  'all quiet',
+  'brez novih opravil',
+  'brez novih opravil za leada',
+  'brez sprememb',
+  'ni sprememb',
+  'nič novega',
+  'nic novega',
+  'nič novega za leada',
+  'nic novega za leada',
+  'ni novih opravil',
+  'ni novih opravil za leada',
+  'brez novih sporočil',
+  'brez novih sporocil'
+])
+
 export function isRuntimeInjectedPrompt(text: string): boolean {
   return RUNTIME_INJECTED_PROMPT.test(text)
+}
+
+/**
+ * Matches only the exact automatic generic lead wake (`LEAD_AUTOMATED_WAKE_PROMPT`), preserving
+ * ordinary check-ins, directed prompts, approval wakes, compaction/clear recovery, and manual turns.
+ */
+export function isGenericAutomaticWakePrompt(text: string): boolean {
+  return text.trim().toLowerCase() === LEAD_AUTOMATED_WAKE_PROMPT
+}
+
+/**
+ * Matches standalone short no-change replies (case/whitespace/trailing-punctuation normalized).
+ */
+export function isStandaloneNoChangeReply(text: string): boolean {
+  const normalized = text.trim().replace(/\s+/g, ' ').replace(/[.!]+$/u, '').trim().toLowerCase()
+  return normalized.length > 0 && STANDALONE_NO_CHANGE_REPLIES.has(normalized)
 }
 
 function readString(value: unknown): string | undefined {
@@ -136,8 +181,16 @@ function operatorText(content: unknown): string | undefined {
  * for an entry that carries none, and a byte offset is stable no matter where a resumed read
  * started, which an array index is not.
  */
+export interface WakeReaderState {
+  pendingGenericWake?: boolean
+  pendingGenericWakeSessionId?: string
+}
+
 export interface ConversationLineReader {
   push(line: string, position: number): ConversationMessage | undefined
+  readonly pendingGenericWake?: boolean
+  readonly pendingGenericWakeSessionId?: string
+  resetWakeState?(): void
 }
 
 /** Malformed lines are skipped: transcripts are appended live and the last line is half-written. */
@@ -152,29 +205,85 @@ function parseLine(line: string): Record<string, unknown> | undefined {
   }
 }
 
-export function createTranscriptReader(): ConversationLineReader {
+export function createTranscriptReader(initialWake?: WakeReaderState): ConversationLineReader {
+  const initialWakeSessionId = readString(initialWake?.pendingGenericWakeSessionId)
+  let pendingGenericWake = Boolean(initialWake?.pendingGenericWake && initialWakeSessionId)
+  let pendingGenericWakeSessionId = pendingGenericWake ? initialWakeSessionId : undefined
+  let resumedWithWake = pendingGenericWake
+  let lastSessionId: string | undefined = pendingGenericWakeSessionId
+
+  const clearWake = () => {
+    pendingGenericWake = false
+    pendingGenericWakeSessionId = undefined
+    resumedWithWake = false
+  }
+
   return {
+    get pendingGenericWake() {
+      return pendingGenericWake
+    },
+    get pendingGenericWakeSessionId() {
+      return pendingGenericWakeSessionId
+    },
+    resetWakeState: clearWake,
     push(line, position) {
       const entry = parseLine(line)
       if (!entry) return undefined
 
       const type = readString(entry.type)
+      if (type === 'system') {
+        clearWake()
+        return undefined
+      }
       if (type !== 'user' && type !== 'assistant') return undefined
       // Subagent turns are a different conversation; the operator never sees them in the pane.
       if (entry.isSidechain === true) return undefined
       if (type === 'user' && entry.isMeta === true) return undefined
+
+      const sessionId = readString(entry.sessionId)
+      if (sessionId) {
+        if (lastSessionId !== undefined && sessionId !== lastSessionId) {
+          clearWake()
+        }
+        lastSessionId = sessionId
+      } else if (resumedWithWake) {
+        clearWake()
+      }
 
       const message = isRecord(entry.message) ? entry.message : undefined
       const blocks = message?.content
       // Arrays without images remain injected/tool turns. Mixed tool-result arrays never qualify.
       const userImages = Array.isArray(blocks) && blocks.some(block => isRecord(block) && block.type === 'image') &&
         blocks.every(block => isRecord(block) && (block.type === 'text' || block.type === 'image'))
+      if (type === 'user' && typeof blocks === 'string' && isRuntimeInjectedPrompt(blocks)) {
+        const isGeneric = isGenericAutomaticWakePrompt(blocks)
+        pendingGenericWake = isGeneric
+        pendingGenericWakeSessionId = isGeneric ? sessionId : undefined
+        resumedWithWake = false
+        return undefined
+      }
       const rawText = type === 'user' ? (userImages ? assistantText(blocks) : operatorText(blocks)) : assistantText(blocks)
-      if (type === 'user' && rawText && isRuntimeInjectedPrompt(rawText)) return undefined
+      if (type === 'user' && rawText && isRuntimeInjectedPrompt(rawText)) {
+        const isGeneric = isGenericAutomaticWakePrompt(rawText)
+        pendingGenericWake = isGeneric
+        pendingGenericWakeSessionId = isGeneric ? sessionId : undefined
+        resumedWithWake = false
+        return undefined
+      }
       const { text, imageReferences } = structuredConversationContent(blocks, rawText)
       if (!text || (type === 'user' && Array.isArray(blocks) && !userImages)) return undefined
 
-      const sessionId = readString(entry.sessionId)
+      if (type === 'user') {
+        clearWake()
+      } else {
+        const sessionMatches = pendingGenericWakeSessionId !== undefined
+          ? sessionId === pendingGenericWakeSessionId
+          : (!resumedWithWake && sessionId === undefined)
+        const suppress = pendingGenericWake && sessionMatches && !imageReferences?.length && isStandaloneNoChangeReply(text)
+        clearWake()
+        if (suppress) return undefined
+      }
+
       return {
         sourceId: readString(entry.uuid) ?? `${sessionId ?? 'session'}:${position}`,
         sourcePosition: position,
@@ -250,27 +359,80 @@ function codexItemText(content: unknown): string | undefined {
  * read from the header. Without it, rows lost their session and id-less items changed their fallback
  * source id between passes, which defeated replay dedupe (task fa1eebf3, finding 9d49ba13).
  */
-export function createCodexRolloutReader(initialSessionId?: string): ConversationLineReader {
+export function createCodexRolloutReader(initialSessionId?: string, initialWake?: WakeReaderState): ConversationLineReader {
   let sessionId: string | undefined = initialSessionId
+  const initialWakeSessionId = readString(initialWake?.pendingGenericWakeSessionId)
+  let pendingGenericWake = Boolean(
+    initialWake?.pendingGenericWake &&
+    initialWakeSessionId &&
+    (!sessionId || sessionId === initialWakeSessionId)
+  )
+  let pendingGenericWakeSessionId = pendingGenericWake ? initialWakeSessionId : undefined
+  let resumedWithWake = pendingGenericWake
+
+  const clearWake = () => {
+    pendingGenericWake = false
+    pendingGenericWakeSessionId = undefined
+    resumedWithWake = false
+  }
+
   return {
+    get pendingGenericWake() {
+      return pendingGenericWake
+    },
+    get pendingGenericWakeSessionId() {
+      return pendingGenericWakeSessionId
+    },
+    resetWakeState: clearWake,
     push(line, position) {
       const entry = parseLine(line)
       if (!entry) return undefined
 
+      const entryType = readString(entry.type)
       const payload = isRecord(entry.payload) ? entry.payload : undefined
-      if (readString(entry.type) === 'session_meta') {
-        sessionId = readString(payload?.id) ?? sessionId
+      if (entryType === 'session_meta') {
+        const nextSessionId = readString(payload?.id)
+        if (nextSessionId && sessionId !== undefined && nextSessionId !== sessionId) {
+          clearWake()
+        }
+        sessionId = nextSessionId ?? sessionId
         return undefined
       }
       // The item may arrive wrapped in a response_item envelope or, in older rollouts, bare.
       const item = payload ?? entry
-      if (readString(item.type) !== 'message') return undefined
+      const itemType = readString(item.type)
+      if (entryType === 'compaction' || entryType === 'turn_aborted' || itemType === 'compaction') {
+        clearWake()
+        return undefined
+      }
+      if (itemType !== 'message') return undefined
 
       const role = readString(item.role)
       if (role !== 'user' && role !== 'assistant') return undefined
-      const { text, imageReferences } = structuredConversationContent(item.content, codexItemText(item.content))
+      const rawText = codexItemText(item.content)
+      if (role === 'user' && rawText) {
+        if (CODEX_INJECTED_USER_BLOCK.test(rawText)) return undefined
+        if (isRuntimeInjectedPrompt(rawText)) {
+          const isGeneric = isGenericAutomaticWakePrompt(rawText)
+          pendingGenericWake = isGeneric
+          pendingGenericWakeSessionId = isGeneric ? sessionId : undefined
+          resumedWithWake = false
+          return undefined
+        }
+      }
+      const { text, imageReferences } = structuredConversationContent(item.content, rawText)
       if (!text) return undefined
-      if (role === 'user' && (isRuntimeInjectedPrompt(text) || CODEX_INJECTED_USER_BLOCK.test(text))) return undefined
+
+      if (role === 'user') {
+        clearWake()
+      } else if (readString(item.phase)?.trim().toLowerCase() !== 'commentary') {
+        const sessionMatches = pendingGenericWakeSessionId !== undefined
+          ? sessionId === pendingGenericWakeSessionId
+          : (!resumedWithWake && sessionId === undefined)
+        const suppress = pendingGenericWake && sessionMatches && !imageReferences?.length && isStandaloneNoChangeReply(text)
+        clearWake()
+        if (suppress) return undefined
+      }
 
       return {
         sourceId: readString(item.id) ?? `${sessionId ?? 'rollout'}:${position}`,
@@ -288,6 +450,95 @@ export function createCodexRolloutReader(initialSessionId?: string): Conversatio
 /** Extracts the conversation from one Codex rollout JSONL held in memory. */
 export function extractConversationFromCodexRollout(content: string): ConversationMessage[] {
   return drainDocument(content, createCodexRolloutReader())
+}
+
+const ANTIGRAVITY_USER_REQUEST = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/u
+const ANTIGRAVITY_CONVERSATION_ID = /^[A-Za-z0-9-]+$/
+
+/**
+ * The conversation a native Antigravity transcript belongs to, read from its fixed location
+ * `<appData>/brain/<conversationId>/.system_generated/logs/transcript.jsonl`. Anything else - a
+ * relative or non-normalized path, the untruncated `transcript_full.jsonl`, another layout - has
+ * no conversation and is refused rather than attributed.
+ */
+export function antigravityTranscriptConversationId(path: string): string | undefined {
+  if (!path.startsWith('/') || path.split('/').some(segment => segment === '..' || segment === '.')) return undefined
+  const parts = path.split('/')
+  const [brain, conversationId, systemGenerated, logs, file] = parts.slice(-5)
+  if (parts.length < 6 || brain !== 'brain' || systemGenerated !== '.system_generated' || logs !== 'logs' || file !== 'transcript.jsonl') return undefined
+  return ANTIGRAVITY_CONVERSATION_ID.test(conversationId) ? conversationId : undefined
+}
+
+/**
+ * Consumes native Antigravity transcript steps. Antigravity does not write Claude-shaped lines:
+ * each line is one step `{type, source, status, step_index, created_at, content}`. The operator's
+ * typed text is the `<USER_REQUEST>` block of an explicit `USER_INPUT` step, beside metadata blocks
+ * that are never stored; the agent's prose is the `content` of a `PLANNER_RESPONSE`. Tool calls,
+ * thinking, tool output (`GENERIC`) and `SYSTEM_MESSAGE` steps carry no conversation. Steps hold no
+ * conversation id, so the caller supplies the one bound to the transcript path.
+ */
+export function createAntigravityStepReader(conversationId?: string, initialWake?: WakeReaderState): ConversationLineReader {
+  const initialWakeSessionId = readString(initialWake?.pendingGenericWakeSessionId)
+  let pendingGenericWake = Boolean(initialWake?.pendingGenericWake && initialWakeSessionId && initialWakeSessionId === conversationId)
+  let pendingGenericWakeSessionId = pendingGenericWake ? initialWakeSessionId : undefined
+
+  const clearWake = () => {
+    pendingGenericWake = false
+    pendingGenericWakeSessionId = undefined
+  }
+
+  return {
+    get pendingGenericWake() {
+      return pendingGenericWake
+    },
+    get pendingGenericWakeSessionId() {
+      return pendingGenericWakeSessionId
+    },
+    resetWakeState: clearWake,
+    push(line, position) {
+      const entry = parseLine(line)
+      if (!entry) return undefined
+      const type = readString(entry.type)
+      let role: ConversationRole
+      let text: string | undefined
+      if (type === 'USER_INPUT') {
+        if (entry.source !== undefined && entry.source !== 'USER_EXPLICIT') return undefined
+        text = readString(entry.content)?.match(ANTIGRAVITY_USER_REQUEST)?.[1]?.trim() || undefined
+        if (!text) return undefined
+        if (isRuntimeInjectedPrompt(text)) {
+          const isGeneric = isGenericAutomaticWakePrompt(text) && conversationId !== undefined
+          pendingGenericWake = isGeneric
+          pendingGenericWakeSessionId = isGeneric ? conversationId : undefined
+          return undefined
+        }
+        role = 'operator'
+        clearWake()
+      } else if (type === 'PLANNER_RESPONSE') {
+        text = readString(entry.content)?.trim()
+        if (!text) return undefined
+        role = 'agent'
+        const suppress = pendingGenericWake && isStandaloneNoChangeReply(text)
+        clearWake()
+        if (suppress) return undefined
+      } else {
+        return undefined
+      }
+      const step = entry.step_index
+      return {
+        sourceId: Number.isSafeInteger(step) ? `${conversationId ?? 'antigravity'}:${step}` : `${conversationId ?? 'antigravity'}@${position}`,
+        sourcePosition: position,
+        role,
+        content: text,
+        occurredAt: readString(entry.created_at) ?? new Date().toISOString(),
+        sessionId: conversationId
+      }
+    }
+  }
+}
+
+/** Extracts the conversation from one native Antigravity transcript held in memory. */
+export function extractConversationFromAntigravityTranscript(content: string, conversationId?: string): ConversationMessage[] {
+  return drainDocument(content, createAntigravityStepReader(conversationId))
 }
 
 /**

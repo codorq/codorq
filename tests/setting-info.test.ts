@@ -193,7 +193,8 @@ test('wake interval help states the configured installation floors and supervisi
   assert.equal(help.leadWakeIntervalSec.min, 180)
   assert.equal(help.leadWakeIntervalSec.defaultValue, 180)
   assert.match(help.leadWakeIntervalSec.range, /^180 seconds or more\. Lower values are raised to 180\./)
-  assert.match(help.leadWakeIntervalSec.range, /After two quiet periods, a forced check bypasses semantic deduplication and no-op backoff/)
+  assert.match(help.leadWakeIntervalSec.range, /After two quiet periods, a forced check bypasses no-op backoff/)
+  assert.match(help.leadWakeIntervalSec.range, /No check resubmits attention the lead has already acknowledged\./)
   assert.equal(help.workerWakeIntervalSec.min, 300)
   assert.match(help.workerWakeIntervalSec.range, /^300 seconds or more\. Lower values are raised to 300\./)
   for (const entry of [help.leadWakeIntervalSec, help.workerWakeIntervalSec]) {

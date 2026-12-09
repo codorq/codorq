@@ -1,6 +1,6 @@
 # Codorq FAQ
 
-This FAQ describes the **Codorq 1.0.1 source release**.
+This FAQ describes the **Codorq 1.0.2 source release**.
 
 - [Getting started](#getting-started)
 - [Agents and workflow](#agents-and-workflow)
@@ -18,7 +18,7 @@ When an implementation is ready for review, the runtime can wake an eligible rev
 
 ### How do I try it?
 
-Use Node.js 22, npm 10+, PostgreSQL 16+, and a supported agent CLI with access to a model. Use Git and tmux for the documented walkthrough. For a reproducible installation, use the [1.0.1 source snapshot](https://github.com/codorq/codorq/tree/f57463c298f3699d32f4509418f0ef9e4da89c0b) or its [source ZIP](https://github.com/codorq/codorq/archive/f57463c298f3699d32f4509418f0ef9e4da89c0b.zip) and follow the [Quick Start at that commit](https://github.com/codorq/codorq/blob/f57463c298f3699d32f4509418f0ef9e4da89c0b/docs/user/QUICK_START.md).
+Use Node.js 22, npm 10+, PostgreSQL 16+, and a supported agent CLI with access to a model. Use Git and tmux for the documented walkthrough. For a reproducible installation, install the 1.0.2 source from a fixed commit or its release archive rather than a moving branch, and follow the [Quick Start](QUICK_START.md) in that source. The previous [1.0.1 source snapshot](https://github.com/codorq/codorq/tree/f57463c298f3699d32f4509418f0ef9e4da89c0b) and its [source ZIP](https://github.com/codorq/codorq/archive/f57463c298f3699d32f4509418f0ef9e4da89c0b.zip) remain available but lack the 1.0.2 fixes.
 
 For a small first trial, start one configured agent in a tmux pane at the project root and check in with `c`. Confirm the intended workspace and agent identity. Give it a small task and check that its work and handoff persist. The four-session walkthrough exercises separate lead, development, review, and QA identities.
 
@@ -60,13 +60,13 @@ Routine tool calls return short summaries. Agents can request more detail or ope
 
 ### Does Codorq distill memory automatically?
 
-In 1.0.1, the reviewed memory loop is manual. A separate reviewer or lead can accept a source-linked proposal through MCP, and an apply step publishes and indexes it. Ordinary keyed preferences can be updated directly. [Memory Status](MEMORY_STATUS.md) · [Manual memory loop](../memory/MEMORY_LOOP.md)
+In 1.0.2, the reviewed memory loop is manual. A separate reviewer or lead can accept a source-linked proposal through MCP, and an apply step publishes and indexes it. Ordinary keyed preferences can be updated directly. [Memory Status](MEMORY_STATUS.md) · [Manual memory loop](../memory/MEMORY_LOOP.md)
 
 ## Data and deployment
 
 ### Who can reach my data? What leaves the machine?
 
-Codorq 1.0.1 is designed for one trusted operator with Cockpit and HTTP MCP on loopback. The HTTP surfaces lack network-user authentication for a shared service. Pane binding and role checks identify and constrain workflow actors. The memory scopes guide retrieval within the shared runtime. Local processes under the same account are inside the trust boundary.
+Codorq 1.0.2 is designed for one trusted operator with Cockpit and HTTP MCP on loopback. The HTTP surfaces lack network-user authentication for a shared service. Pane binding and role checks identify and constrain workflow actors. The memory scopes guide retrieval within the shared runtime. Local processes under the same account are inside the trust boundary.
 
 Core coordination makes no generative model calls. Agent clients can send prompts and project context to their configured providers. Codorq sends runtime records to its configured PostgreSQL endpoint. Optional semantic search can send text to a configured embedding provider, and optional Slack notifications send notification payloads. [Deployment boundary](../../SECURITY.md#http-deployment-boundary) · [Configuration](CONFIGURATION.md)
 
@@ -76,7 +76,7 @@ Codorq uses PostgreSQL 16+ for concurrent workflow writes and transactional chec
 
 ### Can I try it on a VM or in Docker?
 
-A private Linux VM can run the standard installation for one operator. Keep the services on the guest's loopback interface and use SSH port forwarding for Cockpit access. The 1.0.1 source release ships no ready-to-run Docker image or Compose package. [Quick Start](QUICK_START.md) · [HTTP deployment boundary](../../SECURITY.md#http-deployment-boundary)
+A private Linux VM can run the standard installation for one operator. Keep the services on the guest's loopback interface and use SSH port forwarding for Cockpit access. The 1.0.2 source release ships no ready-to-run Docker image or Compose package. [Quick Start](QUICK_START.md) · [HTTP deployment boundary](../../SECURITY.md#http-deployment-boundary)
 
 ## Demo and roadmap
 

@@ -61,7 +61,7 @@ test('approval history is namespace-scoped, filtered, searchable, newest-first a
   assert.equal(recentPage.total, 2)
   assert.equal(recentPage.items.length, 1)
   assert.equal(recentPage.items[0].id, recent.id)
-  assert.equal(recentPage.items[0].agentDisplayName, 'Alpha requester')
+  assert.equal(recentPage.items[0].agentDisplayName, alpha.displayName)
   assert.equal(recentPage.items[0].workspaceTitle, 'Alpha workspace')
   assert.equal(recentPage.items[0].decidedBy, 'operator-ui')
   assert.equal(recentPage.hasMore, true)

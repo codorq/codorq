@@ -1,3 +1,4 @@
+import type { MemoryDb } from '../db/index.js'
 import type { TaskStatus } from '../tasks/status.js'
 import type { AgentInstanceRecord } from './agents-service.js'
 import { readStringValue } from './metadata-utils.js'
@@ -13,14 +14,23 @@ import { isWaitingForHuman } from './work-conservation.js'
 
 /** Per-workspace notices already raised, so each is sent once until its condition clears. */
 export interface ReadyBacklogState {
-  exhaustedWorkspaces: Set<string>
+  exhaustionNotices: Map<string, symbol>
   leadNoBindingWorkspaces: Set<string>
   checkpointSuppression: Map<string, string>
 }
 
-export function createReadyBacklogState(): ReadyBacklogState {
+// MCP requests reconstruct a service view over the same database. Share the
+// exhaustion period with those views and the background scheduler.
+const exhaustionNoticesByDb = new WeakMap<MemoryDb, Map<string, symbol>>()
+
+export function createReadyBacklogState(db: MemoryDb): ReadyBacklogState {
+  let exhaustionNotices = exhaustionNoticesByDb.get(db)
+  if (!exhaustionNotices) {
+    exhaustionNotices = new Map<string, symbol>()
+    exhaustionNoticesByDb.set(db, exhaustionNotices)
+  }
   return {
-    exhaustedWorkspaces: new Set<string>(),
+    exhaustionNotices,
     leadNoBindingWorkspaces: new Set<string>(),
     checkpointSuppression: new Map<string, string>()
   }
@@ -53,7 +63,7 @@ export async function fillWorkspaceReadyBacklogAsync(deps: ReadyBacklogDeps, wor
   const threshold = Math.max(0, deps.options.wakeReadyLowWatermark ?? 1)
   const executableReadyCount = graph.tasks.filter((task) => isNonLeadExecutableSchedulerWakeTask(task)).length
   if (executableReadyCount >= threshold) {
-    deps.state.exhaustedWorkspaces.delete(workspaceId)
+    deps.state.exhaustionNotices.delete(listId)
     deps.state.checkpointSuppression.delete(workspaceId)
     return
   }
@@ -66,10 +76,10 @@ export async function fillWorkspaceReadyBacklogAsync(deps: ReadyBacklogDeps, wor
   if (candidates.length === 0) {
     const summaryTasks = graph.tasks.filter(task => isSummaryTaskMetadata(task.metadata))
     if (summaryTasks.length > 0 && summaryTasks.every(task => task.status === 'done' || task.status === 'cancelled')) return
-    await recordReadyBacklogExhaustedAsync(deps, workspaceId, executableReadyCount, threshold)
+    await recordReadyBacklogExhaustedAsync(deps, workspaceId, listId, executableReadyCount, threshold)
     return
   }
-  deps.state.exhaustedWorkspaces.delete(workspaceId)
+  deps.state.exhaustionNotices.delete(listId)
 
   const preparable: TaskRecord[] = []
   for (const task of candidates) {
@@ -295,25 +305,34 @@ async function recordReadyBacklogCheckpointSuppressedAsync(
 async function recordReadyBacklogExhaustedAsync(
   deps: ReadyBacklogDeps,
   workspaceId: string,
+  listId: string,
   executableReadyCount: number,
   threshold: number
 ): Promise<void> {
-  if (deps.state.exhaustedWorkspaces.has(workspaceId)) return
-  deps.state.exhaustedWorkspaces.add(workspaceId)
+  const notices = deps.state.exhaustionNotices
+  if (notices.has(listId)) return
+  const reservation = Symbol()
+  notices.set(listId, reservation)
   const topic = `workspace/${workspaceId}/lead`
-  await deps.ensureControlTopicAsync(topic, workspaceId)
-  await deps.addMessageAsync({
-    sessionId: topic,
-    role: 'system',
-    content: `Ready-backlog exhausted: executable ready work (${executableReadyCount}) is below the low-watermark (${threshold}) and no backlog exists to replenish from.`,
-    metadata: {
-      type: 'instruction',
-      kind: 'ready_backlog_exhausted',
-      readyExecutableCount: executableReadyCount,
-      readyLowWatermark: threshold,
-      audience: [{ type: 'role', role: 'lead' }]
-    }
-  })
+  try {
+    await deps.ensureControlTopicAsync(topic, workspaceId)
+    if (notices.get(listId) !== reservation) return
+    await deps.addMessageAsync({
+      sessionId: topic,
+      role: 'system',
+      content: `Ready-backlog exhausted: executable ready work (${executableReadyCount}) is below the low-watermark (${threshold}) and no backlog exists to replenish from.`,
+      metadata: {
+        type: 'instruction',
+        kind: 'ready_backlog_exhausted',
+        readyExecutableCount: executableReadyCount,
+        readyLowWatermark: threshold,
+        audience: [{ type: 'role', role: 'lead' }]
+      }
+    })
+  } catch (error) {
+    if (notices.get(listId) === reservation) notices.delete(listId)
+    throw error
+  }
   deps.maybeWakeLeadForEventAsync(
     workspaceId,
     `Ready-backlog exhausted (${executableReadyCount}/${threshold}); no backlog to promote.`

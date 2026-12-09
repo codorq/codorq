@@ -271,7 +271,7 @@ test('packaged layout reads root release history and reports missing drift sourc
 
     const state = await getInstallationState({ repoRoot: root })
     assert.equal(state.status, 'existing')
-    assert.deepEqual(state.upgradePlan.releases.map((section) => section.version), ['0.4.1', '0.4.2', '0.5.0', '0.5.1', '1.0.0'])
+    assert.deepEqual(state.upgradePlan.releases.map((section) => section.version), ['0.4.1', '0.4.2', '0.5.0', '0.5.1', '1.0.0', '1.0.1', '1.0.2'])
     assert.equal(state.upgradePlan.releaseHistoryNote, null)
     assert.equal(state.upgradePlan.skills.driftCount, null)
     assert.match(state.upgradePlan.skills.summary[0] ?? '', /templates\/skills/)
@@ -283,7 +283,7 @@ test('packaged layout reads root release history and reports missing drift sourc
     }))
     const upgrade = await getInstallationState({ repoRoot: root })
     assert.equal(upgrade.installedVersion, '0.5.1')
-    assert.deepEqual(upgrade.upgradePlan.releases.map((section) => section.version), ['1.0.0'])
+    assert.deepEqual(upgrade.upgradePlan.releases.map((section) => section.version), ['1.0.0', '1.0.1', '1.0.2'])
     assert.match(upgrade.upgradePlan.releases[0]?.compatibility ?? '', /source release/)
   } finally {
     for (const [name, value] of original) {

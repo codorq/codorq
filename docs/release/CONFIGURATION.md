@@ -36,6 +36,18 @@ Codorq reads settings from the environment of the process that starts it; it doe
 files automatically. The Windows operator workflow runs the runtime inside WSL 2, so set
 these variables in that WSL shell rather than only in a Windows PowerShell session.
 
+Each command, including workspace CLI commands such as `workspace-upsert`, reads these values from
+its own shell. A running runtime does not pass them on. Export the same `CODORQ_PG_*` values in
+every shell. A shell without them uses verified TLS to `127.0.0.1:5432/codorq`. This explains a
+self-signed certificate error from a CLI command when `up` works.
+
+When `CODORQ_PG_URL` has an `sslmode` or `sslrootcert` parameter, the URL decides TLS, and
+`CODORQ_PG_SSL` and `CODORQ_PG_SSL_REJECT_UNAUTHORIZED` are ignored. For a server with a private CA,
+use `sslmode=verify-full&sslrootcert=/path/to/ca.pem`. The libpq TLS variables `PGSSLMODE` and
+`PGSSLROOTCERT` do not configure the runtime or CLI commands. `PGUSER` and `PGPASSWORD` still apply
+when neither `CODORQ_PG_USER`/`CODORQ_PG_PASSWORD` nor `CODORQ_PG_URL` supplies a user name or
+password.
+
 ## Channel socket and short paths
 
 The default Unix channel socket is `${CODORQ_DIR}/codorq-channel.sock`. On macOS, Unix-domain socket

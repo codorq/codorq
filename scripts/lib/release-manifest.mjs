@@ -29,6 +29,7 @@ export const allowedEntries = [
   'docs/assets/shipments-parallel-qa.png',
 
   'docs/user/GETTING_STARTED.md',
+  'docs/user/FAQ.md',
   'docs/user/WEZTERM_WINDOW_TITLES.md',
   'docs/user/QUICK_START.md',
   'docs/user/QUICK_START.html',
@@ -119,6 +120,9 @@ export const stagedLinkRewrites = [
   { file: 'docs/architecture/ARCHITECTURE.md', from: '../memory/MEMORY_SYSTEM_GUIDE.md', to: '../../product-presentation/MEMORY_SYSTEM_GUIDE.md' },
   { file: 'docs/architecture/ARCHITECTURE.md', from: '../memory/MEMORY_SCOPE_CONTRACT.md', to: '../../product-presentation/MEMORY_SCOPE_CONTRACT.md' },
   { file: 'docs/architecture/ARCHITECTURE.md', from: '../memory/MEMORY_DISTILLATION_PLAN.md', to: '../../product-presentation/MEMORY_DISTILLATION_PLAN.md' },
+  { file: 'docs/user/FAQ.md', from: '../memory/MEMORY_SCOPE_CONTRACT.md', to: '../../product-presentation/MEMORY_SCOPE_CONTRACT.md' },
+  // A directory link resolves in the source tree but names no document; send it to the shared skill.
+  { file: 'docs/user/FAQ.md', from: '../../templates/skills/', to: '../../templates/skills/codorq/SKILL.md' },
   // The engineering archive copies source skills, unlike the recipient overlay which installs
   // a guide beside each skill. Resolve their local-guide links to the shipped shared guide.
   ...['codorq-antigravity', 'codorq-claude', 'codorq-codex', 'codorq-lead', 'codorq-reviewer', 'multi-agent-plan-execution'].map((skill) => ({
@@ -144,6 +148,7 @@ export const sourceOnlyLinks = [
   { file: 'CHANGELOG.md', targets: ['docs/user/PUBLIC_PRODUCT_CONTRACT.md', 'SUPPORT.md'] },
   { file: 'README.md', targets: ['docs/plans/CONSOLIDATION_PLAN_2026-10-15.md', 'docs/agents/CONTEXT_COMPOSITION_QUALIFICATION.md', 'docs/user/PUBLIC_PRODUCT_CONTRACT.md', 'SUPPORT.md'] },
   { file: 'RELEASE_NOTES.md', targets: ['../../SUPPORT.md'] },
+  { file: 'docs/user/FAQ.md', targets: ['PUBLIC_PRODUCT_CONTRACT.md'] },
   { file: 'docs/user/MEMORY_STATUS.md', targets: ['../plans/CONSOLIDATION_PLAN_2026-10-15.md'] },
   { file: 'docs/user/USER_MANUAL.md', targets: ['SCREEN_DRIVEN_USER_MANUAL_DRAFT.md'] },
   { file: 'docs/user/GETTING_STARTED.md', targets: ['SCREEN_DRIVEN_USER_MANUAL_DRAFT.md', '../operations/AUTOMATION.md', '../agents/CONTEXT_COMPOSITION_QUALIFICATION.md', '../../ARCHITECTURE_AND_RUNTIME_DESIGN.md', '../../SUPPORT.md'] },

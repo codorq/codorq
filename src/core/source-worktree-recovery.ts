@@ -63,6 +63,8 @@ export interface SourceWorktreeRecoveryInput {
   reason: string
   /** Optional confirmation of the verified transport occupant; never grants authority. */
   actorAgentId?: string
+  /** Explicit opt-in by the current lead to rebind a stale legacy worktreePath to a verified standalone clone. */
+  allowStandaloneClone?: boolean
 }
 
 function validatePresentSourceWorktree(input: {
@@ -71,11 +73,13 @@ function validatePresentSourceWorktree(input: {
   sourceOwner: string
   sourceCommit: string
   sourceBranch: string
+  evidenceTree?: string
+  allowStandaloneRebind?: boolean
   workspace: SourceWorktreeRecoveryWorkspace
   legacyBaseDir?: string
   git: GitRunner
   fs: SourceWorktreeRecoveryFs
-}): { realSourcePath: string } {
+}): { realSourcePath: string; standaloneClone: boolean; observedTree: string } {
   const { workspace, sourcePath, sourceOwner, sourceCommit, sourceBranch, taskId, git, fs } = input
   if (!workspace.primaryPath) {
     throw new Error(`Task ${taskId}: workspace ${workspace.id} has no primaryPath to verify common Git registration.`)
@@ -110,11 +114,12 @@ function validatePresentSourceWorktree(input: {
   }
 
   let topLevelReal: string
+  let gitDirReal: string
   let worktreeCommonDir: string
   let workspaceCommonDir: string
   try {
     topLevelReal = fs.realpathSync(probe(realSourcePath, ['rev-parse', '--show-toplevel'], '--show-toplevel'))
-    fs.realpathSync(probe(realSourcePath, ['rev-parse', '--absolute-git-dir'], '--absolute-git-dir'))
+    gitDirReal = fs.realpathSync(probe(realSourcePath, ['rev-parse', '--absolute-git-dir'], '--absolute-git-dir'))
     worktreeCommonDir = fs.realpathSync(probe(realSourcePath, ['rev-parse', '--path-format=absolute', '--git-common-dir'], '--git-common-dir'))
     workspaceCommonDir = fs.realpathSync(probe(realPrimaryPath, ['rev-parse', '--path-format=absolute', '--git-common-dir'], '--git-common-dir'))
   } catch (err) {
@@ -124,8 +129,29 @@ function validatePresentSourceWorktree(input: {
   if (topLevelReal !== realSourcePath) {
     throw new Error(`Task ${taskId}: ${realSourcePath} is not the actual Git repository root (${topLevelReal}).`)
   }
+  let standaloneClone = false
   if (worktreeCommonDir !== workspaceCommonDir) {
-    throw new Error(`Task ${taskId}: worktree common Git dir ${worktreeCommonDir} does not match workspace common Git dir ${workspaceCommonDir}.`)
+    if (!input.allowStandaloneRebind) {
+      throw new Error(`Task ${taskId}: worktree common Git dir ${worktreeCommonDir} does not match workspace common Git dir ${workspaceCommonDir}.`)
+    }
+    let expectedStandaloneGitDir: string
+    try {
+      expectedStandaloneGitDir = fs.realpathSync(join(realSourcePath, '.git'))
+    } catch {
+      throw new Error(`Task ${taskId}: worktree common Git dir ${worktreeCommonDir} does not match workspace common Git dir ${workspaceCommonDir}.`)
+    }
+    if (gitDirReal !== expectedStandaloneGitDir || worktreeCommonDir !== expectedStandaloneGitDir) {
+      throw new Error(`Task ${taskId}: worktree common Git dir ${worktreeCommonDir} does not match workspace common Git dir ${workspaceCommonDir}.`)
+    }
+    const sourceRoots = probe(realSourcePath, ['rev-list', '--max-parents=0', 'HEAD'], 'rev-list roots').split(/\s+/).filter(Boolean)
+    const sharesWorkspaceHistory = sourceRoots.some(rootCommit => {
+      const res = git(realPrimaryPath, ['cat-file', '-t', `${rootCommit}^{commit}`])
+      return res.status === 0 && res.stdout.trim() === 'commit'
+    })
+    if (!sharesWorkspaceHistory) {
+      throw new Error(`Task ${taskId}: standalone clone ${realSourcePath} does not share repository root identity with workspace ${workspace.id}.`)
+    }
+    standaloneClone = true
   }
 
   const headCommit = probe(realSourcePath, ['rev-parse', '--verify', 'HEAD'], 'rev-parse HEAD')
@@ -134,8 +160,13 @@ function validatePresentSourceWorktree(input: {
   if (!sameCommit(headCommit, sourceCommit) || headBranchRef !== `refs/heads/${sourceBranch}` || !sameCommit(branchTip, sourceCommit)) {
     throw new Error(`Task ${taskId}: worktree HEAD/branch (${headCommit} @ ${headBranchRef}) does not match accepted source (${sourceCommit} @ refs/heads/${sourceBranch}).`)
   }
+  const commitTree = probe(realSourcePath, ['rev-parse', '--verify', `${sourceCommit}^{tree}`], 'rev-parse sourceCommit^{tree}')
+  const headTree = probe(realSourcePath, ['rev-parse', '--verify', 'HEAD^{tree}'], 'rev-parse HEAD^{tree}')
+  if (commitTree !== headTree || (input.evidenceTree && !sameCommit(input.evidenceTree, headTree))) {
+    throw new Error(`Task ${taskId}: worktree tree (${headTree}) does not match accepted source tree (${input.evidenceTree ?? commitTree}).`)
+  }
 
-  return { realSourcePath }
+  return { realSourcePath, standaloneClone, observedTree: headTree }
 }
 
 function resolvedPath(value: string, primaryPath: string | null | undefined, fs: SourceWorktreeRecoveryFs): string {
@@ -269,12 +300,17 @@ export async function recoverMissingSourceWorktreeAsync(
     }
   }
   assertPreviousBindingMoved(workspace.primaryPath)
-  const { realSourcePath } = validatePresentSourceWorktree({
+  const rebind = Boolean(previousWorktreePath)
+  const allowStandaloneRebind = rebind && input.allowStandaloneClone === true
+  const evidenceTree = readStringValue(evidence?.tree)
+  const { realSourcePath, standaloneClone, observedTree } = validatePresentSourceWorktree({
     taskId: task.id,
     sourcePath: rawEvidencePath,
     sourceOwner,
     sourceCommit,
     sourceBranch,
+    evidenceTree,
+    allowStandaloneRebind,
     workspace,
     legacyBaseDir: deps.legacyBaseDir,
     git,
@@ -282,7 +318,6 @@ export async function recoverMissingSourceWorktreeAsync(
   })
 
   const now = (deps.now ?? (() => new Date().toISOString()))()
-  const rebind = Boolean(previousWorktreePath)
   const eventType = rebind ? 'source_worktree_rebound' : 'source_worktree_recovered'
   const recoveryRecord = {
     state: rebind ? 'rebound' : 'recovered',
@@ -296,6 +331,8 @@ export async function recoverMissingSourceWorktreeAsync(
     reason,
     sourceCommit,
     sourceBranch,
+    observedTree,
+    standaloneClone,
     qaResultId,
     sourceOwnerAgentId: sourceOwner
   }
@@ -317,6 +354,8 @@ export async function recoverMissingSourceWorktreeAsync(
       reason,
       sourceCommit,
       sourceBranch,
+      observedTree,
+      standaloneClone,
       qaResultId,
       sourceOwnerAgentId: sourceOwner
     }
@@ -395,18 +434,22 @@ function parseWorkspaceMetadataJson(raw: unknown): Record<string, unknown> | nul
     if (!commitSourceOwner || commitSourceOwner !== sourceOwner) {
       throw new Error('SOURCE_WORKTREE_RECOVERY_OWNER_REQUIRED')
     }
-    const { realSourcePath: commitRealSourcePath } = validatePresentSourceWorktree({
+    const { realSourcePath: commitRealSourcePath, standaloneClone: commitStandaloneClone, observedTree: commitObservedTree } = validatePresentSourceWorktree({
       taskId: task.id,
       sourcePath: rawEvidencePath,
       sourceOwner: commitSourceOwner,
       sourceCommit,
       sourceBranch,
+      evidenceTree,
+      allowStandaloneRebind,
       workspace: lockedWorkspace,
       legacyBaseDir: deps.legacyBaseDir,
       git,
       fs
     })
     if (commitRealSourcePath !== realSourcePath ||
+        commitStandaloneClone !== standaloneClone ||
+        commitObservedTree !== observedTree ||
         (commitEvidenceState.status === 'resolved' && commitEvidenceState.realPath !== commitRealSourcePath)) {
       throw new Error(`Task ${task.id}: source worktree realpath drifted before recovery commit.`)
     }

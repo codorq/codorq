@@ -1064,7 +1064,8 @@ const TaskRecoverSourceWorktreeSchema = z.object({
   workspaceId: z.string().min(1),
   expectedVersion: z.string().min(1),
   reason: z.string().trim().min(1).max(1000),
-  actorAgentId: z.string().min(1).optional()
+  actorAgentId: z.string().min(1).optional(),
+  allowStandaloneClone: z.boolean().optional()
 })
 
 // Derived from the schemas rather than restated, so a new parameter is accepted the moment it is
@@ -2044,7 +2045,8 @@ const listTools = () => {
           workspaceId: { type: 'string' },
           expectedVersion: { type: 'string' },
           reason: { type: 'string' },
-          actorAgentId: { type: 'string', description: 'Optional confirmation of the verified transport occupant.' }
+          actorAgentId: { type: 'string', description: 'Optional confirmation of the verified transport occupant.' },
+          allowStandaloneClone: { type: 'boolean', description: 'Explicit opt-in by the current lead to rebind a stale legacy worktreePath to a verified standalone clone of the workspace repository.' }
         },
         required: ['taskId', 'workspaceId', 'expectedVersion', 'reason']
       }
@@ -5758,24 +5760,15 @@ export function createConfiguredMcpServer(
                 requiredAction: PANE_BINDING_REQUIRED_ACTION
               }
             : undefined
-          const arSummary = {
-            ok: true,
-            agentId: agent.id,
-            workspaceId: agent.workspaceId,
-            family: agent.family,
-            roles: agent.roles,
-            onboarding: agent.metadata?.onboarding,
-            isLead: agent.isLead,
-            leadState: agent.leadState ?? null,
+          const arSummary = buildAgentRegisterCompactSummary({
+            agent,
             sessionId: registeredSession?.sessionId || agent.sessionId,
-            ...(worktreePath ? { worktreePath } : {}),
-            ...(presenceRemediation ? { presenceRemediation } : {}),
-            ...(boundPane ? { boundPane } : {}),
-            ...(paneBindingWarning ? { paneBindingWarning } : {}),
-            note: includeBootstrap
-              ? 'Compact identity plus startup bootstrap summary. Call workspace_my_work for assigned work.'
-              : 'Compact identity only. Call workspace_bootstrap for full detail or workspace_my_work for assigned work.'
-          }
+            worktreePath,
+            presenceRemediation,
+            boundPane,
+            paneBindingWarning,
+            includeBootstrap
+          })
           const arFull = includeBootstrap
             ? {
                 ok: true,
@@ -7623,4 +7616,49 @@ function mapNumericConfidenceToMemoryConfidence(
   if (value >= 0.8) return 'high'
   if (value >= 0.45) return 'medium'
   return 'low'
+}
+
+export function buildAgentRegisterCompactSummary(input: {
+  agent: {
+    id: string
+    displayName: string
+    operatorLabel: string
+    logicalName: string
+    workspaceId: string
+    family: string
+    roles: string[]
+    metadata?: Record<string, unknown>
+    isLead: boolean
+    leadState?: unknown
+    sessionId?: string
+  }
+  sessionId?: string
+  worktreePath?: string
+  presenceRemediation?: unknown
+  boundPane?: unknown
+  paneBindingWarning?: unknown
+  includeBootstrap?: boolean
+}) {
+  const { agent, sessionId, worktreePath, presenceRemediation, boundPane, paneBindingWarning, includeBootstrap } = input
+  return {
+    ok: true,
+    agentId: agent.id,
+    displayName: agent.displayName,
+    operatorLabel: agent.operatorLabel,
+    logicalName: agent.logicalName,
+    workspaceId: agent.workspaceId,
+    family: agent.family,
+    roles: agent.roles,
+    onboarding: agent.metadata?.onboarding,
+    isLead: agent.isLead,
+    leadState: agent.leadState ?? null,
+    sessionId: sessionId || agent.sessionId,
+    ...(worktreePath ? { worktreePath } : {}),
+    ...(presenceRemediation ? { presenceRemediation } : {}),
+    ...(boundPane ? { boundPane } : {}),
+    ...(paneBindingWarning ? { paneBindingWarning } : {}),
+    note: includeBootstrap
+      ? 'Compact identity plus startup bootstrap summary. Call workspace_my_work for assigned work.'
+      : 'Compact identity only. Call workspace_bootstrap for full detail or workspace_my_work for assigned work.'
+  }
 }

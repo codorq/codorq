@@ -568,7 +568,7 @@ test('low-watermark: held backlog records reasons and a single checkpoint; repea
   }
 })
 
-test('low-watermark: below threshold with no backlog records ready-backlog-exhausted exactly once', async () => {
+test('low-watermark: one exhaustion notice across session services per depletion', async () => {
   const { db, service } = await newService()
   try {
     const wsId = 'ws-backlog-exhausted'
@@ -581,17 +581,77 @@ test('low-watermark: below threshold with no backlog records ready-backlog-exhau
       claimLeadIfMissing: true,
       sessionId: 'lead-session'
     })
-    await service.startRuntimeSessionAsync({ workspaceId: wsId, agentId: lead.id, sessionId: 'lead-session' })
+    const leadSession = await service.startRuntimeSessionAsync({ workspaceId: wsId, agentId: lead.id, sessionId: 'lead-session' })
+    const dev = await service.registerAgentInstance({
+      workspaceId: wsId,
+      family: 'codex',
+      roles: ['dev'],
+      sessionId: 'dev-session'
+    })
+    const devSession = await service.startRuntimeSessionAsync({ workspaceId: wsId, agentId: dev.id, sessionId: 'dev-session' })
+
+    async function checkIn(agentId: string, sessionId: string, transportId: string) {
+      // The MCP handler constructs a fresh scoped service for each bound call.
+      const sessionService = service.withMcpSession(transportId, undefined, sessionId)
+      try {
+        const work = await sessionService.workspaceMyWork(wsId, agentId, 20, { detail: 'full' })
+        assert.equal(work.ok, true)
+      } finally {
+        await sessionService.close()
+      }
+    }
+
+    const countNotices = () => leadMessages(service, wsId, 'Ready-backlog exhausted').length
 
     const first = await service.workspaceMyWork(wsId, lead.id, 20, { detail: 'full' })
     assert.equal(first.ok, true)
-    assert.equal(leadMessages(service, wsId, 'Ready-backlog exhausted').length, 1, 'exhausted recorded once')
+    assert.equal(countNotices(), 1, 'fresh workspace records exhaustion once')
     assert.equal((await findCheckpoints(service, listId)).length, 0, 'no checkpoint when there is no backlog to replenish from')
 
-    const second = await service.workspaceMyWork(wsId, lead.id, 20, { detail: 'full' })
-    assert.equal(second.ok, true)
-    assert.equal(leadMessages(service, wsId, 'Ready-backlog exhausted').length, 1, 'exhausted is not duplicated on repeated checks (no spam)')
+    await checkIn(lead.id, leadSession.sessionId, 'lead-transport')
+    await checkIn(dev.id, devSession.sessionId, 'dev-transport')
+    await checkIn(lead.id, leadSession.sessionId, 'lead-transport')
+    assert.equal(countNotices(), 1, 'new service instances share the existing exhaustion period')
+
+    const task = await service.createTaskAsync({
+      listId,
+      title: 'Replenished work',
+      status: 'ready',
+      actorAgentId: lead.id,
+      metadata: {
+        workspaceId: wsId,
+        completionPolicy: 'non_git',
+        executionReady: true,
+        requiredRoles: ['dev'],
+        assignedAgentId: dev.id,
+        acceptanceCriteria: ['Use the replenished work'],
+        testPlan: ['Check that ready work resets exhaustion']
+      }
+    })
+    await checkIn(dev.id, devSession.sessionId, 'dev-transport')
+    assert.equal(countNotices(), 1, 'executable ready work emits no exhaustion notice')
+
+    const reviewer = await service.registerAgentInstance({ workspaceId: wsId, family: 'human', roles: ['reviewer'] })
+    const qa = await service.registerAgentInstance({ workspaceId: wsId, family: 'human', roles: ['qa'] })
+    await service.updateTaskAsync({ id: task.id, status: 'in_progress', actorAgentId: dev.id })
+    await service.updateTaskAsync({ id: task.id, status: 'ready_for_review', actorAgentId: dev.id })
+    await service.updateTaskAsync({ id: task.id, status: 'review_in_progress', actorAgentId: reviewer.id })
+    await service.updateTaskAsync({ id: task.id, status: 'ready_for_qa', actorAgentId: reviewer.id })
+    await service.updateTaskAsync({ id: task.id, status: 'qa_in_progress', actorAgentId: qa.id })
+    const result = await service.addQaResultAsync({
+      workspaceId: wsId, taskId: task.id, agentId: qa.id, outcome: 'pass', executedChecks: ['regression']
+    })
+    const completed = await service.updateTaskAsync({
+      id: task.id, status: 'done', actorAgentId: qa.id, metadata: { nonGitResultRef: { kind: 'qa_result', id: result.id } }
+    })
+    assert.equal(completed?.status, 'done')
+    await Promise.all([
+      checkIn(lead.id, leadSession.sessionId, 'lead-transport'),
+      checkIn(dev.id, devSession.sessionId, 'dev-transport')
+    ])
+    assert.equal(countNotices(), 2, 'a new depletion records one notice across concurrent check-ins')
   } finally {
+    await service.close()
     await db.close()
   }
 })

@@ -1031,7 +1031,7 @@ export class MemoryService {
   // already raised an operator alert so it is raised once and resolved once (task 7e58dfc4).
   private readonly lastLeadRecoveryCheckAt = new Map<string, number>()
   private readonly escalatedMilestones = new Set<string>()
-  private readonly readyBacklogState = readyBacklogFill.createReadyBacklogState()
+  private readonly readyBacklogState: readyBacklogFill.ReadyBacklogState
   private readonly capacityRunwayState = capacityRunwayService.createCapacityRunwayState()
   private readonly pendingAcks = new Map<string, number>()
   private readonly pendingWakeTargets = new Map<string, number>()
@@ -1184,6 +1184,7 @@ export class MemoryService {
     }
   ) {
     this.memDb = memDb
+    this.readyBacklogState = readyBacklogFill.createReadyBacklogState(memDb)
     this.ownsLifetime = this.options.lifetimeOwner ?? !this.options.lifetime
     this.lifetime = this.options.lifetime ?? createServiceLifetime()
     this.options = { ...this.options, lifetime: this.lifetime }
@@ -6210,13 +6211,16 @@ export class MemoryService {
     // Only a new reservation can be abandoned. Recovery reuses an already-pending token and any
     // early return (ack window, busy pane, hold, or changed composer) must leave that slot pending.
     let pendingPrepared = false
+    let preparedAt = 0
     let terminalDeliveryAttempted = false
     try {
       const result = await this.sendWakeToBindingUnlockedAsync({ ...input,
         beforeRoutineLeadDelivery: async () => {
+          const at = Date.now()
           pendingPrepared = await beginLeadWakeDelivery(this.getAdapter(), scope, {
-            token: reservation.token, now: Date.now(), fingerprint
+            token: reservation.token, now: at, fingerprint
           })
+          if (pendingPrepared) preparedAt = at
           return pendingPrepared
         },
         onRoutineLeadDeliveryAttempt: () => { terminalDeliveryAttempted = true },
@@ -6230,6 +6234,7 @@ export class MemoryService {
         }
       })
       delivered = result.ok && !input.skipTerminalInjection && Boolean(input.target)
+      if (delivered && pendingPrepared) await this.recordLeadWakeSubmissionAsync(input.agent.id, sessionId, preparedAt, fingerprint)
       if (delivered) {
         if (input.routineLeadSupervisionPeriodAt !== undefined) {
           await markLeadSupervisionIntentDelivered(this.getAdapter(), scope, input.routineLeadSupervisionPeriodAt,
@@ -6254,6 +6259,24 @@ export class MemoryService {
       await finishLeadWake(this.getAdapter(), scope, { token: reservation.token, delivered,
         now: Date.now(), fingerprint, abandonedBeforeWrite: pendingPrepared && !terminalDeliveryAttempted,
         restoreAcknowledgedAt: terminalDeliveryAttempted ? undefined : reservation.acknowledgedDeliveryStartedAt })
+    }
+  }
+
+  // Receipt for one exact routine lead wake generation, keyed by the delivery_started_at and
+  // fingerprint its pending boundary persisted. Written only after the terminal reported a
+  // submitted turn: every other outcome throws before this point. A lost CAS leaves no receipt,
+  // so that generation simply stays unanswered.
+  private async recordLeadWakeSubmissionAsync(agentId: string, sessionId: string, deliveryStartedAt: number, deliveryFingerprint: string | undefined): Promise<void> {
+    try {
+      const agent = await this.getAgentInstanceByIdAsync(agentId)
+      if (!agent || agent.sessionId !== sessionId) return
+      await this.updateAgentInstanceAsync({ agentId, metadata: { leadWakeSubmission: {
+        sessionId, deliveryStartedAt, deliveryFingerprint: deliveryFingerprint ?? null, submittedAt: new Date().toISOString()
+      } }, expectedState: { metadataJson: JSON.stringify(agent.metadata || {}), sessionId }, canonicalizeIdentityLabels: false })
+    } catch (error) {
+      this.options.runtimeLogger?.warn('memory-service', 'lead-wake-submission-receipt-failed', {
+        agentId, error: error instanceof Error ? error.message : String(error)
+      })
     }
   }
 
@@ -11063,10 +11086,26 @@ export class MemoryService {
       ))
       // Milestones and retained handoffs still waiting for injection keep their existing priority.
       const retryUndeliveredMilestone = Boolean(activeMilestoneKey && this.leadPendingMilestones.has(workspaceId)) || contextGateClearedForRetained || isPostResetPending
-      const acknowledgedSameWake = leadSlot?.state === 'acknowledged' &&
-        leadSlot.delivery_fingerprint === createHash('sha256').update(currentFingerprint).digest('hex')
-      const unchanged = lastFingerprint === currentFingerprint || acknowledgedSameWake
-      const suppressUnchanged = unchanged && !reminder && !retryUndeliveredMilestone && !supervisionIntent && unnotifiedStall.length === 0
+      const deliveredSameWake = leadSlot?.delivery_fingerprint === createHash('sha256').update(currentFingerprint).digest('hex')
+      const acknowledgedSameWake = leadSlot?.state === 'acknowledged' && deliveredSameWake
+      // Bound work supersedes a slot from the moment delivery is prepared, before any terminal write,
+      // so a superseded slot answers this wake only when this exact generation's prompt was submitted
+      // into the lead's current session and the lead's work came after that submission. A cancelled,
+      // refused, failed or partial write leaves no receipt for it, and the period still wakes.
+      const leadWakeReceipt = leadAgent.metadata?.leadWakeSubmission as
+        { sessionId?: string; deliveryStartedAt?: number; deliveryFingerprint?: string | null; submittedAt?: string } | undefined
+      const workAnsweredSubmittedWake = leadSlot?.state === 'superseded' && Number(leadSlot.delivery_started_at) > 0 &&
+        leadWakeReceipt !== undefined && leadWakeReceipt.sessionId === leadAgent.sessionId &&
+        leadWakeReceipt.deliveryStartedAt === Number(leadSlot.delivery_started_at) &&
+        leadWakeReceipt.deliveryFingerprint === leadSlot.delivery_fingerprint &&
+        leadActivityAt > Date.parse(leadWakeReceipt.submittedAt || '')
+      const answeredSameWake = deliveredSameWake && (leadSlot?.state === 'acknowledged' || workAnsweredSubmittedWake)
+      const unchanged = lastFingerprint === currentFingerprint || answeredSameWake
+      // A supervision period still checks in on state the lead has not answered, but a verified
+      // check-in or later bound work on this exact state already answered it, so the period
+      // settles without a turn.
+      const supervisionAnswered = !supervisionIntent || answeredSameWake
+      const suppressUnchanged = unchanged && !reminder && !retryUndeliveredMilestone && supervisionAnswered && unnotifiedStall.length === 0
       // Check-in consumes a prompt but may leave its work untouched. A quiet lead gets at most
       // one pending retry per acknowledged generation, behind the same cooldown and delivery guards.
       const retryAcknowledged = suppressUnchanged && acknowledgedSameWake && !hasRecentActivity && Boolean(leadTarget) &&
@@ -11136,6 +11175,17 @@ export class MemoryService {
           reason: `actionable state unchanged: wake suppressed by fingerprint${activeMilestoneKey ? `; pending milestone ${activeMilestoneKey}` : ''}`,
           taskId
         })
+        if (supervisionIntent && leadAgent.sessionId) {
+          // Settle the answered period so it is not retried on every dispatcher tick.
+          await markLeadSupervisionIntentDelivered(this.getAdapter(), {
+            workspaceId, agentId: leadAgent.id, sessionId: leadAgent.sessionId
+          }, supervisionIntent.periodAt, supervisionIntent.throughPeriodAt, Date.now())
+          this.logSchedulerDiagnostic('info', 'lead-supervision-delivery-decision', {
+            workspaceId, agentId: leadAgent.id, periodAt: supervisionIntent.periodAt,
+            throughPeriodAt: supervisionIntent.throughPeriodAt, forced: supervisionIntent.forced,
+            outcome: 'suppressed_unchanged', refusal: null
+          })
+        }
         if (activeMilestoneKey) await this.escalateSuppressedMilestoneAsync(workspaceId, leadAgent, activeMilestoneKey, 'actionable state unchanged', activeTaskId)
         return
       }

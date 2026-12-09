@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import type { StorageAdapter } from '../db/adapter.js'
 import type { AgentInstanceRecord } from './agents-service.js'
+import { resolveOperatorCallsign } from './callsign.js'
 import { record } from './delivery-receipt.js'
+import { parseJsonObject, readStringValue } from './metadata-utils.js'
 import type { WorkspaceRecord } from './workspaces.js'
 import { isRetainedSourceAuthor, retainedSourceOwner, type RetainedSourceContext } from './retained-source.js'
 import {
@@ -159,9 +161,22 @@ export function mapApprovalRow(row: any): ApprovalRequestRecord {
   const metadata: Record<string, unknown> | undefined = row.metadata_json
     ? JSON.parse(row.metadata_json)
     : (row.metadataJson ? JSON.parse(row.metadataJson) : undefined)
+  const workspaceId = row.workspace_id || row.workspaceId
+  const rawAgentDisplayName = row.agent_display_name || row.agentDisplayName || undefined
+  const agentFamily = row.agent_family ?? row.agentFamily
+  const agentMeta = parseJsonObject(row.agent_metadata_json ?? row.agentMetadataJson)
+  const logicalDisplayName = readStringValue(agentMeta?.logicalDisplayName)
+  const agentDisplayName = rawAgentDisplayName && agentFamily && workspaceId
+    ? resolveOperatorCallsign({
+        family: agentFamily,
+        workspaceId,
+        logicalName: logicalDisplayName || rawAgentDisplayName,
+        metadata: agentMeta
+      })
+    : rawAgentDisplayName
   return {
     id: row.id,
-    workspaceId: row.workspace_id || row.workspaceId,
+    workspaceId,
     sessionId: row.session_id || row.sessionId,
     agentId: row.agent_id || row.agentId,
     requestType: row.request_type || row.requestType,
@@ -173,7 +188,7 @@ export function mapApprovalRow(row: any): ApprovalRequestRecord {
     decidedBy: row.decided_by || row.decidedBy || undefined,
     decidedByKind: readDecidedByKind(metadata),
     expiresAt: normalizeTimestamp(row.expires_at || row.expiresAt),
-    agentDisplayName: row.agent_display_name || row.agentDisplayName || undefined,
+    agentDisplayName,
     workspaceTitle: row.workspace_title || row.workspaceTitle || undefined
   }
 }
@@ -248,7 +263,7 @@ export async function listApprovalHistory(
     const count = await pool.query<{ total: string | number }>(`SELECT COUNT(*) AS total ${select}`, filterParams)
     total = Number(count.rows[0]?.total || 0)
     const result = await pool.query(
-      `SELECT a.*, ai.display_name AS agent_display_name, w.title AS workspace_title ${select}
+      `SELECT a.*, ai.display_name AS agent_display_name, ai.family AS agent_family, ai.metadata_json AS agent_metadata_json, w.title AS workspace_title ${select}
        ORDER BY CASE WHEN a.decided_at IS NULL THEN 1 ELSE 0 END, COALESCE(a.decided_at, a.created_at) DESC, a.id DESC
        LIMIT ${limitParam} OFFSET ${offsetParam}`,
       params
@@ -264,7 +279,7 @@ export async function listApprovalHistory(
     const count = db.prepare(`SELECT COUNT(*) AS total ${sqliteSelect}`).get(...sqliteParams) as { total?: number } | undefined
     total = Number(count?.total || 0)
     rows = db.prepare(
-      `SELECT a.*, ai.display_name AS agent_display_name, w.title AS workspace_title ${sqliteSelect}
+      `SELECT a.*, ai.display_name AS agent_display_name, ai.family AS agent_family, ai.metadata_json AS agent_metadata_json, w.title AS workspace_title ${sqliteSelect}
        ORDER BY CASE WHEN a.decided_at IS NULL THEN 1 ELSE 0 END, COALESCE(a.decided_at, a.created_at) DESC, a.id DESC
        LIMIT ? OFFSET ?`
     ).all(...sqliteParams, filters.limit + 1, filters.offset) as any[]
