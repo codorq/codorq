@@ -369,3 +369,39 @@ test('an uncertain routine paste defers across scheduler attempts and needs two 
     await db.close()
   }
 })
+
+const labeledRule = '──── session A ' + '─'.repeat(47)
+const labeled = (rows: string[], above?: string[]) => frame(rows, above).replace(RULE, labeledRule)
+
+test('a session label on the opening rule permits one verified Claude wake', () => {
+  const pane = paneRunner(labeled(['❯ ']))
+  assert.deepEqual(classifyLive(pane.screen), classifyLive(idle))
+  pane.paste = prompt => labeled([`❯ ${prompt}`])
+  assert.equal(deliver(pane).status, 'delivered')
+  assert.deepEqual(pane.writes, ['buffer', 'paste', 'C-m'])
+})
+
+test('the labeled rule does not obscure a spinner or queued wake', () => {
+  const busy = classifyLive(labeled(['❯ '], ['✻ Working…']))
+  assert.equal(busy.readable && busy.busy, true)
+  const queued = classifyLive(labeled(['❯ '], [`❯ ${AUTOMATED_WAKE_PROMPT}`]))
+  assert.equal(queued.readable && queued.composer, 'queued')
+})
+
+for (const [name, screen] of Object.entries({
+  draft: labeled(['❯ keep this']),
+  multiline: labeled(['❯ ', '  keep this']),
+  partial: labeled(['❯ codorq-wake: check']),
+  scrollback: labeled(['❯ ', 'transcript continues']),
+  detached: labeled(['output', '❯ ']),
+  missingClose: labeled(['❯ ']).replace(RULE, ''),
+  labeledClose: labeled(['❯ ']).replace(RULE, labeledRule),
+  malformedFooter: labeled(['❯ ']) + 'unrecognized status',
+  dialog: labeled(['❯ 1. Yes', '  2. No'])
+})) {
+  test(`labeled Claude composer refuses ${name} before any write`, () => {
+    const pane = paneRunner(screen)
+    assert.throws(() => deliver(pane), TmuxDeliveryFailed)
+    assert.deepEqual(pane.writes, [])
+  })
+}

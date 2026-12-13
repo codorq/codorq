@@ -581,7 +581,7 @@ test('backfillCapabilityMatrix: gpt-6-astra reaches an already-seeded database w
 })
 
 const CODEX_PICKER_MODELS = [
-  'gpt-6.2-sol', 'gpt-6.2-astra',
+  'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra',
   'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5'
 ]
 
@@ -597,6 +597,9 @@ test('resolveCapabilityTier: every model in the current Codex picker has an expl
   assert.equal(byModel.has('gpt-5.6-lun'), false, 'the misspelled id is no longer seeded')
   assert.equal(byModel.get('gpt-6.2-sol')?.tier, 6)
   assert.equal(byModel.get('gpt-6.2-astra')?.tier, 6)
+  assert.equal(byModel.get('gpt-6.3-astra')?.tier, 6)
+  assert.equal(resolveCapabilityTier('codex', 'GPT-6.3-Astra medium', sqlite), 6)
+  assert.equal(isExceptionalUseModel('codex', 'GPT-6.3-Astra medium'), true)
   assert.equal(resolveCapabilityTier('codex', 'GPT-6.2-Sol high', sqlite), 6)
   assert.equal(resolveCapabilityTier('codex', 'GPT-6.2-Astra (ultra)', sqlite), 6)
   assert.equal(isExceptionalUseModel('codex', 'GPT-6.2-Sol high'), false)
@@ -619,7 +622,7 @@ test('backfillCapabilityMatrix: an existing database gains the GPT-6 lanes and g
   const sqlite = db.getAdapter().requireSqlite()
 
   sqlite.prepare(
-    `DELETE FROM agent_capabilities WHERE family = 'codex' AND model IN ('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna')`
+    `DELETE FROM agent_capabilities WHERE family = 'codex' AND model IN ('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna')`
   ).run()
   sqlite.prepare(
     `INSERT INTO agent_capabilities (id, family, model, capability_tier, status, notes, added_at, updated_at)
@@ -654,6 +657,14 @@ test('backfillCapabilityMatrix: an existing database gains the GPT-6 lanes and g
   backfillCapabilityMatrix(sqlite)
   assert.deepEqual(newRows.all(), [{ model: 'gpt-6.2-astra', tier: 6 }, { model: 'gpt-6.2-sol', tier: 5 }])
   assert.equal(sqlite.prepare(`SELECT notes FROM agent_capabilities WHERE family = 'codex' AND model = 'gpt-6.2-sol'`).pluck().get(), 'operator override')
+
+  const astra63 = sqlite.prepare(
+    `SELECT capability_tier as tier FROM agent_capabilities WHERE family = 'codex' AND model = 'gpt-6.3-astra' AND status = 'active'`
+  )
+  assert.deepEqual(astra63.get(), { tier: 6 })
+  sqlite.prepare(`UPDATE agent_capabilities SET capability_tier = 5 WHERE family = 'codex' AND model = 'gpt-6.3-astra'`).run()
+  backfillCapabilityMatrix(sqlite)
+  assert.deepEqual(astra63.get(), { tier: 5 })
 
   await db.close()
 })

@@ -3,6 +3,23 @@
 Codorq 1.0.0 is the first public source release. Earlier versions were internal packages.
 Operators upgrading an existing installation should follow the [backup and recovery guide](../user/BACKUP_AND_RESTORE.md).
 
+## Public source release — 1.0.3
+
+- **Version:** `1.0.3` in the runtime, Cockpit, package metadata and root lock metadata.
+- **Release status:** Release candidate. The release date is added when the source is published.
+- **Archive status:** No release archive is built. Version 1.0.3 is distributed as source.
+
+This hotfix recognizes labeled Claude input borders, protects
+pending wake text against a second paste, and checks for a transient busy indicator after Enter.
+GPT-6.3 Astra is available at provisional tier 6 under the existing exceptional-use rules.
+
+### Compatibility boundary
+
+Version 1.0.3 follows the 1.0.2 source installation procedure. Back up the database and data
+directory before upgrading. Keep the existing database and data directory, rebuild the runtime
+and Cockpit, and follow the database migration and restart steps in the upgrade guide.
+Startup adds missing capability entries and preserves operator overrides.
+
 ## Public source release — 1.0.2
 
 - **Version:** `1.0.2` in the runtime, Cockpit, package metadata and root lock metadata.

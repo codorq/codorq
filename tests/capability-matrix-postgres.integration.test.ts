@@ -6,7 +6,7 @@ import { createTestMemoryDb } from './support/memory-db.js'
 
 const postgres = { host: 'localhost', port: 5432, database: 'codorq-test', ssl: false }
 const CODEX_PICKER_MODELS = [
-  'gpt-6.2-sol', 'gpt-6.2-astra',
+  'gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra',
   'gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5'
 ]
 
@@ -152,7 +152,7 @@ test('postgres: backfill adds the missing Codex rows, keeps operator edits and c
   try {
     const pool = db.getAdapter().requirePostgres()
     await pool.query(
-      `DELETE FROM agent_capabilities WHERE family = 'codex' AND model IN ('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna')`
+      `DELETE FROM agent_capabilities WHERE family = 'codex' AND model IN ('gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna')`
     )
     await pool.query(`DELETE FROM agent_capabilities WHERE family = 'claude' AND model = 'claude-sonnet-5-5'`)
     await pool.query(
@@ -182,6 +182,13 @@ test('postgres: backfill adds the missing Codex rows, keeps operator edits and c
       `SELECT capability_tier as tier, notes FROM agent_capabilities WHERE family = 'codex' AND model = 'gpt-6-astra'`
     )
     assert.deepEqual(astra.rows[0], { tier: 5, notes: 'operator override' })
+    const astra63Row = `SELECT capability_tier as tier FROM agent_capabilities
+       WHERE family = 'codex' AND model = 'gpt-6.3-astra' AND status = 'active'`
+    assert.deepEqual((await pool.query(astra63Row)).rows, [{ tier: 6 }])
+    assert.equal(await resolveCapabilityTierAsync('codex', 'GPT-6.3-Astra medium', pool), 6)
+    await pool.query(`UPDATE agent_capabilities SET capability_tier = 5 WHERE family = 'codex' AND model = 'gpt-6.3-astra'`)
+    await backfillCapabilityMatrixAsync(pool)
+    assert.deepEqual((await pool.query(astra63Row)).rows, [{ tier: 5 }])
     const counts = await pool.query<{ n: string }>(
       `SELECT COUNT(*) as n FROM agent_capabilities
        WHERE (family = 'codex' AND model IN ('gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-luna'))

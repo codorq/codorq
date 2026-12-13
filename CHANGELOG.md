@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-13
+
+- Recognize labeled Claude input borders, preserve drafts and queued work, and recheck a transient busy indicator before confirming submission. Routine wake retries now serialize on the same pane and defer when an unsubmitted wake cannot be safely recovered.
+- Add GPT-6.3 Astra to the default Codex capability matrix at provisional tier 6, preserving exceptional-use routing and operator overrides.
+
+## [1.0.3] - 2026-12-13
+
+Codorq 1.0.3 is a source hotfix for Claude wake delivery and the GPT-6.3 Astra capability entry.
+
 ## 2026-12-09
 
 - Fixed idle lead supervision periods still waking the lead every period when the lead answered the previous wake with ordinary bound work instead of a verified check-in. Bound work after delivery supersedes the wake slot rather than acknowledging it, and the period only accepted an acknowledged slot. A superseded slot now settles the period too, for Claude and Codex leads, but only when the runtime recorded that this exact wake's prompt was submitted into the lead's current session for the same unchanged state and the lead's work came after it. Work recorded before the prompt was written does not answer the wake, including work that cancels a delivery already being prepared. A refused or failed write does not answer it either, an earlier submitted wake does not answer a later one, and new or changed lead attention still reaches the lead.

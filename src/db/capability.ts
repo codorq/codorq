@@ -170,6 +170,7 @@ const HAIKU_5_5_NOTES =
 const CODEX_PICKER_ENTRIES: Array<{ family: string; model: string; capabilityTier: number; notes: string }> = [
   { family: 'codex', model: 'gpt-6.2-sol', capabilityTier: 6, notes: 'Provisional GPT-6.2 Sol top lane for routine coding; benchmark evidence pending' },
   { family: 'codex', model: 'gpt-6.2-astra', capabilityTier: 6, notes: 'Provisional GPT-6.2 Astra top lane. Exceptional use only: reserved for complexity-5 work or explicit lead/operator selection. Benchmark evidence pending' },
+  { family: 'codex', model: 'gpt-6.3-astra', capabilityTier: 6, notes: 'Provisional GPT-6.3 Astra top lane. Exceptional use only: reserved for complexity-5 work or explicit lead/operator selection. Benchmark evidence pending' },
   { family: 'codex', model: 'gpt-6.1-terra', capabilityTier: 5, notes: 'Provisional GPT-6.1 Terra lane; operator calibration (31 Oct 2026), benchmark evidence pending' },
   { family: 'codex', model: 'gpt-6-sol', capabilityTier: 5, notes: 'Provisional GPT-6 Sol lane for complex coding; picker order is not a ranking; benchmark evidence pending' },
   { family: 'codex', model: 'gpt-6-luna', capabilityTier: 4, notes: 'Provisional GPT-6 Luna lane, tiered like gpt-5.6-luna; picker order is not a ranking; benchmark evidence pending' },

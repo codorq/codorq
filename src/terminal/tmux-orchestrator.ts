@@ -125,6 +125,7 @@ export interface TmuxDeliveryAttempt {
   // What a paste_reobserve read saw. Never pane text: a frame can hold operator input. `changed`:
   // the composer no longer shows the directive still painting, and the frame does not prove it.
   observation?: 'exact' | 'rendering' | 'unreadable' | 'changed' | 'busy' | 'modal' | 'pane_changed' | 'width_changed'
+  acknowledgementBranch?: 'busy_row' | 'echo'
 }
 
 export interface TmuxDeliveryVerification {
@@ -1129,8 +1130,7 @@ export function hasPendingAutomatedWakePromptInPane(
  * decoration. Any real content row in between - a spinner, prose, tool output - means the wake
  * above it has already been consumed and what remains is history.
  */
-function queuedAutomatedWakeAboveInput(lines: string[]): boolean {
-  const inputLineIndex = currentTuiInputLineIndex(lines)
+function queuedAutomatedWakeAboveInput(lines: string[], inputLineIndex = currentTuiInputLineIndex(lines)): boolean {
   if (inputLineIndex === null) return false
 
   const start = Math.max(0, inputLineIndex - PENDING_INPUT_SCAN_LINES)
@@ -1862,18 +1862,54 @@ function isExactInjectedPrompt(content: string, prompt: string, strict = false):
 
 // This describes syntax, not who typed it; even an exact repeated runtime prompt
 // never grants Enter authority. Suffixes and arbitrary human text remain drafts.
-export function classifyRoutineWakeComposer(lines: string[], prompts: readonly string[]): 'single' | 'duplicate' | null {
+export function readRoutineWakeComposer(
+  lines: string[],
+  prompts: readonly string[]
+): { kind: 'single' | 'duplicate'; content: string } | null {
   const content = currentTuiComposerContent(lines, '\n')
   if (!content?.trim().startsWith('codorq-wake:')) return null
   const parts = content.split(/(?=codorq-wake:)/).filter(part => part.trim())
   if (!parts.every(part => prompts.some(prompt => isExactInjectedPrompt(part, prompt, true)))) return null
-  return parts.length === 1 ? 'single' : 'duplicate'
+  return { kind: parts.length === 1 ? 'single' : 'duplicate', content: content.trim() }
+}
+
+export function classifyRoutineWakeComposer(lines: string[], prompts: readonly string[]): 'single' | 'duplicate' | null {
+  return readRoutineWakeComposer(lines, prompts)?.kind ?? null
+}
+
+export function inspectRoutineWakeComposerDetail(
+  target: string,
+  prompts: readonly string[],
+  runner: TmuxRunner = defaultRunner
+): { kind: 'single' | 'duplicate'; content: string } | null {
+  const capture = runner(['capture-pane', '-t', target, '-p'])
+  if (capture.status !== 0 || capture.error) return null
+  return readRoutineWakeComposer((capture.stdout || '').split('\n'), prompts)
+}
+
+export function inspectAutomatedWakeStateInPane(
+  target: string,
+  prompts: readonly string[],
+  runner: TmuxRunner = defaultRunner
+): { routine: { kind: 'single' | 'duplicate'; content: string } | null; hasPendingAutomatedWake: boolean } {
+  const capture = runner(['capture-pane', '-t', target, '-p'])
+  if (capture.status !== 0 || isBinaryMissing(capture.error)) {
+    return { routine: null, hasPendingAutomatedWake: false }
+  }
+  const lines = (capture.stdout || '').split('\n')
+  const routine = readRoutineWakeComposer(lines, prompts)
+  const currentInput = currentTuiInputLineContent(lines)
+  if (currentInput && AUTOMATED_WAKE_PROMPT_PATTERN.test(currentInput)) {
+    return { routine, hasPendingAutomatedWake: true }
+  }
+  const tail = lines.slice(-80).join('\n')
+  const queuedMarker = tail.search(QUEUED_MESSAGES_MARKER_PATTERN)
+  const hasPendingAutomatedWake = queuedMarker >= 0 && AUTOMATED_WAKE_PROMPT_PATTERN.test(tail.slice(queuedMarker))
+  return { routine, hasPendingAutomatedWake }
 }
 
 export function inspectRoutineWakeComposer(target: string, prompts: readonly string[], runner: TmuxRunner = defaultRunner): 'single' | 'duplicate' | null {
-  const capture = runner(['capture-pane', '-t', target, '-p'])
-  if (capture.status !== 0 || capture.error) return null
-  return classifyRoutineWakeComposer((capture.stdout || '').split('\n'), prompts)
+  return inspectRoutineWakeComposerDetail(target, prompts, runner)?.kind ?? null
 }
 
 /**
@@ -1965,6 +2001,7 @@ export function classifyPaneForRedrive(
   return { readable: true, composer, busy, modal, userInput }
 }
 
+const CLAUDE_COMPOSER_OPENING = /^[─━═]{3,}/
 const CLAUDE_COMPOSER_RULE = /^[─━═]{3,}\s*$/
 const CLAUDE_COMPOSER_FOOTER = /^\s*(?:[⏵⏸]|\? for shortcuts|esc to interrupt|\[(?:Claude|Opus|Sonnet|Haiku|Fable)\b|[█▓▒░]|[\uFFFD█▓▒░]+(?:\s+[\uFFFD█▓▒░]+)*\s+\d+(?:\.\d+)?%(?:\s*\|\s*\d+(?:\.\d+)?[KMG]?\/\d+(?:\.\d+)?[KMG]?(?:\s*\|\s*(?:⏱\uFE0F?\s*)?(?:\d+h\s+)?\d+m\s+\d+s)?)?\s*$|\d+\s+tokens\s*$|tmux\s+focus-events\b)/i
 
@@ -2030,7 +2067,7 @@ function readClaudeComposerRows(lines: string[]): { opening: number; closing: nu
     closing--
   }
   let opening = closing - 1
-  while (opening >= 0 && !CLAUDE_COMPOSER_RULE.test(lines[opening])) opening--
+  while (opening >= 0 && !CLAUDE_COMPOSER_OPENING.test(lines[opening])) opening--
   // Current Claude Code renders the prompt as ❯ + U+00A0, and -J keeps the row's
   // right padding to the pane width.
   const first = opening >= 0 && /^❯(?:[  ](.*)|$)/.exec(lines[opening + 1])
@@ -2082,9 +2119,10 @@ function classifyClaudeWakeComposer(
       isClaudeComposerWrapOf(prompt, [content, ...continuations.map(line => line.slice(2).replace(/ +$/, ''))], paneWidth)
   const otherContent = !exact && (continuations.length > 0 || (content.length > 0 && !dimPlaceholder))
   // Current Claude Code appends the interrupt hint to the mode row ("⏵⏵ … · esc to interrupt"),
-  // and a notice row can separate the spinner from the composer.
-  const busy = busyStatusDirectlyAboveInput(lines, opening + 1) || lines.slice(closing + 1).some(line => /\besc to interrupt\b/i.test(line))
-  const queued = queuedAutomatedWakeAboveInput(lines)
+  // and a notice row can separate the spinner from the composer. Scan above the
+  // opening rule so its session label cannot obscure a spinner or queued wake.
+  const busy = busyStatusDirectlyAboveInput(lines, opening) || lines.slice(closing + 1).some(line => /\besc to interrupt\b/i.test(line))
+  const queued = queuedAutomatedWakeAboveInput(lines, opening)
   return {
     readable: true,
     composer: exact ? 'exact_prompt' : otherContent ? 'other_content' : queued ? 'queued' : 'empty',
@@ -2487,20 +2525,36 @@ function submittedTurnEchoCount(capture: VerificationCapture, input: string): nu
   return transcript.filter((line) => line.includes(needle)).length
 }
 
-function isNativeSubmittedTurnAcknowledged(capture: VerificationCapture, input: string, insertionCapture: VerificationCapture): boolean {
+function nativeSubmittedTurnAcknowledgementKind(
+  capture: VerificationCapture,
+  input: string,
+  insertionCapture: VerificationCapture,
+  claudeComposer = false
+): 'busy_row' | 'echo' | null {
   // Position matters as much here as it does in hasVisibleAgentWorkInPane, and for the same
   // reason (task b8611307): a FINISHED turn leaves its status rows on screen, so a flat scan of
   // the capture would let the PREVIOUS turn's "Running 1 shell command…" certify a wake this pane
   // never submitted. A wake is delivered to an idle pane, which is exactly where such leftovers
   // sit, so only a status row immediately above the composer counts as a turn that just started.
-  const inputLineIndex = currentTuiInputLineIndex(capture.lines)
+  if (submittedTurnEchoCount(capture, input) > submittedTurnEchoCount(insertionCapture, input)) return 'echo'
+  // A Claude session label separates the prompt from the status row. Compare both
+  // captures above the verified opening so a pre-existing spinner cannot certify delivery.
+  const boundary = (lines: string[]) => claudeComposer
+    ? readClaudeComposerRows(lines)?.opening ?? null
+    : currentTuiInputLineIndex(lines)
+  const inputLineIndex = boundary(capture.lines)
+  const insertionIndex = boundary(insertionCapture.lines)
+  if (claudeComposer && (inputLineIndex === null || insertionIndex === null)) return null
   const busy = inputLineIndex !== null
     ? busyStatusDirectlyAboveInput(capture.lines, inputLineIndex)
     : BUSY_PANE_INDICATOR_RE.test(capture.text)
-  const insertionIndex = currentTuiInputLineIndex(insertionCapture.lines)
   const wasBusy = insertionIndex !== null && busyStatusDirectlyAboveInput(insertionCapture.lines, insertionIndex)
-  if (busy && !wasBusy) return true
-  return submittedTurnEchoCount(capture, input) > submittedTurnEchoCount(insertionCapture, input)
+  if (busy && !wasBusy) return 'busy_row'
+  return null
+}
+
+function isNativeSubmittedTurnAcknowledged(capture: VerificationCapture, input: string, insertionCapture: VerificationCapture): boolean {
+  return nativeSubmittedTurnAcknowledgementKind(capture, input, insertionCapture) !== null
 }
 
 function deliveryVerified(
@@ -2831,8 +2885,28 @@ export function sendTextToTargetWithEnterVerification(
   wait(settleMs)
   const captureAfterFirstEnter = captureForVerification(target, runner)
   let promptPending = isInjectedPromptStillPending(captureAfterFirstEnter, input)
-  let submissionAcknowledged = acknowledgedForFamily(captureAfterFirstEnter, captureAfterInsertion)
-  attempts.push({ action: 'initial_enter', key: initialSubmitKey, pendingAfter: promptPending || !submissionAcknowledged })
+  const claudeInitialAckKind = claudeComposer
+    ? (() => {
+        const facts = classifyClaudeWakeComposer(captureAfterFirstEnter.lines, input, claudePaneWidth, captureAfterFirstEnter.styledLines)
+        return facts.readable && (facts.composer === 'empty' || facts.composer === 'queued') && !facts.modal
+          ? nativeSubmittedTurnAcknowledgementKind(captureAfterFirstEnter, input, captureAfterInsertion, true)
+          : null
+      })()
+    : null
+  const claudeRequireDelayedVerifyOnBusy =
+    (opts.claudeRoutineWake !== undefined || opts.claudeStrictComposer === true) && !opts.claudeCheckpointInstruction
+  // For Claude routine/strict wakes, only an echo-count increase proves immediate submission on
+  // captureAfterFirstEnter. A busy_row alone can come from a transient post-Enter redraw while
+  // the prompt stays unsubmitted, so when delayedRetryMs > 0, defer confirmation to delayed_verify.
+  let submissionAcknowledged = claudeComposer
+    ? claudeInitialAckKind === 'echo' || (claudeInitialAckKind === 'busy_row' && (!claudeRequireDelayedVerifyOnBusy || delayedRetryMs <= 0))
+    : acknowledgedForFamily(captureAfterFirstEnter, captureAfterInsertion)
+  attempts.push({
+    action: 'initial_enter',
+    key: initialSubmitKey,
+    pendingAfter: promptPending || !submissionAcknowledged,
+    ...(claudeInitialAckKind ? { acknowledgementBranch: claudeInitialAckKind } : {})
+  })
   if (submissionAcknowledged) return deliveryVerified(target, input, attempts)
 
   let captureAfterRetry = captureAfterFirstEnter
@@ -2841,8 +2915,20 @@ export function sendTextToTargetWithEnterVerification(
     if (delayedRetryMs > 0) {
       wait(delayedRetryMs)
       captureAfterRetry = captureForVerification(target, runner)
-      const acknowledged = acknowledgedForFamily(captureAfterRetry, captureAfterInsertion)
-      attempts.push({ action: 'delayed_verify', pendingAfter: !acknowledged })
+      const retryFacts = classifyClaudeWakeComposer(captureAfterRetry.lines, input, claudePaneWidth, captureAfterRetry.styledLines)
+      const retryCleared = retryFacts.readable && (retryFacts.composer === 'empty' || retryFacts.composer === 'queued') && !retryFacts.modal
+      const retryAckKind = retryCleared
+        ? nativeSubmittedTurnAcknowledgementKind(captureAfterRetry, input, captureAfterInsertion, true)
+        : null
+      // Accept if delayed_verify confirms echo/busy_row, OR if initial_enter saw busy_row and
+      // the settled composer remained empty/queued (fast turn that finished before delayed_verify).
+      const acknowledged = retryCleared && (retryAckKind !== null || claudeInitialAckKind === 'busy_row')
+      const branch = retryAckKind ?? (acknowledged ? claudeInitialAckKind : null)
+      attempts.push({
+        action: 'delayed_verify',
+        pendingAfter: !acknowledged,
+        ...(branch ? { acknowledgementBranch: branch } : {})
+      })
       if (acknowledged) return deliveryVerified(target, input, attempts)
     }
     const facts = classifyClaudeWakeComposer(captureAfterRetry.lines, input, claudePaneWidth, captureAfterRetry.styledLines)

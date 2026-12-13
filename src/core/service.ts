@@ -469,7 +469,7 @@ import * as findingEvents from './finding-events.js'
 import * as leadState from './lead-state.js'
 import { isUnchangedLeadRegistration } from './lead-state.js'
 import type { LeadTransitionRecord, LeadTransitionTrigger } from './lead-state.js'
-import { decideRegisterLeadElection, detectLeadRoleContinuityGap, LEAD_RESUME_RESTORED_REASON, restoreLeadRoles, sameSessionLeadResumeState, selectAutomatedWakePrompt } from './lead-continuity.js'
+import { decideRegisterLeadElection, detectLeadRoleContinuityGap, LEAD_AUTOMATED_WAKE_PROMPT, LEAD_RESUME_RESTORED_REASON, restoreLeadRoles, sameSessionLeadResumeState, selectAutomatedWakePrompt } from './lead-continuity.js'
 import * as taskGraphRecords from './task-graph-records.js'
 import type { TaskGraphDeps } from './task-graph-records.js'
 import * as tasksCrud from './tasks-crud.js'
@@ -601,6 +601,7 @@ import {
   readTmuxServerStartTimeMs,
   type TmuxIdentityPaneSnapshot,
   probePaneForRedrive,
+  inspectAutomatedWakeStateInPane,
   inspectRoutineWakeComposer,
   readCodexDeliveryIdentity,
   hasStrandedRuntimeDirectiveInPane,
@@ -615,7 +616,6 @@ import {
   hasActiveClaudeTurnLease,
   inspectOpenCodeTuiPane,
   type OpenCodeTuiPaneState,
-  hasPendingAutomatedWakePromptInPane,
   hasPendingPaneInput,
   capturePaneText,
   defaultTmuxRunner,
@@ -6043,10 +6043,9 @@ export class MemoryService {
   ): Promise<{ ok: true } | { ok: false; reason: string }> {
     // Hold across every await, including late Enter recovery. Reason/task/prompt
     // dedupe is not mutual exclusion, and coordinate aliases can name one pane.
-    const pane = input.binding?.tmuxPaneId || input.binding?.id || input.target
-    if (input.skipTerminalInjection || !pane) return this.sendWakeToBindingWithCadenceAsync(input)
-    const key = pane
-    if (this.activeWakeDeliveries.has(key)) {
+    const lockKeys = [...new Set([input.binding?.tmuxPaneId, input.binding?.id, input.target].filter((value): value is string => Boolean(value)))]
+    if (input.skipTerminalInjection || lockKeys.length === 0) return this.sendWakeToBindingWithCadenceAsync(input)
+    if (lockKeys.some((key) => this.activeWakeDeliveries.has(key))) {
       await this.recordSchedulerWakeAsync({
         workspaceId: input.workspaceId,
         kind: 'deduped',
@@ -6058,11 +6057,11 @@ export class MemoryService {
       })
       return { ok: false, reason: 'wake_delivery_in_progress' }
     }
-    this.activeWakeDeliveries.add(key)
+    for (const key of lockKeys) this.activeWakeDeliveries.add(key)
     try {
       return await this.sendWakeToBindingWithCadenceAsync(input)
     } finally {
-      this.activeWakeDeliveries.delete(key)
+      for (const key of lockKeys) this.activeWakeDeliveries.delete(key)
     }
   }
 
@@ -6705,7 +6704,7 @@ export class MemoryService {
     // A cached attempt is only this wake's to submit when the prompts are compatible; otherwise keep it
     // for a later compatible wake and let ordinary delivery refuse the occupied composer.
     if (insertedWake && !ownedWakePromptMatches(insertedWake.prompt, currentPrompt)) insertedWake = undefined
-    if (!insertedWake && input.binding?.sessionId && input.target && !input.skipTerminalInjection && !input.allowBusyPaneDelivery && !input.overrideUnackableWake) {
+    if (!insertedWake && input.binding?.sessionId && input.target && !input.skipTerminalInjection && !input.allowBusyPaneDelivery) {
       const task = await this.getTaskByIdAsync(input.taskId)
       // A routine task wake may consume the pane-owned routine attempt; custom task prompts never do.
       if (!task || isRecoverableTasklessWakePrompt(currentPrompt)) {
@@ -6745,7 +6744,7 @@ export class MemoryService {
     if (input.recoverInsertAttemptId && insertedWake?.submissionAttemptId !== input.recoverInsertAttemptId) {
       return { ok: false, reason: 'prompt_ownership_unverified' }
     }
-    if (insertedWake && !input.skipTerminalInjection && !input.allowBusyPaneDelivery && !input.overrideUnackableWake) {
+    if (insertedWake && !input.skipTerminalInjection && !input.allowBusyPaneDelivery) {
       const noteRecovery = (outcome: 'eligibility_refused' | 'native_generation_changed' | 'duplicate_prompt' |
         'consumed' | 'ack_window_open' | 'redrive_record_failed' | 'fence_lost' | 'authority_lost' |
         'submit_attempted' | 'verified' | 'submit_unverified' | 'identity_changed' | 'process_unverified' |
@@ -7163,16 +7162,39 @@ export class MemoryService {
         return { ok: false, reason: refusal.reason }
       }
 
-      // Even an override cannot authorize adding a wake to an already repeated
-      // routine composer. Recognising its exact syntax does not prove ownership.
-      if (input.agent.family === 'codex' && !input.skipTerminalInjection && input.target && inspectRoutineWakeComposer(
-        input.target, [AUTOMATED_WAKE_PROMPT, VERBOSE_AUTOMATED_WAKE_PROMPT], this.options.tmuxRunner
-      ) === 'duplicate') {
-        await this.recordSchedulerWakeAsync({ workspaceId: input.workspaceId, kind: 'skipped', title: input.title,
-          agent: input.agent, target: input.target, taskId: input.taskId, reason: 'target_concatenated_runtime_wakes' })
+      // Even an override cannot authorize pasting onto an unsubmitted runtime wake
+      // composer or locking the pane as user_input_present. Unowned composers are never
+      // submitted automatically; owned unsubmitted wakes are recovered above.
+      const automatedWakeState = (!input.skipTerminalInjection && input.target && !openCodeTuiState)
+        ? inspectAutomatedWakeStateInPane(
+            input.target,
+            [AUTOMATED_WAKE_PROMPT, VERBOSE_AUTOMATED_WAKE_PROMPT, LEAD_AUTOMATED_WAKE_PROMPT],
+            this.options.tmuxRunner
+          )
+        : null
+      const routineComposer = automatedWakeState?.routine ?? null
+      if (routineComposer?.kind === 'duplicate') {
+        await this.recordSchedulerWakeAsync({
+          workspaceId: input.workspaceId,
+          kind: 'skipped',
+          title: input.title,
+          agent: input.agent,
+          target: input.target,
+          taskId: input.taskId,
+          reason: 'target_concatenated_runtime_wakes'
+        })
+        await this.escalateUnownedPendingWakeAsync({
+          workspaceId: input.workspaceId,
+          agent: input.agent,
+          binding: input.binding,
+          target: input.target!,
+          taskId: input.taskId,
+          prompt: terminalPrompt
+        })
         return { ok: false, reason: 'target_concatenated_runtime_wakes' }
       }
-      if (!input.overrideUnackableWake && !input.skipTerminalInjection && input.target && !openCodeTuiState && hasPendingAutomatedWakePromptInPane(input.target, this.options.tmuxRunner)) {
+      if (((!input.overrideUnackableWake && automatedWakeState?.hasPendingAutomatedWake) ||
+        (input.overrideUnackableWake && input.taskId !== 'operator-prompt' && routineComposer?.kind === 'single')) && input.target) {
         await this.recordSchedulerWakeAsync({
           workspaceId: input.workspaceId,
           kind: 'deduped',
