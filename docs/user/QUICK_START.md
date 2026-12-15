@@ -488,14 +488,14 @@ Prompt for a capable agent preparing a machine:
 Prepare this Codorq checkout for a local multi-agent run. Read docs/user/QUICK_START.md first; in a source checkout also read docs/user/GETTING_STARTED.md. Use Node.js 22.x from .nvmrc, install dependencies, verify PostgreSQL 16+, tmux, and the agent CLI I name, then run npm run build:all and the local PostgreSQL initialization flow. Use only the MCP endpoint and relative project paths from this checkout. Run Preflight and report every failure without inventing a pass. Do not store secrets in Codorq memory, tasks, channels, or diagnostics.
 ```
 
-Prompt for the lead in the four-session walkthrough
+### Four-session walkthrough
 
 ```text
 Follow docs/user/QUICK_START.md and templates/skills/codorq to set up the four-session walkthrough in a disposable Git repository with a committed README.md. In a source checkout, also consult docs/user/GETTING_STARTED.md.
 
-Use four distinct sessions in one workspace, one each for lead, dev, reviewer and qa. Each session must check in under its own identity. Confirm all four roles in the Cockpit and have the lead claim the workspace. If a role is missing, stop and tell me which session to connect.
+Use four distinct sessions in one workspace, one each for lead, dev, reviewer and qa. Each session must check in under its own identity. Confirm that all four roles are registered in the workspace and have the lead claim it. If a role is missing, stop and tell me which session to connect.
 
-Propose the README title change from step 5 and wait for my approval. Follow the documented handoffs and record evidence at each step. Have the reviewer and QA check the same commit. Show me the reviewed commit ID, the QA verdict and the task status in the Cockpit. If a check fails, report it. Stop at tested. Do not push, publish or change release visibility.
+Propose the README title change from step 5 and wait for my approval. Follow the documented handoffs and record evidence at each step. Have the reviewer and QA check the same commit. Tell me the reviewed commit ID, the QA verdict and the task status. Explain where I can check them in the Cockpit. If a check fails, report it. Stop at tested. Do not push, publish or change release visibility.
 ```
 
 ## Command reference
