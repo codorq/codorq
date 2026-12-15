@@ -2,19 +2,42 @@
 
 **Turn your coding agents into one coordinated team.**
 
-Codorq is an open-source runtime for orchestrating teams of coding agents on your machine. You set the goal and choose the team. A lead agent in each workspace breaks the goal into tasks and coordinates the work. Run several agents from one family or mix Codex, Claude Code, and Antigravity, choosing the model that fits each role.
+Give a lead agent your brief and approve the plan. Your agents work in parallel, hand tasks to each other and use **shared memory** to look up decisions across sessions. You can follow each handoff in the Cockpit and step in when the team needs a decision.
 
-A shared task graph shows what’s ready, what can run in parallel, and what depends on earlier work. Codorq routes tasks to agents with the right roles and capabilities. Shared memory preserves decisions across sessions, so you don’t have to brief every agent at every handoff. Independent review and QA show what was checked and what passed. You follow progress in the Cockpit and step in when the team needs a decision or approval.
+Codorq is free and open source. It runs on your machine and connects the coding agents you already use through MCP. You keep your existing accounts, provider fees and usage limits.
 
-[Watch the 90-second demo](https://codorq.dev/#run) · [See the cockpit](https://codorq.dev/#cockpit) · [Run your first task](docs/user/QUICK_START.md)
+**Start with one agent or run several teams.** One agent can track tasks and save decisions. Each workspace has its own plan and history. You can use one family throughout or mix Codex, Claude Code and Antigravity. OpenCode support is experimental.
+
+**What does that look like?** A Codex lead assigns the shipment date rules to Claude Code and the dashboard to Antigravity. Both can look up the same rule about when a shipment is late. You don’t have to copy instructions between terminals. [Try saving a decision in one session and finding it in another](docs/user/MEMORY_STATUS.md#try-a-decision-across-sessions).
+
+[Watch the 90-second demo](https://codorq.dev/#demo) · [See the cockpit](https://codorq.dev/#cockpit) · [Run your first task](docs/user/QUICK_START.md)
 
 ![Cockpit task board showing Calendar-date logic and tests In QA and Shipment dashboard interface In Progress](docs/assets/shipments-parallel-qa.png)
 
-*At 0:47 in the Shipments demo, QA is checking the date logic while development continues on the dashboard interface.*
+*At 0:47 in the 90-second demo, QA is checking the date logic while development continues on the dashboard interface.*
 
-Use Codex, Claude Code, Antigravity, or experimental OpenCode support with your existing agent setup.
+## What you no longer have to track by hand
 
-In the Shipments demo, a lead starts with one brief for a dashboard that flags late shipments. Two agents build in parallel, then a reviewer and a QA agent check the result.
+- **Who owns what?** The task graph shows owners, dependencies and blockers. Independent tasks can move in parallel.
+- **Who goes next?** At check-in, agents see the work their role allows them to take. With a supported tmux setup, Codorq can prompt an idle agent to check in.
+- **What did we decide?** An agent can resume from its own checkpoint and look up project decisions saved by other agents, even after the original chat ends.
+- **Which commit passed?** Follow a task from a review finding to the fix and see exactly which commit QA tested. A QA pass and delivery are separate steps.
+- **Where am I needed?** The Cockpit shows progress across workspaces. You can inspect blocked tasks, answer questions and record approvals.
+
+The [Quick Start](docs/user/QUICK_START.md) uses four sessions so you can follow a change from the lead through development, independent review and QA.
+
+## A Ralph-style loop for a team
+
+[The original Ralph loop](https://ghuntley.com/ralph/) repeatedly starts a coding agent with the same instructions. Codorq applies the idea to a team. The state of each task determines who can act next. By default, one agent implements a change, a second reviews it and a third tests the exact commit the reviewer approved.
+
+1. **The lead plans the work.** It breaks your brief into tasks, defines what counts as done and records dependencies. You approve the plan before the team starts.
+2. **The scheduler matches work to agents.** It checks which tasks are ready, considers priority and matches them to available agents with the right roles and capabilities. Independent tasks can run in parallel.
+3. **The lead keeps work moving.** Codorq can wake the lead when a handoff stalls or ready work runs low. It can flag a shortage before workers finish their current tasks. The lead can resolve a blocker, reassign work or prepare the next tasks from the approved plan.
+4. **Review and QA feed back into the plan.** Suppose a reviewer finds that the late shipment count disagrees with the filter. The developer fixes it, the reviewer checks the new commit and QA tests that same commit. Other tasks can continue throughout.
+
+**How far can the team go on its own?** With [automated wakes](docs/user/QUICK_START.md#6-pause-resume-and-automated-wakes) in a supported tmux setup, enough eligible agents and the necessary permissions, the team can complete a group of tasks autonomously, including local integration when authorized. If a step needs your approval, it waits. A QA pass alone never authorizes a push or release.
+
+Terminal wakes are experimental in 1.0. You can also check in manually with `c` and follow each handoff in the Cockpit.
 
 ## Install
 
@@ -28,6 +51,8 @@ export CODORQ_PG_SSL=false # trusted local/loopback Postgres without TLS only; k
 npm run postgres:init
 npm run up
 ```
+
+### PostgreSQL permissions and TLS
 
 Replace `<pg-user>:<pg-password>` with an existing PostgreSQL login that can connect to the maintenance database (`postgres`, or `template1` if your target database is `postgres`) and run migrations on the target database (`npm run postgres:init` never creates a login role; it needs `CREATEDB` only if the target database does not yet exist, otherwise pre-provision the database and grant the login permission to migrate it). Its initial maintenance check uses the `CODORQ_PG_URL` connection string directly (add URL TLS parameters such as `?sslmode=verify-full` for TLS-configured servers; `CODORQ_PG_SSL` configures `db-migrate`, `up`, and workspace CLI commands).
 

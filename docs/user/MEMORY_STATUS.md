@@ -19,6 +19,16 @@ Practical guidance:
 - Use `save_lesson` only for reusable lessons, durable decisions, recurring failure modes or source-linked insights. Per-run callsign, pane and routing notes belong in `memory_post_status`, `channel_post`, `capture_checkpoint` or task metadata.
 - Do not store secrets, credentials, private tokens or sensitive customer data in memory.
 
+## Try a decision across sessions
+
+Use a disposable workspace and two agent sessions connected to the same project. They can use different clients.
+
+1. Ask the first agent to save the following decision for this project using `memory_upsert` with the key `shipment-dates` and the project path. “A shipment due on the report date is still on time. Compare calendar dates.”
+2. In a fresh session in the same workspace, ask a second agent to use `search_memory` with the same project path to find the shipment date rule. Ask whether a pending shipment due on 15 December is late on a 15 December report.
+3. Check that the agent cites the saved decision and answers “no”. If the search misses it, verify the workspace, scope and saved text before relying on the answer.
+
+The decision tells both agents how to interpret a date. The task record tells them which change is ready for review, and the QA result records which commit passed.
+
 ## Memory Is Not The Context Window
 
 Codorq memory and an agent's context window are different things, and Codorq treats them separately.

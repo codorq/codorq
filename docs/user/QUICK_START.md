@@ -2,7 +2,11 @@
 
 Codorq coordinates the coding agent CLIs you already use through one runtime on your machine. A workspace lead plans the work, agents take tasks by role and hand them on, and a different agent reviews and verifies each change.
 
-Set up one workspace and follow a durable task handoff from implementation to independent Git QA in the Cockpit.
+One agent can track tasks and save decisions. This walkthrough uses four sessions in `tmux` so you can follow a durable task handoff from implementation to independent Git QA in the Cockpit.
+
+1. Start the runtime, create a workspace and connect your agents (steps 1–4).
+2. If you have two sessions connected to the same project, you can optionally [save a decision in one session and find it in another](MEMORY_STATUS.md#try-a-decision-across-sessions).
+3. Follow a change through review and QA, then try the next handoff (steps 5–6).
 
 ## Before you begin
 
@@ -26,9 +30,11 @@ Recommended host terminal:
 
 ## 1. Install and check the runtime
 
-From a source checkout (Codorq 1.0 is source-only):
+Codorq 1.0 ships as source. If you already have a checkout, open its root directory and start with `npm ci`.
 
 ```bash
+git clone https://github.com/codorq/codorq.git
+cd codorq
 npm ci
 npm run build:all
 ```
@@ -366,6 +372,14 @@ The walkthrough goal above ends at QA PASS (`tested`). To close that local Git t
 6. Open the task in the rendered **Cockpit** (`http://127.0.0.1:4173/app`) and verify it renders as `done` with `deliveryReceipt.candidate.commit` matching `acceptedCandidate.commit`, `deliveryReceipt.integration.targetCommit` matching the target branch HEAD, and `acceptedCandidate.commit` verified as an ancestor of `targetCommit` (for both fast-forward and merge commits).
 
 ## 6. Pause, resume, and automated wakes
+
+### See the next handoff
+
+1. Create another small task like the one in step 5 and ask the lead to make it `ready`. Keep the developer and reviewer in separate sessions. For automatic wakes, use supported clients in bound tmux panes and keep the workspace active.
+2. When the developer submits the commit for review, leave the reviewer idle with an empty prompt. A wake asks the reviewer to check in. Allow a few minutes. By default, routine scans for idle workers are spaced four minutes apart. You can also type `c` yourself, including in a plain terminal.
+3. Open the task in the Cockpit. Look for the reviewer claiming the task (`review_in_progress`) and a review of the submitted commit. A wake alone only shows that the runtime sent a prompt. If the reviewer requests changes, follow the finding back to the developer and check which commit returns for review.
+
+### Pause or resume the workspace
 
 To stop new claims while keeping the workspace data available, set its operational status to `paused` in the cockpit or with the MCP action:
 
