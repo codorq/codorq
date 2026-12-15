@@ -6,23 +6,23 @@ Give a lead agent your brief and approve the plan. Your agents work in parallel,
 
 [Run your first task](docs/user/QUICK_START.md) · [Watch the 90-second demo](https://codorq.dev/#demo) · [See the Cockpit](https://codorq.dev/#cockpit)
 
-The walkthrough uses four sessions for a lead, a developer, an independent reviewer and a QA agent. You can run all four with one CLI or mix supported families.
+**You choose who leads and which models to use.** Any supported family can lead. Run different models in the same CLI or mix tools. The Quick Start uses four sessions with one developer. The demo adds a second developer so you can see two tasks move in parallel.
 
-Codorq is free and open source. It runs on your machine and connects the coding agents you already use through MCP. You keep your existing accounts, provider fees and usage limits.
-
-**Start with one agent or run several teams.** One agent can track tasks and save decisions. Each workspace has its own plan and history. You can use one family throughout or mix Codex, Claude Code and Antigravity. OpenCode support is experimental.
-
-**You choose who leads.** Any supported family can lead. Pick a model you trust to plan work and resolve blockers. Agents can hold several roles. A developer on one task can review another agent’s change on the next.
-
-**Match the model to the task.** Choose from the models available in each CLI. Codorq compares task complexity with each available agent’s capability level. Among equally specialized agents that qualify, the scheduler prefers the lowest level that meets the requirement. That helps keep your most capable models available for harder work.
-
-**Five sessions, three families, four roles.** In the Shipments demo, one Codex agent leads and another reviews. Claude Sonnet writes the date rules, Gemini builds the dashboard through Antigravity, and Claude Opus tests the reviewed commit. We gave each agent one role so you can follow the handoffs.
+Codorq is free and open source. It runs locally and connects your agents through MCP. Your existing accounts, provider fees and usage limits still apply.
 
 Already have two sessions connected to the same project? [Save a decision in one and find it in the other](docs/user/MEMORY_STATUS.md#try-a-decision-across-sessions).
 
 ![Cockpit task board showing Calendar-date logic and tests In QA and Shipment dashboard interface In Progress](docs/assets/shipments-parallel-qa.png)
 
 *At 0:47 in the 90-second demo, QA is checking the date logic while development continues on the dashboard interface.*
+
+## Choose your team
+
+**Five sessions, three families, four roles.** We chose this setup for Shipments. One Codex agent leads and another reviews. Claude Sonnet writes the date rules, Gemini builds the dashboard through Antigravity, and Claude Opus tests the reviewed commit. Each agent has one role so you can follow the handoffs.
+
+**Start with one agent or run several teams.** One agent can track tasks and save decisions. Each workspace has its own plan and history. Use one family throughout or mix Codex, Claude Code and Antigravity. OpenCode support is experimental. An agent can develop one feature and review someone else’s work on a different task.
+
+**Match the model to the task.** You select a model in each CLI. Codorq routes work to those sessions. Among equally specialized, eligible agents, the scheduler prefers the lowest capability tier that meets the task’s complexity. You can adjust tiers by family and model in Settings.
 
 ## What you no longer have to track by hand
 
@@ -37,7 +37,7 @@ Already have two sessions connected to the same project? [Save a decision in one
 [The original Ralph loop](https://ghuntley.com/ralph/) repeatedly starts a coding agent with the same instructions. Codorq applies the idea to a team. The state of each task determines who can act next. By default, one agent implements a change, a second reviews it and a third tests the exact commit the reviewer approved.
 
 1. **The lead plans the work.** It breaks your brief into tasks, defines what counts as done and records dependencies. You approve the plan before the team starts.
-2. **The scheduler matches work to agents.** It checks which tasks are ready, considers priority and matches them to available agents with the right roles and capabilities. Independent tasks can run in parallel.
+2. **The scheduler matches work to agents.** The scheduler considers priority, role, task complexity and agent capability. A lighter model can handle a routine documentation update, leaving a stronger model free for a tricky refactor.
 3. **The lead keeps work moving.** Codorq can wake the lead when a handoff stalls or ready work runs low. It can flag a shortage before workers finish their current tasks. The lead can resolve a blocker, reassign work or prepare the next tasks from the approved plan.
 4. **Review and QA feed back into the plan.** Suppose a reviewer finds that the late shipment count disagrees with the filter. The developer fixes it, the reviewer checks the new commit and QA tests that same commit. Other tasks can continue throughout.
 

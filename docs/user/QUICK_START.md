@@ -16,7 +16,7 @@ Required before first use for the walkthrough:
 - PostgreSQL 16 or newer. SQLite is for isolated automated tests and one-way historical import only, never for the live runtime.
 - Git and a disposable local Git repository with a committed `README.md` (used as the registered workspace primary path in the walkthrough).
 - `tmux` and standard process tools (`pgrep`, `ps`, `lsof`) for pane binding, title updates, reliable prompt delivery, and process ownership checks.
-- A signed-in Claude Code CLI (`claude`) run in four distinct sessions for the walkthrough. You can also mix or substitute other supported families — Codex (`codex --no-daemon`) or Antigravity (`agy`). OpenCode is experimental and unverified for 1.0. Each CLI keeps its own provider account and needs the network access that provider requires; the Codorq runtime, database, and Cockpit run on localhost.
+- Sign in to the CLIs you plan to use. The example uses four distinct Claude Code sessions (`claude`). You can use Codex (`codex --no-daemon`) or Antigravity (`agy`) alone or in combination with other supported families. OpenCode is experimental and unverified for 1.0. Each CLI keeps its own provider account and needs the network access that provider requires; the Codorq runtime, database, and Cockpit run on localhost.
 
 Scope of basic non-terminal MCP: core MCP operations (tasks, review findings, QA results, memory, and channels) run without `tmux`, but without `tmux` there is no pane binding, title repair, or automated wake delivery, and terminal-independent actor identity is not shipped in 1.0.
 
@@ -150,9 +150,26 @@ select the **Preflight** button in the first toolbar. Read the cards under **Exe
 
 Preflight reports local configuration, not provider quota or account capacity. A green result is not
 a promise that an agent can perform work its provider or account does not permit.
-For the walkthrough, run **Work → Plans → Preflight** and verify that both the `system` card and the Claude Code card pass **before** creating a fleet or opening any agent panes in sections 3 and 4.
+For the Claude Code example, check that the system and Claude Code cards pass before opening agent panes. If you choose a different setup, check the system card and the cards for the families you plan to use. A Codex-only team does not need a Claude Code account.
 
 ## 3. Select or create a workspace
+
+If you need a sample repository, run this once in a macOS, Linux or WSL shell. Use the absolute path on the last line as the workspace’s Primary path. The commands create a fresh directory and leave your current checkout and global Git settings alone.
+
+```bash
+(
+  set -e
+  project=$(mktemp -d "$HOME/codorq-sample.XXXXXXXX")
+  git init -b main "$project"
+  cd "$project"
+  echo '# First draft' > README.md
+  git add README.md
+  git -c user.name='Sample User' -c user.email='sample@example.com' commit -m 'Add sample README'
+  pwd -P
+)
+```
+
+**Which model should lead?** Choose one of your strongest planning models for the lead. Look for an agent that spots dependencies, breaks down unclear requests and knows when to ask for help. Match the other models to the work, too. Reviewing or testing a complex change can be as demanding as writing it.
 
 ### UI-first path
 
@@ -259,6 +276,8 @@ npm run dev -- c --workspace sample-workspace --family codex --roles qa
 ```
 
 The MCP equivalent refresh is `workspace_my_work({ workspaceId, agentId })`. Use the exact tool name exposed by the connected MCP client; do not invent a shell alias for it.
+
+With two agents connected, you can already [save a decision in one session and find it in another](MEMORY_STATUS.md#try-a-decision-across-sessions).
 
 ## 5. Run one Git task through independent QA
 
