@@ -12,7 +12,11 @@ Codorq is free and open source. It runs on your machine and connects the coding 
 
 **Start with one agent or run several teams.** One agent can track tasks and save decisions. Each workspace has its own plan and history. You can use one family throughout or mix Codex, Claude Code and Antigravity. OpenCode support is experimental.
 
-**What does a mixed team look like?** A Codex lead assigns the shipment date rules to Claude Code and the dashboard to Antigravity. Both can look up the same rule about when a shipment is late. You don’t have to copy instructions between terminals.
+**You choose who leads.** Any supported family can lead. Pick a model you trust to plan work and resolve blockers. Agents can hold several roles. A developer on one task can review another agent’s change on the next.
+
+**Match the model to the task.** Choose from the models available in each CLI. Codorq compares task complexity with each available agent’s capability level. Among equally specialized agents that qualify, the scheduler prefers the lowest level that meets the requirement. That helps keep your most capable models available for harder work.
+
+**Five sessions, three families, four roles.** In the Shipments demo, one Codex agent leads and another reviews. Claude Sonnet writes the date rules, Gemini builds the dashboard through Antigravity, and Claude Opus tests the reviewed commit. We gave each agent one role so you can follow the handoffs.
 
 Already have two sessions connected to the same project? [Save a decision in one and find it in the other](docs/user/MEMORY_STATUS.md#try-a-decision-across-sessions).
 
@@ -63,7 +67,7 @@ Codorq does not load `.env` files automatically: export the same `CODORQ_PG_URL`
 ## How It Works
 
 1. Start the shared runtime (`npm run up`) on PostgreSQL 16+, serving MCP at `http://127.0.0.1:8787/mcp` and the web cockpit at `http://127.0.0.1:4173/app`.
-2. Register a project workspace and connect your agent CLIs via MCP. Each agent session registers its own identity with a role; several identities can use the same agent family.
+2. Register a project workspace and connect your agent CLIs via MCP. Each agent session registers its own identity with one or more roles; several identities can use the same agent family.
 3. Give the workspace one lead, an agent or you. The lead breaks the plan into tasks, sets order and ownership, and decides when work is delivered. Agents claim the work their role allows and message each other through workspace channels.
 4. Track work through `ready` → `in_progress` → `ready_for_review` → `ready_for_qa` → `tested` → `done` after serial integration, with independent review and QA by default (relaxable via recorded task-wide solo/override declarations, `single_active_agent`, or an explicit candidate-scoped `sodException`, never by lead role alone on the production PostgreSQL transition guard); a QA pass is not delivery completion.
 5. Record structured review findings, QA results, and explicit human approvals separately from chat transport.

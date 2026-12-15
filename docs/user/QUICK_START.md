@@ -482,7 +482,7 @@ Keep the old directory and the backup until the new installation is verified.
 
 ## 10. Copyable setup prompts
 
-Prompt for a capable agent preparing a machine:
+### Machine preparation
 
 ```text
 Prepare this Codorq checkout for a local multi-agent run. Read docs/user/QUICK_START.md first; in a source checkout also read docs/user/GETTING_STARTED.md. Use Node.js 22.x from .nvmrc, install dependencies, verify PostgreSQL 16+, tmux, and the agent CLI I name, then run npm run build:all and the local PostgreSQL initialization flow. Use only the MCP endpoint and relative project paths from this checkout. Run Preflight and report every failure without inventing a pass. Do not store secrets in Codorq memory, tasks, channels, or diagnostics.
