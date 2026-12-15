@@ -1,8 +1,8 @@
 # Codorq Quick Start
 
-Codorq coordinates the coding agent CLIs you already use through one runtime on your machine. A workspace lead plans the work, agents take tasks by role and hand them on, and a different agent reviews and verifies each change.
+Codorq coordinates the coding agent CLIs you already use through one runtime on your machine. A lead agent plans the work. A developer makes the change, a separate reviewer checks it and a QA agent tests the reviewed commit.
 
-One agent can track tasks and save decisions. This walkthrough uses four sessions in `tmux` so you can follow a durable task handoff from implementation to independent Git QA in the Cockpit.
+One agent can track tasks and save decisions. Independent review and QA require additional agents by default. This walkthrough uses four sessions in `tmux` so you can follow a durable task handoff from implementation to independent Git QA in the Cockpit.
 
 1. Start the runtime, create a workspace and connect your agents (steps 1–4).
 2. If you have two sessions connected to the same project, you can optionally [save a decision in one session and find it in another](MEMORY_STATUS.md#try-a-decision-across-sessions).
@@ -488,10 +488,14 @@ Prompt for a capable agent preparing a machine:
 Prepare this Codorq checkout for a local multi-agent run. Read docs/user/QUICK_START.md first; in a source checkout also read docs/user/GETTING_STARTED.md. Use Node.js 22.x from .nvmrc, install dependencies, verify PostgreSQL 16+, tmux, and the agent CLI I name, then run npm run build:all and the local PostgreSQL initialization flow. Use only the MCP endpoint and relative project paths from this checkout. Run Preflight and report every failure without inventing a pass. Do not store secrets in Codorq memory, tasks, channels, or diagnostics.
 ```
 
-Prompt for a workspace lead bootstrapping a first fleet:
+Prompt for the lead in the four-session walkthrough
 
 ```text
-Bootstrap one Codorq workspace from the shipped instructions in templates/skills/codorq. In a source checkout, also consult docs/user/GETTING_STARTED.md. Create or select the workspace, explicitly register one lead and one worker with their actual family and roles, claim the lead deliberately, create one small ready task with acceptance criteria and a test plan, and route the task through implementation, review, and QA. Keep tasks as the source of truth and record evidence at every handoff. Do not publish or change release visibility.
+Follow docs/user/QUICK_START.md and templates/skills/codorq to set up the four-session walkthrough in a disposable Git repository with a committed README.md. In a source checkout, also consult docs/user/GETTING_STARTED.md.
+
+Use four distinct sessions in one workspace, one each for lead, dev, reviewer and qa. Each session must check in under its own identity. Confirm all four roles in the Cockpit and have the lead claim the workspace. If a role is missing, stop and tell me which session to connect.
+
+Propose the README title change from step 5 and wait for my approval. Follow the documented handoffs and record evidence at each step. Have the reviewer and QA check the same commit. Show me the reviewed commit ID, the QA verdict and the task status in the Cockpit. If a check fails, report it. Stop at tested. Do not push, publish or change release visibility.
 ```
 
 ## Command reference

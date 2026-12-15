@@ -4,13 +4,17 @@
 
 Give a lead agent your brief and approve the plan. Your agents work in parallel, hand tasks to each other and use **shared memory** to look up decisions across sessions. You can follow each handoff in the Cockpit and step in when the team needs a decision.
 
+[Run your first task](docs/user/QUICK_START.md) · [Watch the 90-second demo](https://codorq.dev/#demo) · [See the Cockpit](https://codorq.dev/#cockpit)
+
+The walkthrough uses four sessions for a lead, a developer, an independent reviewer and a QA agent. You can run all four with one CLI or mix supported families.
+
 Codorq is free and open source. It runs on your machine and connects the coding agents you already use through MCP. You keep your existing accounts, provider fees and usage limits.
 
 **Start with one agent or run several teams.** One agent can track tasks and save decisions. Each workspace has its own plan and history. You can use one family throughout or mix Codex, Claude Code and Antigravity. OpenCode support is experimental.
 
-**What does that look like?** A Codex lead assigns the shipment date rules to Claude Code and the dashboard to Antigravity. Both can look up the same rule about when a shipment is late. You don’t have to copy instructions between terminals. [Try saving a decision in one session and finding it in another](docs/user/MEMORY_STATUS.md#try-a-decision-across-sessions).
+**What does a mixed team look like?** A Codex lead assigns the shipment date rules to Claude Code and the dashboard to Antigravity. Both can look up the same rule about when a shipment is late. You don’t have to copy instructions between terminals.
 
-[Watch the 90-second demo](https://codorq.dev/#demo) · [See the cockpit](https://codorq.dev/#cockpit) · [Run your first task](docs/user/QUICK_START.md)
+Already have two sessions connected to the same project? [Save a decision in one and find it in the other](docs/user/MEMORY_STATUS.md#try-a-decision-across-sessions).
 
 ![Cockpit task board showing Calendar-date logic and tests In QA and Shipment dashboard interface In Progress](docs/assets/shipments-parallel-qa.png)
 
@@ -23,8 +27,6 @@ Codorq is free and open source. It runs on your machine and connects the coding 
 - **What did we decide?** An agent can resume from its own checkpoint and look up project decisions saved by other agents, even after the original chat ends.
 - **Which commit passed?** Follow a task from a review finding to the fix and see exactly which commit QA tested. A QA pass and delivery are separate steps.
 - **Where am I needed?** The Cockpit shows progress across workspaces. You can inspect blocked tasks, answer questions and record approvals.
-
-The [Quick Start](docs/user/QUICK_START.md) uses four sessions so you can follow a change from the lead through development, independent review and QA.
 
 ## A Ralph-style loop for a team
 
