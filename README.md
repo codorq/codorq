@@ -6,7 +6,7 @@ Give a lead agent your brief and approve the plan. Your agents work in parallel,
 
 [Run your first task](docs/user/QUICK_START.md) · [Watch the 90-second demo](https://codorq.dev/#demo) · [See the Cockpit](https://codorq.dev/#cockpit)
 
-**You choose who leads and which models to use.** Any supported family can lead. Run different models in the same CLI or mix tools. The Quick Start uses four sessions with one developer. The demo adds a second developer so you can see two tasks move in parallel.
+**You choose who leads and which models to use.** Any supported family can lead. Run different models in the same CLI or mix tools. The Quick Start uses four sessions for a lead, one developer, a reviewer and a QA agent. The demo adds a second developer so you can see two tasks move in parallel.
 
 Codorq is free and open source. It runs locally and connects your agents through MCP. Your existing accounts, provider fees and usage limits still apply.
 

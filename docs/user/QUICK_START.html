@@ -31,7 +31,7 @@
     nav { align-self: start; position: sticky; top: 1rem; border: 1px solid var(--line); background: var(--rail); padding: .8rem; }
     nav strong { display: block; margin-bottom: .5rem; }
     nav a { display: block; padding: .3rem .2rem; text-decoration: none; }
-    main { min-width: 0; }
+    main { min-width: 0; overflow-wrap: anywhere; }
     section { border-top: 1px solid var(--line); padding: 1.3rem 0 1.5rem; }
     section:first-child { border-top: 0; padding-top: 0; }
     .state { border: 1px solid var(--line); border-left: 4px solid var(--mint); background: var(--soft); padding: .8rem 1rem; }
@@ -128,7 +128,7 @@ npm run dev -- c --workspace sample-workspace --family codex --roles qa</pre><p>
       </section>
       <section id="task">
         <h2>5. Run one Git task through independent QA</h2>
-        <p>For this source-checkout walkthrough, install Git and use a disposable repository with a committed <code>README.md</code> as the path registered for <code>sample-workspace</code>. Start with a different README title and use the four agents from the preceding steps.</p>
+        <p>Use the disposable Git repository you registered for <code>sample-workspace</code> in <a href="#workspace">step 3</a>. It should contain a committed <code>README.md</code>. Start with a different README title and use the four agents from the preceding steps.</p>
         <ol>
           <li>In <strong>Tasks</strong>, create a task to set the first line of <code>README.md</code> to <code># Sample project</code>. Use that exact first line as the acceptance criterion and the following command as the test plan. If you also plan to close locally without a remote push, declare <code>completionPolicy: "git"</code> and <code>deliveryPolicy: { repository: "workspace", targetRef: "refs/heads/main", requires: [] }</code> at task creation before releasing to <code>ready</code> and before QA. Record the task ID and let the lead release it to <code>ready</code> when actionable.
             <pre><button class="copy" type="button">Copy</button>test "$(head -n 1 README.md)" = '# Sample project'</pre>

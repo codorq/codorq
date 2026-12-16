@@ -281,7 +281,7 @@ With two agents connected, you can already [save a decision in one session and f
 
 ## 5. Run one Git task through independent QA
 
-Use the disposable Git repository with a committed `README.md` from **Before you begin** as the path registered for `sample-workspace`. Start with a different README title and use the four agents from the preceding steps.
+Use the disposable Git repository you registered for `sample-workspace` in step 3. It should contain a committed `README.md`. Start with a different README title and use the four agents from the preceding steps.
 
 1. In **Tasks**, create a task to set the first line of `README.md` to `# Sample project`.
    Use that exact first line as the acceptance criterion and the following command as the test plan.
